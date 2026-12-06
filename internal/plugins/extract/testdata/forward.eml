@@ -1,0 +1,45 @@
+From: Bob <bob@partner.test>
+To: alice@corp.test
+Subject: Fwd: Fwd: original
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="OUT"
+
+--OUT
+Content-Type: text/plain; charset=us-ascii
+
+See below.
+
+--OUT
+Content-Type: message/rfc822
+Content-Disposition: inline
+
+From: Carol <carol@partner.test>
+To: bob@partner.test
+Subject: Fwd: original
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="IN1"
+
+--IN1
+Content-Type: text/plain; charset=us-ascii
+
+Carol forwards this.
+
+--IN1
+Content-Type: message/rfc822
+
+From: Mallory <mallory@evil.test>
+To: carol@partner.test
+Subject: original
+Content-Type: text/plain; charset=us-ascii
+
+Deepest text with http://deep.evil.test/x
+
+--IN1
+Content-Type: application/pdf; name="report.pdf"
+Content-Disposition: attachment; filename="report.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iaiA8PCA+PiBlbmRvYmoKdHJhaWxlciA8PCA+PgolJUVPRgo=
+--IN1--
+
+--OUT--

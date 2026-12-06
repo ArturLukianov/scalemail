@@ -1,0 +1,33 @@
+Return-Path: <bounce@partner.test>
+Received: from mail.partner.test (mail.partner.test [10.77.0.30])
+	by mx.corp.test (Postfix) with ESMTPS id 4ABC
+	for <alice@corp.test>; Mon, 1 Dec 2026 10:00:00 +0000
+Received: from [192.0.2.7] (helo=laptop) by mail.partner.test with esmtpsa (TLS1.3) id 1x; Mon, 1 Dec 2026 09:59:58 +0000
+Received: from client (2001:db8::25) by relay.partner.test; Mon, 1 Dec 2026 09:59:50 +0000
+From: "Bob Partner" <bob@partner.test>
+Reply-To: billing@partner.test
+Sender: robot@mailer.partner.test
+To: alice@corp.test
+Subject: Invoice 42
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="ALT"
+
+--ALT
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hello Alice,
+
+Your invoice is ready: https://billing.partner.test/inv?id=3D42 =E2=80=94 see=
+ you soon.
+
+--ALT
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGhlYWQ+PHRpdGxlPklnbm9yZSBtZTwvdGl0bGU+PHN0eWxlPnB7Y29sb3I6cmVkfTwv
+c3R5bGU+PC9oZWFkPgo8Ym9keT48cD5IZWxsbyBBbGljZSw8L3A+PHA+WW91ciBpbnZvaWNlIGlz
+IHJlYWR5OiA8YSBocmVmPSJodHRwczovL2JpbGxpbmcucGFydG5lci50ZXN0L2ludj9pZD00MiN0
+b3AiPnZpZXcgaW52b2ljZTwvYT4uPC9wPgo8aW1nIHNyYz0iaHR0cHM6Ly9jZG4ucGFydG5lci50
+ZXN0L2xvZ28ucG5nIiBhbHQ9ImxvZ28iPjwvYm9keT48L2h0bWw+
+--ALT--

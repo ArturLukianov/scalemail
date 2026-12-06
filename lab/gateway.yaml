@@ -27,19 +27,21 @@ plugins:
     type: builtin
     builtin: extract-mime # body text, attachments and their hashes
     phase: extract
-    enabled: false
   - name: urls
     type: builtin
     builtin: extract-urls # URLs, domains, e-mail addresses
     phase: extract
-    enabled: false
+  - name: qr
+    type: builtin
+    builtin: extract-qr # QR codes in images, and the URLs they carry
+    phase: extract
+    timeout: 5s # image decoding; on a timeout the message goes on without QR artifacts
 
   # --- normalize: canonical forms ------------------------------------------
   - name: idn
     type: builtin
     builtin: normalize-idn # punycode, case, trailing dots, confusables
     phase: normalize
-    enabled: false
 
   # --- cheap: local data only ------------------------------------------------
   - name: heuristics

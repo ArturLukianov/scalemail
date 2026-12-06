@@ -1,0 +1,23 @@
+From this is not a header
+Subject: =?utf-8?B?broken
+X-Bad Header: ok
+Content-Type: multipart/mixed; boundary="B1"
+MIME-Version: 1.0
+
+--B1
+Content-Type: text/plain
+Content-Transfer-Encoding: base64
+
+SGVsbG8gd29ybGQ!!!@@@ not base64 ===
+--B1
+Content-Type: multipart/alternative
+Content-Transfer-Encoding: x-weird
+
+no boundary here
+--B1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>bad qp =ZZ here <a href=3D"http://broken.evil.test/">x</a>
+--B1
+Content-Type: ;;;

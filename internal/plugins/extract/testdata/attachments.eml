@@ -1,0 +1,34 @@
+From: hr@evil.test
+To: alice@corp.test
+Subject: documents
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="ATT"
+
+--ATT
+Content-Type: text/plain
+
+See attached.
+--ATT
+Content-Type: application/pdf; name="invoice.pdf"
+Content-Disposition: attachment; filename="invoice.pdf"
+Content-Transfer-Encoding: base64
+
+TVqQAAMAAAAEAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAQAAAAFBFAABMAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+--ATT
+Content-Type: image/png
+Content-Disposition: inline; filename="pixel.png"
+Content-ID: <px1>
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAD0lEQVR4nGP4jwQYiOMAANuQL9Fu
+RbCyAAAAAElFTkSuQmCC
+--ATT
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+
+anVzdCBzb21lIGJ5dGVz
+--ATT--
