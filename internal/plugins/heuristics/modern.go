@@ -465,15 +465,17 @@ func (p *Plugin) urlRedirect(v *view) hit {
 			return
 		}
 		lorg, torg := orgDomain(host), orgDomain(thost)
-		if torg == "" || torg == lorg || torg == sender || p.isProtected(thost) {
+		if torg == "" || torg == lorg || p.isProtected(thost) || lorg == sender {
 			return
 		}
-		if knownRedirectors[lorg] && lorg != sender {
+		switch {
+		case knownRedirectors[lorg]:
+			// Nobody needs a search engine to link to a site, least of all
+			// to their own; the sender's domain is no excuse here.
 			h.add(host+" redirects to "+thost, a.ID)
 			h.strong = true
-			return
-		}
-		if lorg != sender {
+		case torg != sender:
+			// Mail service trackers lead back to the sender's own site.
 			h.add(host+" redirects to "+thost, a.ID)
 		}
 	})

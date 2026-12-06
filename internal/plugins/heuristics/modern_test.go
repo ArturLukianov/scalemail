@@ -141,6 +141,8 @@ func modernCases(t testing.TB) []ruleCase {
 		{"HEUR-TEXT-OBFUSCATION", "typographic entities", htmlMsg("", "It&#8217;s Q4 &#8211; see &quot;report&quot; &amp; notes &#169;"), false, false},
 
 		{"HEUR-URL-REDIRECT", "open redirect through a search engine", htmlMsg("", `<a href="https://www.google.com/url?q=https%3A%2F%2Flogin.evil.test%2F&amp;sa=D">doc</a>`), true, true},
+		{"HEUR-URL-REDIRECT", "search engine redirect to the sender's own domain", htmlMsg("From: HR <hr@evil.test>", `<a href="https://www.google.com/url?q=https://hr.evil.test/">enrol</a>`), true, true},
+		{"HEUR-URL-REDIRECT", "Google's own mail with a redirect link", htmlMsg("From: Docs <comments-noreply@google.com>", `<a href="https://www.google.com/url?q=https://partner.test/doc">doc</a>`), false, false},
 		{"HEUR-URL-REDIRECT", "redirect parameter to a third party", htmlMsg("", `<a href="https://track.mailer.example/r?url=https%3A%2F%2Flogin.evil.test%2F">doc</a>`), true, false},
 		{"HEUR-URL-REDIRECT", "newsletter tracker leading to the sender's own site", htmlMsg("", `<a href="https://click.mailer.example/r?u=https%3A%2F%2Fwww.partner.test%2Fblog">blog</a>`), false, false},
 		{"HEUR-URL-REDIRECT", "redirect back to our own domain", htmlMsg("", `<a href="https://www.google.com/url?q=https://portal.corp.test/">portal</a>`), false, false},
