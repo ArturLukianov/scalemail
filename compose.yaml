@@ -22,6 +22,12 @@ services:
     networks:
       mail:
         ipv4_address: 10.77.0.10
+    healthcheck:
+      # "make lab-up" waits for this, so tests do not start before Postfix listens.
+      test: ["CMD", "postfix", "status"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
     depends_on:
       - dovecot
       - gateway
