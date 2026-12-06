@@ -111,8 +111,18 @@ check "tagged mail is delivered with [SUSPICIOUS] subject" sh -c '
     printf "%s\n" "$1" | grep -q "^Subject: \[SUSPICIOUS\] $2 gw-tag$" &&
     printf "%s\n" "$1" | grep -q "^X-Mailgate-Verdict: tag$"' _ "$tagged" "$TOKEN"
 check "quarantined mail is not delivered" test "$(in_mailbox alice@corp.test "$TOKEN gw-quarantine")" = 0
-check "quarantined mail is held by the gateway" sh -c '
-    [ -n "$1" ] && lab/dc logs --no-log-prefix gateway | grep "\"queue_id\":\"$1\"" | grep -q "\"disposition\":\"quarantine\""' _ "$qid"
+# The API is published on the host's loopback. State-changing calls need the
+# X-Requested-With header (cross-site request protection).
+API=http://127.0.0.1:${UI_PORT:-8080}/api
+held=$(curl -s "$API/messages?state=held&q=$TOKEN%20gw-quarantine" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+check "quarantined mail is held by the gateway" test -n "$held"
+check "API refuses a release without the anti-CSRF header" test \
+    "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/messages/$held/release")" = 403
+check "API releases quarantined mail" test \
+    "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Requested-With: smoke' "$API/messages/$held/release")" = 200
+sleep 2
+check "released mail reaches the mailbox without a second scan" test \
+    "$(in_mailbox alice@corp.test "$TOKEN gw-quarantine")" = 1
 check "rejected mail is not delivered" test "$(in_mailbox alice@corp.test "$TOKEN gw-reject")" = 0
 
 # Postfix must defer, not pass, mail while the gateway is down. Without TLS:
