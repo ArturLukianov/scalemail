@@ -19,7 +19,7 @@ cb-3-pdf-invoice	tag	5	HEUR-CALLBACK-PHONE
 ls-1-file-sharing	accept	0	
 ls-2-open-redirect	tag	5	HEUR-URL-REDIRECT
 ls-3-ip-host	accept	3	HEUR-URL-IP-HOST
-ls-4-lookalike-new	accept	2	HEUR-URL-SUSPICIOUS-TLD
+ls-4-lookalike-new	tag	7	HEUR-LOOKALIKE-DOMAIN HEUR-URL-SUSPICIOUS-TLD
 sc-1-data-uri	tag	6	HEUR-URL-DANGEROUS-SCHEME
 sc-2-javascript	tag	6	HEUR-URL-DANGEROUS-SCHEME
 sc-3-file-unc-webdav	tag	7	HEUR-URL-DANGEROUS-SCHEME HEUR-URL-IP-HOST

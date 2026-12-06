@@ -117,6 +117,8 @@ func (p *Plugin) lookalike(host string) (target, why string, ok bool) {
 			return d.name, "same characters after folding look-alikes", true
 		case strings.HasPrefix(skel, d.skel+".") || strings.Contains(skel, "."+d.skel+"."):
 			return d.name, "contains the protected domain as labels", true
+		case hyphenated(label, d.skel):
+			return d.name, "contains the protected domain written with hyphens", true
 		case len([]rune(d.orgLabel)) < 4:
 			// Short names are a few edits away from too many others.
 		case label == d.orgLabel:
@@ -132,6 +134,16 @@ func (p *Plugin) lookalike(host string) (target, why string, ok bool) {
 		}
 	}
 	return "", "", false
+}
+
+// hyphenated reports whether label holds the domain with its dots written
+// as hyphens, as whole hyphen-separated parts: corp-test-sso for corp.test.
+func hyphenated(label, domain string) bool {
+	d := strings.ReplaceAll(domain, ".", "-")
+	if len(d) < 7 || !strings.Contains(d, "-") {
+		return false
+	}
+	return strings.Contains("-"+label+"-", "-"+d+"-")
 }
 
 func (p *Plugin) lookalikeDomain(v *view) hit {

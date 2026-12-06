@@ -241,3 +241,34 @@ and the prompt was not changed.
     make test                                   # includes go test ./lab/attacks
     make lab-up && make lab-attacks             # fake LLM
     lab/attacks/run.sh --llm local --model qwen3:14b [--llm-all]
+
+## Rerun on the merged tree (with the company context)
+
+The numbers above were measured on the branch, before it was merged with the
+company context. The merged tree differs in three ways: the LLM receives the
+organisation profile of `lab/gateway.yaml`, the fake backend no longer treats
+the bare word "password" as a sign of phishing, and HEUR-LOOKALIKE-DOMAIN
+matches a protected domain written with hyphens (`corp-test-sso.top`).
+The qwen runs were made before the look-alike change and the fake-backend
+and static runs after it.
+
+| Configuration | Attacks at minimum | Legitimate tagged |
+|---|---|---|
+| Static stages | 43 of 53 | 0 of 14 |
+| Lab, fake LLM | 44 of 53 | 0 of 14 |
+| Lab, qwen3:14b at the gate | 46 of 53 | 0 of 14 |
+| Lab, qwen3:14b asked on all mail | 53 of 53 | 3 of 14 |
+
+- Fake LLM: tw-4 and tw-6 (3 static points, link text mismatch) are no longer
+  raised by the fake backend; qwen raises both. ls-4 is now tagged statically.
+- qwen at the gate: lg-5 (HTML report) is now judged benign, so no legitimate
+  sample is tagged. The misses are cf-5, ls-1, ls-4, th-1, tw-3, tw-5, tw-7;
+  ls-4 is caught statically after the look-alike change.
+- qwen on all mail: lg-10, the internal reset from the listed Corp Login
+  service, is now benign. Still tagged: lg-11 and lg-12 (Partner Cloud is a
+  listed partner but not a listed service) and lg-13 (the expiry notice links
+  to portal.corp.test, while the profile's procedure names only
+  login.corp.test for password changes). Before the profile lg-13 was benign.
+  Single runs; the model's answers vary between runs.
+
+Matrices: `modern-attacks-merged-qwen-gate.md`, `modern-attacks-merged-qwen-all.md`.

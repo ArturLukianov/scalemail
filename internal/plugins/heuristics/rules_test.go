@@ -125,6 +125,8 @@ func TestRules(t *testing.T) {
 		{"HEUR-LOOKALIKE-DOMAIN", "protected domain as labels", plain("", "see https://corp.test.evil.test/login"), true, false},
 		{"HEUR-LOOKALIKE-DOMAIN", "transposed letters", plain(`From: IT <it@copr.test>`, "hi"), true, false},
 		{"HEUR-LOOKALIKE-DOMAIN", "same name, other suffix", plain("", "see https://corp.example/login"), true, false},
+		{"HEUR-LOOKALIKE-DOMAIN", "protected domain with hyphens", plain("", "see https://corp-test-sso.top/login"), true, false},
+		{"HEUR-LOOKALIKE-DOMAIN", "hyphenated name that only shares a part", plain("", "see https://corp-testing.example/ and https://my-corp-tests.example/"), false, false},
 		{"HEUR-LOOKALIKE-DOMAIN", "subdomain of protected", plain("", "see https://mail.corp.test/owa"), false, false},
 		{"HEUR-LOOKALIKE-DOMAIN", "longer unrelated name", plain(`From: x <x@corporate.test>`, "see https://partner.test/"), false, false},
 
