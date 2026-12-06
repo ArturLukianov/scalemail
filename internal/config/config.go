@@ -10,6 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"mailgate/internal/core"
+	"mailgate/internal/orgctx"
 )
 
 type Config struct {
@@ -18,6 +19,11 @@ type Config struct {
 	Quarantine Quarantine `yaml:"quarantine"`
 	Policy     Policy     `yaml:"policy"`
 	Plugins    []Plugin   `yaml:"plugins"`
+	// Context is the company context plugins use (own domains, people,
+	// partners, services, procedures). It is the initial value: the console
+	// can replace it at run time. Empty domains default to
+	// policy.local_domains. Parse validates and normalizes it.
+	Context core.OrgContext `yaml:"context"`
 }
 
 type Listen struct {
@@ -135,6 +141,14 @@ func Parse(data []byte) (*Config, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
+	if len(cfg.Context.Domains) == 0 {
+		cfg.Context.Domains = append([]string(nil), cfg.Policy.LocalDomains...)
+	}
+	oc, err := orgctx.Normalize(cfg.Context)
+	if err != nil {
+		return nil, fmt.Errorf("config: %w", err)
+	}
+	cfg.Context = oc
 	return cfg, nil
 }
 
