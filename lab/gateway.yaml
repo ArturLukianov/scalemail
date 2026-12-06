@@ -51,6 +51,15 @@ plugins:
       protected_domains: [corp.test]
       protected_names: ["Alice Lab", "Bob Lab"]
 
+  - name: debug
+    type: builtin
+    builtin: debug-header # LAB ONLY: the sender picks the verdict (X-Lab-Score, X-Lab-Action)
+    phase: cheap
+    on_error: tempfail # X-Lab-Action: error exercises the tempfail path
+    allow_blocking: true
+    settings:
+      i_know_this_is_for_testing: true
+
   # --- network: DNS and cached remote data -----------------------------------
   - name: auth
     type: builtin

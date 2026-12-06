@@ -68,4 +68,62 @@ sleep 2
     && echo "ok    submitted mail is in bob's mailbox" \
     || { echo "FAIL  submitted mail is not in bob's mailbox"; failed=1; }
 
+# --- gateway (work package 1): one check per disposition --------------------
+# The lab's debug-header plugin lets the sender pick the score and action.
+
+# fetch USER SUBJECT: the first message with SUBJECT in USER's inbox.
+fetch() {
+    n=$(lab/dc exec -T partner curl -s --cacert /certs/ca.pem \
+        --connect-to "$MX:993:dovecot:993" -u "$1:labpass" \
+        "imaps://$MX/INBOX" -X "SEARCH SUBJECT \"$2\"" | tr -d '\r' | awk '/SEARCH/ && NF > 2 {print $3}')
+    [ -n "$n" ] && lab/dc exec -T partner curl -s --cacert /certs/ca.pem \
+        --connect-to "$MX:993:dovecot:993" -u "$1:labpass" "imaps://$MX/INBOX;MAILINDEX=$n" | tr -d '\r'
+}
+# check NAME COMMAND...: pass when COMMAND succeeds.
+check() {
+    name=$1; shift
+    if "$@"; then echo "ok    $name"; else echo "FAIL  $name"; failed=1; fi
+}
+gw() { send partner --tls --from carol@partner.test --to alice@corp.test "$@"; }
+
+out=$(gw --header "Subject: $TOKEN gw-accept" --add-header "X-Mailgate-Verdict: accept" \
+    --add-header "X-Mailgate-Score: 0" --add-header "X-Mailgate-Spoof: yes")
+expect "gateway accepts clean mail" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
+out=$(gw --header "Subject: $TOKEN gw-tag" --add-header "X-Lab-Score: 6")
+expect "gateway accepts suspicious mail for tagging" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
+out=$(gw --header "Subject: $TOKEN gw-quarantine" --add-header "X-Lab-Score: 12")
+expect "gateway accepts mail to quarantine" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
+qid=$(printf '%s\n' "$out" | sed -n 's/.*Ok: queued as \([0-9A-Za-z]*\).*/\1/p' | head -1)
+out=$(gw --header "Subject: $TOKEN gw-reject" --add-header "X-Lab-Score: 25")
+expect "gateway rejects with 550 and a reference only" '^<~\* +550 5\.7\.1 Message rejected, reference [0-9A-Z]{26}$' "$out"
+out=$(gw --header "Subject: $TOKEN gw-tempfail" --add-header "X-Lab-Action: error")
+expect "gateway defers when a tempfail plugin fails" '^<~\* +451 4\.7\.1 Temporary failure' "$out"
+
+sleep 2
+accepted=$(fetch alice@corp.test "$TOKEN gw-accept")
+check "accepted mail has the verdict header" \
+    sh -c 'printf "%s\n" "$1" | grep -q "^X-Mailgate-Verdict: accept$"' _ "$accepted"
+check "sender's X-Mailgate-* headers are removed" sh -c '
+    [ "$(printf "%s\n" "$1" | grep -ci "^X-Mailgate-")" = 3 ] &&
+    ! printf "%s\n" "$1" | grep -qi "^X-Mailgate-Spoof:"' _ "$accepted"
+tagged=$(fetch alice@corp.test "$TOKEN gw-tag")
+check "tagged mail is delivered with [SUSPICIOUS] subject" sh -c '
+    printf "%s\n" "$1" | grep -q "^Subject: \[SUSPICIOUS\] $2 gw-tag$" &&
+    printf "%s\n" "$1" | grep -q "^X-Mailgate-Verdict: tag$"' _ "$tagged" "$TOKEN"
+check "quarantined mail is not delivered" test "$(in_mailbox alice@corp.test "$TOKEN gw-quarantine")" = 0
+check "quarantined mail is held by the gateway" sh -c '
+    [ -n "$1" ] && lab/dc logs --no-log-prefix gateway | grep "\"queue_id\":\"$1\"" | grep -q "\"disposition\":\"quarantine\""' _ "$qid"
+check "rejected mail is not delivered" test "$(in_mailbox alice@corp.test "$TOKEN gw-reject")" = 0
+
+# Postfix must defer, not pass, mail while the gateway is down. Without TLS:
+# with it, Postfix already refuses STARTTLS (454) when the milter is missing.
+lab/dc stop gateway >/dev/null 2>&1
+out=$(send partner --from carol@partner.test --to alice@corp.test --header "Subject: $TOKEN gw-down")
+expect "mail is deferred (451) while the gateway is stopped" '^<\*\* +451 4\.7\.1 ' "$out"
+lab/dc start gateway >/dev/null 2>&1
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    gw --header "Subject: $TOKEN gw-back" | grep -q 'Ok: queued' && break
+    sleep 1
+done
+
 exit $failed
