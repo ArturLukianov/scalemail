@@ -44,6 +44,7 @@ const router = createBrowserRouter([
       { path: "rules", lazy: async () => ({ Component: (await import("@/pages/rules")).RulesPage }) },
       { path: "plugins", lazy: async () => ({ Component: (await import("@/pages/plugins")).PluginsPage }) },
       { path: "feeds", lazy: async () => ({ Component: (await import("@/pages/feeds")).FeedsPage }) },
+      { path: "policy/context", lazy: async () => ({ Component: (await import("@/pages/context")).ContextPage }) },
       { path: "policy", lazy: async () => ({ Component: (await import("@/pages/policy")).PolicyPage }) },
       { path: "*", Component: NotFound },
     ],

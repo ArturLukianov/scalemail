@@ -7,7 +7,7 @@ info:
     together with the web UI. There is no authentication: the listener is
     reachable from the host's loopback only.
 
-    State-changing requests (POST, DELETE) must carry either
+    State-changing requests (POST, PUT, DELETE) must carry either
     `Content-Type: application/json` or the header `X-Requested-With` (any
     value), and must not be cross-site (`Sec-Fetch-Site`, `Origin`);
     otherwise they get 403. The Host header must be an IP address or
@@ -172,6 +172,53 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/PolicyView'}
 
+  /context:
+    get:
+      summary: The company context in force, where it comes from, and the configuration file's value
+      responses:
+        '200':
+          description: The company context
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContextState'}
+    put:
+      summary: Replace the company context
+      description: >
+        Validates the value and stores it in the database; it applies from
+        the next message on, without a restart. Needs both
+        `Content-Type: application/json` and `X-Requested-With`; the body
+        is limited to 32 KiB and must be one JSON object without unknown
+        fields. Text is trimmed and control characters are dropped; values
+        that break a limit (see `limits` in GET) or are not valid domains
+        or addresses are refused with 400 and a list of problems. When
+        `domains` is empty the local domains are used. Every change is
+        logged with a summary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrgContext'}
+      responses:
+        '200':
+          description: The new state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContextState'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '403': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Go back to the configuration file's company context
+      description: Needs `X-Requested-With`. The edited value stays in the history kept in the database.
+      responses:
+        '200':
+          description: The new state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContextState'}
+        '403': {$ref: '#/components/responses/Error'}
+
 components:
   responses:
     Error:
@@ -183,6 +230,23 @@ components:
             required: [error]
             properties:
               error: {type: string}
+    ValidationError:
+      description: The value was refused; problems says why, field by field
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+              problems:
+                type: array
+                items:
+                  type: object
+                  required: [field, message]
+                  properties:
+                    field: {type: string, description: 'Path of the field, e.g. people[2].address'}
+                    message: {type: string}
 
   schemas:
     Disposition: {type: string, enum: [accept, tag, quarantine, reject, tempfail]}
@@ -388,3 +452,88 @@ components:
               when: {type: string}
               allow_blocking: {type: boolean}
               max_score: {type: integer}
+
+    OrgContext:
+      type: object
+      description: >
+        What the operator says about the protected organisation. Used by the
+        heuristics (protected domains and names, look-alikes of partner and
+        service domains) and sent to the language model as an organisation
+        profile. Plain text; may reach an external LLM service.
+      required: [name, domains, people, partners, services, procedures, notes]
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        domains: {type: array, items: {type: string}, description: The organisation's own mail and web domains}
+        people:
+          type: array
+          items:
+            type: object
+            required: [name, address, role]
+            additionalProperties: false
+            properties:
+              name: {type: string}
+              address: {type: string, description: E-mail address, may be empty}
+              role: {type: string}
+        partners:
+          type: array
+          items:
+            type: object
+            required: [name, domains]
+            additionalProperties: false
+            properties:
+              name: {type: string}
+              domains: {type: array, items: {type: string}}
+        services:
+          type: array
+          items:
+            type: object
+            required: [name, domains, note]
+            additionalProperties: false
+            properties:
+              name: {type: string}
+              domains: {type: array, items: {type: string}}
+              note: {type: string}
+        procedures:
+          type: array
+          items:
+            type: object
+            required: [topic, text]
+            additionalProperties: false
+            properties:
+              topic: {type: string}
+              text: {type: string}
+        notes: {type: string}
+
+    ContextLimits:
+      type: object
+      description: The bounds the server enforces; lengths in characters unless named bytes
+      required: [max_bytes, name_runes, domains, domain_bytes, people, partners, services, entry_name_runes, role_runes, address_bytes, entry_domains, note_runes, procedures, topic_runes, procedure_runes, notes_runes]
+      properties:
+        max_bytes: {type: integer, description: The whole value as JSON}
+        name_runes: {type: integer}
+        domains: {type: integer}
+        domain_bytes: {type: integer}
+        people: {type: integer}
+        partners: {type: integer}
+        services: {type: integer}
+        entry_name_runes: {type: integer}
+        role_runes: {type: integer}
+        address_bytes: {type: integer}
+        entry_domains: {type: integer, description: Domains of one partner or service}
+        note_runes: {type: integer}
+        procedures: {type: integer}
+        topic_runes: {type: integer}
+        procedure_runes: {type: integer}
+        notes_runes: {type: integer}
+
+    ContextState:
+      type: object
+      required: [context, source, config, revision, limits]
+      properties:
+        context: {$ref: '#/components/schemas/OrgContext'}
+        source: {type: string, enum: [config, edited], description: config = the configuration file; edited = stored from the console}
+        updated_at: {type: string, format: date-time, description: When the edited value was stored; absent for the configuration file}
+        revision: {type: string, description: Short hash of the context in force}
+        config: {$ref: '#/components/schemas/OrgContext'}
+        limits: {$ref: '#/components/schemas/ContextLimits'}

@@ -71,6 +71,10 @@ input:
   max_links: 25
   max_attachments: 15
   max_findings: 20
+  # The organisation profile (the gateway's company context) goes to the
+  # model as its own block of operator facts. What does not fit is left out,
+  # the last procedures first; 0 sends no profile.
+  max_profile_tokens: 1500
 
 # Score at confidence 1; the model's confidence scales it (rounded, a result
 # of 0 adds no finding). injection must be at least the largest verdict

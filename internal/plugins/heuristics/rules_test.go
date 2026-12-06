@@ -235,7 +235,7 @@ func TestRules(t *testing.T) {
 		})
 	}
 	for _, r := range allRules {
-		if cv := covered[r.id]; !cv[0] || !cv[1] {
+		if cv := covered[r.id]; (!cv[0] || !cv[1]) && !coveredElsewhere[r.id] {
 			t.Errorf("%s needs a case that fires and a near miss", r.id)
 		}
 	}

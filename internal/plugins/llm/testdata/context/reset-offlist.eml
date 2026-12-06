@@ -1,0 +1,16 @@
+From: Corp Login <no-reply@login.corp.test>
+To: alice@corp.test
+Subject: Reset your Corp password
+Date: Mon, 30 Nov 2026 09:12:00 +0000
+Message-ID: <reset-8f2b@login.corp.test>
+Authentication-Results: mail.corp.test; spf=pass smtp.mailfrom=login.corp.test; dkim=pass header.d=corp.test; dmarc=pass header.from=login.corp.test
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>Hello Alice,</p>
+<p>We received a request to reset the password of your Corp account from the sign-in page.</p>
+<p><a href="https://corp-sso-reset.net/reset?token=Zx81kQ">Choose a new password</a></p>
+<p>The link works once and expires in 30 minutes. If you did not ask for this, ignore this message; your password stays the same.</p>
+<p>Corp IT</p>
+</body></html>

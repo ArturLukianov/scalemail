@@ -100,6 +100,13 @@ func TestRoundTrip(t *testing.T) {
 		Annotations: map[string]string{"k": "v"},
 		Findings:    []core.Finding{{RuleID: "R-1", Severity: core.SeverityNotice, Plugin: "p"}},
 		Score:       2,
+		Org: &core.OrgContext{
+			Name: "Corp", Domains: []string{"corp.test"}, Notes: "n", Revision: "r1",
+			People:     []core.OrgPerson{{Name: "Alice Lab", Address: "alice@corp.test", Role: "CEO"}},
+			Partners:   []core.OrgPartner{{Name: "Partner", Domains: []string{"partner.test"}}},
+			Services:   []core.OrgService{{Name: "Login", Domains: []string{"login.corp.test"}, Note: "SSO"}},
+			Procedures: []core.OrgProcedure{{Topic: "Password reset", Text: "Only at login.corp.test."}},
+		},
 	}
 	delta, err := c.Process(ctx, sent)
 	if err != nil {
@@ -112,7 +119,8 @@ func TestRoundTrip(t *testing.T) {
 		!reflect.DeepEqual(got.Envelope, sent.Envelope) ||
 		!reflect.DeepEqual(got.Artifacts, sent.Artifacts) ||
 		!reflect.DeepEqual(got.Annotations, sent.Annotations) ||
-		!reflect.DeepEqual(got.Findings, sent.Findings) {
+		!reflect.DeepEqual(got.Findings, sent.Findings) ||
+		!reflect.DeepEqual(got.Org, sent.Org) {
 		t.Errorf("message changed on the way to the plugin:\n got %+v\nsent %+v", got, sent)
 	}
 	if got.Header().Get("Subject") != "hi" {

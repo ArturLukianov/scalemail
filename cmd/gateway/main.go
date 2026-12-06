@@ -26,6 +26,7 @@ import (
 	"mailgate/internal/core"
 	"mailgate/internal/feeds"
 	"mailgate/internal/milter"
+	"mailgate/internal/orgctx"
 	"mailgate/internal/pipeline"
 	"mailgate/internal/pluginrpc"
 	"mailgate/internal/plugins"
@@ -88,6 +89,11 @@ func run(configPath string, check bool, log *slog.Logger) error {
 		return store.Seed(ctx, db, quar, seedN, uint64(time.Now().UnixNano()))
 	}
 
+	orgSvc, err := orgctx.NewService(ctx, cfg.Context, cfg.Policy.LocalDomains, db, log)
+	if err != nil {
+		return err
+	}
+
 	loaded, err := loadPlugins(ctx, cfg, log)
 	if err != nil {
 		return err
@@ -97,6 +103,7 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	engine.SetOrgSource(orgSvc.Current)
 
 	ln, err := milter.Listen(cfg.Listen.Milter)
 	if err != nil {
@@ -114,7 +121,7 @@ func run(configPath string, check bool, log *slog.Logger) error {
 
 	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
-		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Logger: log,
+		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Logger: log,
 		UI: webUI(log),
 	}), log)
 	go func() {

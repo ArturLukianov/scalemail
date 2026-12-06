@@ -27,6 +27,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"mailgate/internal/core"
@@ -54,6 +55,30 @@ type Plugin struct {
 
 	mu       sync.Mutex
 	inflight map[string]*call
+
+	profile atomic.Pointer[cachedProfile]
+}
+
+// cachedProfile is the encoded profile of one context revision, so that it
+// is built when the context changes, not for every message.
+type cachedProfile struct {
+	rev  string
+	text string
+}
+
+// profileFor returns the organisation profile for the message's context.
+func (p *Plugin) profileFor(o *core.OrgContext) string {
+	if o.IsEmpty() {
+		return ""
+	}
+	if c := p.profile.Load(); c != nil && o.Revision != "" && c.rev == o.Revision {
+		return c.text
+	}
+	text, _ := buildProfile(o, p.cfg.Input.MaxProfileTokens)
+	if o.Revision != "" {
+		p.profile.Store(&cachedProfile{rev: o.Revision, text: text})
+	}
+	return text
 }
 
 // call is one model request that identical concurrent messages wait for.
@@ -168,7 +193,10 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 		}
 	}
 
-	pr, err := buildPrompt(mi, p.secret)
+	// The injection check above saw the message only: the profile is
+	// operator text and may well say "password" or "ignore".
+	profile := p.profileFor(m.Org)
+	pr, err := buildPrompt(mi, profile, p.secret)
 	if err != nil {
 		return core.Delta{}, fmt.Errorf("llm: build prompt: %w", err)
 	}
@@ -178,6 +206,7 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 	d.Metrics["cost_usd"] = res.CostUSD
 	d.Metrics["latency_ms"] = float64(res.Latency.Milliseconds())
 	d.Metrics["queue_ms"] = float64(res.Queue.Milliseconds())
+	d.Metrics["profile_tokens"] = float64(approxTokens(profile))
 	if res.CacheHit {
 		d.Metrics["cache_hit"] = 1
 	}

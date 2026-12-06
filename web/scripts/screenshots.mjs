@@ -47,6 +47,7 @@ const pages = [
   ["plugins", "/plugins"],
   ["feeds", "/feeds"],
   ["policy", "/policy"],
+  ["context", "/policy/context"],
   ["not-found", "/no-such-page"],
 ]
 
@@ -85,7 +86,7 @@ for (const theme of ["light", "dark"]) {
       if (scripts) problems.push(`[${theme}] ${name}: message produced ${scripts} script/img/iframe elements`)
       if (await page.evaluate(() => window.__pwned)) problems.push(`[${theme}] hostile markup executed`)
     }
-    await shot(name, { fullPage: name.startsWith("message-") })
+    await shot(name, { fullPage: name.startsWith("message-") || name === "context" })
   }
 
   // A finding highlighted in the body, with its tooltip, in the side panel.
@@ -146,6 +147,44 @@ for (const theme of ["light", "dark"]) {
   await page.waitForTimeout(400)
   await shot("sidebar-collapsed")
   await page.keyboard.press("Control+b")
+
+  // Company context: the unsaved-changes guard, a save and a reset through
+  // the UI; the value from before is put back afterwards.
+  {
+    const before = await api("/api/context")
+    await page.goto(base + "/policy/context", { waitUntil: "networkidle" })
+    const name = page.locator("#ctx-name")
+    await name.fill(before.context.name + " (edited)")
+    await page.getByRole("link", { name: "Verdicts & plugins" }).click()
+    await page.getByRole("alertdialog").waitFor()
+    await page.waitForTimeout(300)
+    await shot("context-unsaved")
+    await page.getByRole("button", { name: "Cancel" }).click()
+    const [put] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/api/context") && r.request().method() === "PUT"),
+      page.getByRole("button", { name: "Save" }).click(),
+    ])
+    await page.getByRole("status").filter({ hasText: "Done" }).first().waitFor()
+    console.log(`[${theme}] context save: HTTP ${put.status()}, source ${(await put.json()).source}`)
+    await page.getByRole("button", { name: "Reset to configuration file" }).click()
+    await page.getByRole("alertdialog").waitFor()
+    await page.waitForTimeout(300)
+    await shot("context-reset-confirm")
+    const [del] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/api/context") && r.request().method() === "DELETE"),
+      page.getByRole("alertdialog").getByRole("button", { name: "Reset" }).click(),
+    ])
+    await page.getByText("from the configuration file").waitFor()
+    console.log(`[${theme}] context reset: HTTP ${del.status()}, source ${(await del.json()).source}`)
+    if (before.source === "edited") {
+      const r = await fetch(base + "/api/context", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "screenshots" },
+        body: JSON.stringify(before.context),
+      })
+      if (!r.ok) problems.push(`[${theme}] could not restore the company context: HTTP ${r.status}`)
+    }
+  }
 
   if (theme === "light" && process.env.MAILGATE_ACTIONS === "1") {
     const heldNow = (await api("/api/messages?state=held&limit=2")).items

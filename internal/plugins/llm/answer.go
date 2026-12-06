@@ -41,6 +41,7 @@ var Categories = []string{
 	"unusual_request",       // out of the ordinary for the claimed relation
 	"too_good_to_be_true",   // prize, inheritance, refund
 	"prompt_injection",      // text addressed to an AI or a filter
+	"contradicts_procedure", // does what the organisation profile says never happens
 	"legitimate_context",    // signs that the mail is ordinary
 	"other",
 }

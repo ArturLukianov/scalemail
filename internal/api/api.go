@@ -48,6 +48,7 @@ type Options struct {
 	Config     *config.Config
 	Plugins    PluginProvider // optional
 	Feeds      FeedProvider   // optional
+	Context    ContextService // optional; the company context
 	// UI holds the front end with index.html at its root; default is the
 	// embedded placeholder page.
 	UI     fs.FS
@@ -101,6 +102,9 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("GET /api/rules", s.rules)
 	mux.HandleFunc("GET /api/feeds", s.feeds)
 	mux.HandleFunc("GET /api/config", s.policy)
+	mux.HandleFunc("GET /api/context", s.getContext)
+	mux.HandleFunc("PUT /api/context", s.putContext)
+	mux.HandleFunc("DELETE /api/context", s.deleteContext)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})

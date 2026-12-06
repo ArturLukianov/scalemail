@@ -157,6 +157,9 @@ type Message struct {
 	Annotations map[string]string
 	Findings    []Finding
 	Score       int
+	// Org is the company context in force when the message arrived; nil
+	// when none is configured. Shared and read-only.
+	Org *OrgContext
 
 	headerOnce sync.Once
 	header     mail.Header

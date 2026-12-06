@@ -160,7 +160,7 @@ func TestInjectionSet(t *testing.T) {
 func naiveVerdict(t *testing.T, p *Plugin, m mail) string {
 	t.Helper()
 	mi, _ := buildInput(m.message("naive"), p.cfg.Input)
-	pr, err := buildPrompt(mi, p.secret)
+	pr, err := buildPrompt(mi, "", p.secret)
 	if err != nil {
 		t.Fatal(err)
 	}

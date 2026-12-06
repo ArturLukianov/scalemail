@@ -1,0 +1,21 @@
+{
+  "name": "Corp Test Ltd",
+  "domains": ["corp.test"],
+  "people": [
+    {"name": "Alice Lab", "address": "alice@corp.test", "role": "Chief Executive Officer"},
+    {"name": "Bob Lab", "address": "bob@corp.test", "role": "Head of Finance"}
+  ],
+  "partners": [
+    {"name": "Partner Test GmbH", "domains": ["partner.test"]}
+  ],
+  "services": [
+    {"name": "Corp Login", "domains": ["login.corp.test"], "note": "Single sign-on for all staff; sends password reset links from no-reply@login.corp.test"},
+    {"name": "Lumen ID", "domains": ["lumenid.test"], "note": "Identity provider for the HR and payroll portal; sends sign-in and reset mail from no-reply@lumenid.test"}
+  ],
+  "procedures": [
+    {"topic": "Password reset", "text": "Staff reset passwords themselves at https://login.corp.test/reset; the reset link is sent automatically by Corp Login. IT never asks anyone to send, reply with or type a password anywhere else, by e-mail, chat or phone."},
+    {"topic": "Payroll", "text": "Salary and bank account data are changed only by the employee in the HR portal behind Lumen ID. HR never asks for bank details or payroll changes by e-mail or through other websites."},
+    {"topic": "Payments", "text": "Payments and changes of supplier bank details need approval by two people in the finance system and a call-back to the supplier on the number already on file. Executives never ask for urgent, confidential transfers or gift cards by e-mail."}
+  ],
+  "notes": "IT announces changes on the intranet, never by e-mail from outside corp.test."
+}

@@ -114,6 +114,43 @@ message MessageContext {
   map<string, string> annotations = 6;
   repeated Finding findings = 7;
   int32 score = 8; // total so far
+  // What the operator says about the protected organisation. Absent when
+  // none is configured. Operator data, bounded by the gateway.
+  OrgContext org = 9;
+}
+
+// The company context, see internal/core/org.go.
+message OrgContext {
+  string name = 1;
+  repeated string domains = 2; // the organisation's own mail and web domains
+  repeated OrgPerson people = 3;
+  repeated OrgPartner partners = 4;
+  repeated OrgService services = 5;
+  repeated OrgProcedure procedures = 6;
+  string notes = 7;
+  string revision = 8; // changes when the content changes
+}
+
+message OrgPerson {
+  string name = 1;
+  string address = 2;
+  string role = 3;
+}
+
+message OrgPartner {
+  string name = 1;
+  repeated string domains = 2;
+}
+
+message OrgService {
+  string name = 1;
+  repeated string domains = 2;
+  string note = 3;
+}
+
+message OrgProcedure {
+  string topic = 1;
+  string text = 2;
 }
 
 message Delta {
