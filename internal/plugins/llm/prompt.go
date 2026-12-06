@@ -151,6 +151,11 @@ func buildInput(m *core.Message, in InputConfig) (modelInput, []Field) {
 		switch a.Type {
 		case core.ArtifactText:
 			fields = append(fields, Field{a.Location, a.Value})
+			// The extractor keeps text the reader cannot see out of Value;
+			// it is where instructions to a filter are usually put.
+			if hidden := a.Attrs["hidden_text"]; hidden != "" {
+				fields = append(fields, Field{a.Location + " hidden text", hidden})
+			}
 			if a.Location == "body.html" {
 				htmlText = append(htmlText, a.Value)
 			} else {
