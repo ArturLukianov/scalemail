@@ -396,8 +396,8 @@ func TestDelete(t *testing.T) {
 func TestCrossSiteProtection(t *testing.T) {
 	e := newEnv(t, nil)
 	refused := []map[string]string{
-		{},                                  // a plain form post
-		{"Content-Type": "text/plain"},      // a no-preflight fetch
+		{},                             // a plain form post
+		{"Content-Type": "text/plain"}, // a no-preflight fetch
 		{"Content-Type": "application/x-www-form-urlencoded"},
 		{CSRFHeader: "1", "Sec-Fetch-Site": "cross-site"},
 		{CSRFHeader: "1", "Sec-Fetch-Site": "same-site"},

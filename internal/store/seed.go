@@ -12,8 +12,8 @@ import (
 
 type seedRule struct {
 	id, plugin, title string
-	sev                core.Severity
-	action             core.Action
+	sev               core.Severity
+	action            core.Action
 }
 
 var seedRules = []seedRule{
