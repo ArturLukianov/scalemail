@@ -4,26 +4,26 @@ import { ArchiveRestoreIcon, Trash2Icon } from "lucide-react"
 
 import { api, unwrap } from "@/api/client"
 import { Confirm } from "@/components/confirm"
+import { FilterBar, RefreshButton, ResetFilters, SearchInput } from "@/components/filters"
+import { useOpenItem, useParam } from "@/hooks/use-param"
 import { MessagesTable } from "@/components/messages-table"
+import { MessageView } from "@/components/message-view"
+import { Page, PageHeader, SidePanel } from "@/components/page"
 import { useToast } from "@/components/toast"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 
 type Action = "release" | "delete"
 
 export function QuarantinePage() {
+  const [params, set] = useParam()
+  const { openId, open } = useOpenItem()
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [confirm, setConfirm] = React.useState<Action | null>(null)
   const [busy, setBusy] = React.useState(false)
-  const [q, setQ] = React.useState("")
-  const [query, setQuery] = React.useState("")
   const qc = useQueryClient()
   const toast = useToast()
-
-  React.useEffect(() => {
-    const t = window.setTimeout(() => setQuery(q.trim()), 300)
-    return () => window.clearTimeout(t)
-  }, [q])
+  const query = params.get("q") ?? ""
+  const commitQ = React.useCallback((v: string) => set({ q: v.trim() || undefined }), [set])
 
   const run = async (action: Action) => {
     const ids = [...selected]
@@ -56,17 +56,54 @@ export function QuarantinePage() {
 
   const n = selected.size
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Sender, recipient or subject"
-          aria-label="Search held mail"
-          className="h-7 w-64 text-xs"
-        />
+    <Page
+      aside={
+        openId && (
+          <SidePanel
+            label="Message"
+            title="Held message"
+            expandTo={`/messages/${encodeURIComponent(openId)}`}
+            onClose={() => open(undefined)}
+          >
+            <MessageView id={openId} />
+          </SidePanel>
+        )
+      }
+    >
+      <PageHeader
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Quarantine" }]}
+        title="Quarantine"
+        description="Mail held because its score reached the quarantine threshold. Release delivers it, delete removes the stored original."
+      />
+      <FilterBar
+        end={
+          <>
+            <RefreshButton keys={[["messages"], ["overview"]]} />
+          </>
+        }
+      >
+        <SearchInput value={query} onCommit={commitQ} placeholder="Search sender, recipient or subject" label="Search held mail" />
+        <ResetFilters count={query ? 1 : 0} onReset={() => set({ q: undefined })} />
+      </FilterBar>
+      <div
+        className="flex min-h-14 flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-2 data-[on=true]:border-active/50 data-[on=true]:bg-active/[0.06]"
+        data-on={n > 0}
+      >
+        <span className="text-sm">
+          {n ? (
+            <>
+              <span className="font-semibold tabular-nums">{n}</span> selected
+            </>
+          ) : (
+            <span className="text-muted-foreground">Select messages with the checkboxes to release or delete them together.</span>
+          )}
+        </span>
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">{n ? `${n} selected` : "Select messages to act on"}</span>
+          {n > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+              Clear selection
+            </Button>
+          )}
           <Button size="sm" variant="outline" disabled={!n || busy} onClick={() => setConfirm("release")}>
             <ArchiveRestoreIcon /> Release
           </Button>
@@ -77,11 +114,14 @@ export function QuarantinePage() {
       </div>
       <MessagesTable
         filter={{ state: "held", ...(query ? { q: query } : {}) }}
+        openId={openId}
+        onOpen={open}
+        compact={!!openId}
         selectable
         selected={selected}
         onSelectedChange={setSelected}
-        emptyTitle="Quarantine is empty"
-        emptyText="No message is held right now."
+        emptyTitle={query ? "No held message matches" : "Quarantine is empty"}
+        emptyText={query ? "Try another search." : "No message is held right now."}
       />
       <Confirm
         open={confirm === "release"}
@@ -104,6 +144,7 @@ export function QuarantinePage() {
         The stored originals are removed and cannot be released afterwards. The records of what the gateway found
         are kept.
       </Confirm>
-    </div>
+    </Page>
   )
 }
+

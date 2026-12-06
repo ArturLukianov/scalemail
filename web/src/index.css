@@ -1,162 +1,247 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Mailgate design tokens. A dark-first, dense console: near-black page,
+ * slightly lifted cards with thin zinc borders, 8 px radius, Inter for text
+ * and JetBrains Mono for addresses, IDs and hashes. One brand green for
+ * icons and the product name, one violet for "a filter is active", and a
+ * set of tinted tones (dark tinted background, bright text) for status
+ * chips. The light theme mirrors the same structure on white.
+ */
 @theme inline {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-field: var(--field);
+    --color-row: var(--row);
+    --color-row-hover: var(--row-hover);
+    --color-head: var(--head);
+    --color-label: var(--label);
+    --color-subtle: var(--subtle);
+    --color-brand: var(--brand);
+    --color-active: var(--active);
+    --color-nav-active: var(--nav-active);
+    --color-nav-border: var(--nav-border);
+    --color-nav-hover: var(--nav-hover);
+    --color-segment: var(--segment);
+    --color-segment-active: var(--segment-active);
+    --color-tip: var(--tip);
+    --color-tip-foreground: var(--tip-foreground);
+
+    --color-tone-red: var(--tone-red);
+    --color-tone-red-bg: var(--tone-red-bg);
+    --color-tone-orange: var(--tone-orange);
+    --color-tone-orange-bg: var(--tone-orange-bg);
+    --color-tone-amber: var(--tone-amber);
+    --color-tone-amber-bg: var(--tone-amber-bg);
+    --color-tone-green: var(--tone-green);
+    --color-tone-green-bg: var(--tone-green-bg);
+    --color-tone-blue: var(--tone-blue);
+    --color-tone-blue-bg: var(--tone-blue-bg);
+    --color-tone-purple: var(--tone-purple);
+    --color-tone-purple-bg: var(--tone-purple-bg);
+    --color-tone-gray: var(--tone-gray);
+    --color-tone-gray-bg: var(--tone-gray-bg);
+
+    /* Solid fills for bars and charts, one per disposition. */
     --color-disp-accept: var(--disp-accept);
     --color-disp-tag: var(--disp-tag);
     --color-disp-quarantine: var(--disp-quarantine);
     --color-disp-reject: var(--disp-reject);
     --color-disp-tempfail: var(--disp-tempfail);
-    --color-sev-info: var(--sev-info);
-    --color-sev-notice: var(--sev-notice);
-    --color-sev-warning: var(--sev-warning);
-    --color-sev-error: var(--sev-error);
-    --color-sev-critical: var(--sev-critical);
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
+
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-xl: calc(var(--radius) + 4px);
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-    --disp-accept: oklch(0.62 0.15 150);
-    --disp-tag: oklch(0.75 0.16 85);
-    --disp-quarantine: oklch(0.68 0.18 50);
-    --disp-reject: oklch(0.58 0.22 27);
-    --disp-tempfail: oklch(0.6 0.12 250);
-    --sev-info: oklch(0.6 0.02 250);
-    --sev-notice: oklch(0.6 0.12 250);
-    --sev-warning: oklch(0.72 0.16 80);
-    --sev-error: oklch(0.65 0.19 45);
-    --sev-critical: oklch(0.57 0.23 27);
+    --radius: 0.5rem;
+
+    --background: #f7f7f8;
+    --foreground: #09090b;
+    --card: #ffffff;
+    --card-foreground: #09090b;
+    --popover: #ffffff;
+    --popover-foreground: #09090b;
+    --primary: #18181b;
+    --primary-foreground: #fafafa;
+    --secondary: #f4f4f5;
+    --secondary-foreground: #18181b;
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+    --accent: #f4f4f5;
+    --accent-foreground: #18181b;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --border: #e4e4e7;
+    --input: #e4e4e7;
+    --ring: #a1a1aa;
+
+    --field: #ffffff;
+    --row: #ffffff;
+    --row-hover: #fafafa;
+    --head: #f4f4f5;
+    --label: #3f3f46;
+    --subtle: #52525b;
+    --brand: #2b8a16;
+    --active: #9333ea;
+    --nav-active: #f4f4f5;
+    --nav-border: #d4d4d8;
+    --nav-hover: #f4f4f5;
+    --segment: #f0f0f2;
+    --segment-active: #ffffff;
+    --tip: #18181b;
+    --tip-foreground: #fafafa;
+
+    --tone-red: #b91c1c;
+    --tone-red-bg: #fee2e2;
+    --tone-orange: #c2410c;
+    --tone-orange-bg: #ffedd5;
+    --tone-amber: #a16207;
+    --tone-amber-bg: #fef3c7;
+    --tone-green: #15803d;
+    --tone-green-bg: #dcfce7;
+    --tone-blue: #1d4ed8;
+    --tone-blue-bg: #dbeafe;
+    --tone-purple: #7e22ce;
+    --tone-purple-bg: #f3e8ff;
+    --tone-gray: #52525b;
+    --tone-gray-bg: #f4f4f5;
+
+    --disp-accept: #22a447;
+    --disp-tag: #eab308;
+    --disp-quarantine: #f97316;
+    --disp-reject: #dc2626;
+    --disp-tempfail: #2563eb;
+
+    --chart-grid: #e4e4e7;
 }
 
 .dark {
-    --disp-accept: oklch(0.7 0.15 150);
-    --disp-tag: oklch(0.8 0.15 85);
-    --disp-quarantine: oklch(0.74 0.16 50);
-    --disp-reject: oklch(0.66 0.2 25);
-    --disp-tempfail: oklch(0.7 0.11 250);
-    --sev-info: oklch(0.7 0.02 250);
-    --sev-notice: oklch(0.7 0.11 250);
-    --sev-warning: oklch(0.8 0.15 80);
-    --sev-error: oklch(0.74 0.16 45);
-    --sev-critical: oklch(0.68 0.2 25);
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #09090b;
+    --foreground: #fafafa;
+    --card: #121214;
+    --card-foreground: #fafafa;
+    --popover: #121214;
+    --popover-foreground: #fafafa;
+    --primary: #fafafa;
+    --primary-foreground: #18181b;
+    --secondary: #27272a;
+    --secondary-foreground: #fafafa;
+    --muted: #27272a;
+    --muted-foreground: #a1a1aa;
+    --accent: #27272a;
+    --accent-foreground: #fafafa;
+    --destructive: #b91c1c;
+    --destructive-foreground: #fafafa;
+    --border: #27272a;
+    --input: #27272a;
+    --ring: #52525b;
+
+    --field: #121214;
+    --row: #0c0c0e;
+    --row-hover: #18181b;
+    --head: #121214;
+    --label: rgb(255 255 255 / 0.75);
+    --subtle: #c4c4c4;
+    --brand: #40ba21;
+    --active: #a855f7;
+    --nav-active: #202020;
+    --nav-border: #404040;
+    --nav-hover: #202020;
+    --segment: #27272a;
+    --segment-active: #09090b;
+    --tip: #202020;
+    --tip-foreground: #fafafa;
+
+    --tone-red: #ef4444;
+    --tone-red-bg: #431818;
+    --tone-orange: #ff8a00;
+    --tone-orange-bg: #45240d;
+    --tone-amber: #ffb02e;
+    --tone-amber-bg: #473313;
+    --tone-green: #22c55e;
+    --tone-green-bg: #0b3a12;
+    --tone-blue: #0094ff;
+    --tone-blue-bg: #162845;
+    --tone-purple: #b26bf7;
+    --tone-purple-bg: #2c1842;
+    --tone-gray: #a1a1aa;
+    --tone-gray-bg: #232323;
+
+    --disp-accept: #22c55e;
+    --disp-tag: #ffb02e;
+    --disp-quarantine: #ff8a00;
+    --disp-reject: #ef4444;
+    --disp-tempfail: #0094ff;
+
+    --chart-grid: #27272a;
+}
+
+/*
+ * Base UI would inject this rule in a <style> element (ScrollArea, Select);
+ * the console runs it with CSPProvider disableStyleElements, so the rule
+ * lives here instead.
+ */
+.base-ui-disable-scrollbar {
+    scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+    display: none;
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+    * {
+        @apply border-border outline-ring/50;
     }
-  body {
-    @apply bg-background text-foreground;
+    html {
+        @apply font-sans;
+        font-feature-settings: "cv11", "ss01";
     }
-  html {
-    @apply font-sans;
+    body {
+        @apply bg-background text-foreground antialiased;
+    }
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background-color: var(--border);
+        border-radius: 1rem;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: var(--nav-border);
     }
 }

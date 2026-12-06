@@ -1,6 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { CSPProvider } from "@base-ui/react/csp-provider"
 
 import "./index.css"
 
@@ -23,6 +24,9 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    {/* Base UI would add <style> elements for ScrollArea and Select, which the
+        gateway's CSP blocks; the rule they carry is in index.css instead. */}
+    <CSPProvider disableStyleElements>
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
@@ -30,5 +34,6 @@ createRoot(document.getElementById("root")!).render(
         </ToastProvider>
       </QueryClientProvider>
     </ThemeProvider>
+    </CSPProvider>
   </StrictMode>
 )

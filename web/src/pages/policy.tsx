@@ -1,114 +1,154 @@
+import { BlocksIcon, GlobeIcon, ScaleIcon } from "lucide-react"
+
+import type { Disposition } from "@/api/client"
 import { usePolicy } from "@/api/hooks"
-import { DispositionBadge } from "@/components/badges"
+import { Chip, DispositionBadge, StatusDot } from "@/components/badges"
+import { Callout, Page, PageHeader } from "@/components/page"
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/states"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fmtMs } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
+function Zone({ d, range, text }: { d: Disposition; range: string; text: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-md border bg-row px-3 py-2.5">
+      <DispositionBadge value={d} className="w-24 justify-center" />
+      <div className="min-w-0">
+        <div className="font-mono text-sm">{range}</div>
+        <div className="text-xs text-muted-foreground">{text}</div>
+      </div>
+    </div>
+  )
+}
+
 export function PolicyPage() {
   const q = usePolicy()
+  const header = (
+    <PageHeader
+      crumbs={[{ label: "Overview", to: "/" }, { label: "Policy" }]}
+      title="Policy"
+      description="The configuration in force: how scores become verdicts, which domains are local, and the plugin pipeline."
+    />
+  )
   if (q.isPending)
     return (
-      <div className="flex flex-col gap-4">
-        <LoadingBlock className="h-28" />
+      <Page>
+        {header}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <LoadingBlock className="h-56" />
+          <LoadingBlock className="h-56" />
+        </div>
         <LoadingBlock className="h-64" />
-      </div>
+      </Page>
     )
-  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+  if (q.isError)
+    return (
+      <Page>
+        {header}
+        <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+      </Page>
+    )
   const p = q.data
   const t = p.thresholds
+  const v = (n?: number) => (n === undefined ? "?" : String(n))
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-xs text-muted-foreground">
-        Read-only view of the configuration in force. Change it in the gateway configuration file and restart.
-      </p>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle className="text-sm">Thresholds</CardTitle>
-            <CardDescription className="text-xs">the disposition for a total score</CardDescription>
+    <Page>
+      {header}
+      <Callout>
+        Read-only. Change these values in the gateway&apos;s configuration file and restart the gateway; the console
+        has no write access to the configuration.
+      </Callout>
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <Card>
+          <CardHeader title="Thresholds" icon={ScaleIcon}>
+            <span className="text-xs text-muted-foreground">the verdict for a message&apos;s total score</span>
           </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 text-xs">
-              <dt>
-                <DispositionBadge value="accept" />
-              </dt>
-              <dd className="font-mono">score &lt; {t.tag ?? "?"}</dd>
-              <dt>
-                <DispositionBadge value="tag" />
-              </dt>
-              <dd className="font-mono">score ≥ {t.tag ?? "?"}</dd>
-              <dt>
-                <DispositionBadge value="quarantine" />
-              </dt>
-              <dd className="font-mono">score ≥ {t.quarantine ?? "?"}</dd>
-              <dt>
-                <DispositionBadge value="reject" />
-              </dt>
-              <dd className="font-mono">score ≥ {t.reject ?? "?"}</dd>
-            </dl>
+          <CardContent className="grid gap-2 sm:grid-cols-2">
+            <Zone d="accept" range={`score < ${v(t.tag)}`} text="Delivered unchanged." />
+            <Zone d="tag" range={`${v(t.tag)} ≤ score < ${v(t.quarantine)}`} text="Delivered with X-Mailgate headers." />
+            <Zone
+              d="quarantine"
+              range={`${v(t.quarantine)} ≤ score < ${v(t.reject)}`}
+              text="Held; an operator releases or deletes it."
+            />
+            <Zone d="reject" range={`score ≥ ${v(t.reject)}`} text="Refused during the SMTP session." />
           </CardContent>
         </Card>
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle className="text-sm">Local domains</CardTitle>
-            <CardDescription className="text-xs">mail to these is inbound</CardDescription>
+        <Card>
+          <CardHeader title="Local domains" icon={GlobeIcon} count={p.local_domains?.length ?? 0}>
+            <span className="text-xs text-muted-foreground">mail to these is inbound</span>
           </CardHeader>
           <CardContent>
             {p.local_domains?.length ? (
-              <ul className="flex flex-wrap gap-1.5">
+              <ul className="flex flex-wrap gap-2">
                 {p.local_domains.map((d) => (
-                  <li key={d} className="rounded border px-1.5 py-0.5 font-mono text-xs">
-                    {d}
+                  <li key={d}>
+                    <Chip tone="gray" className="font-mono">
+                      {d}
+                    </Chip>
                   </li>
                 ))}
               </ul>
             ) : (
-              <span className="text-xs text-muted-foreground">none</span>
+              <span className="text-sm text-muted-foreground">
+                None configured: every message counts as outbound.
+              </span>
             )}
           </CardContent>
         </Card>
       </div>
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle className="text-sm">Plugins</CardTitle>
-          <CardDescription className="text-xs">in configuration order; phases run extract → expensive</CardDescription>
+      <Card>
+        <CardHeader title="Plugins" icon={BlocksIcon} count={p.plugins.length}>
+          <span className="text-xs text-muted-foreground">in configuration order; phases run extract → expensive</span>
         </CardHeader>
         <CardContent>
           {!p.plugins.length ? (
-            <EmptyState title="No plugins configured" />
+            <EmptyState title="No plugins are configured" icon={BlocksIcon} className="py-8">
+              The configuration file has no entries under <code className="font-mono">plugins:</code>.
+            </EmptyState>
           ) : (
-            <Table className="text-xs">
+            <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8 text-right">#</TableHead>
+                <tr>
+                  <TableHead className="w-10 text-right">#</TableHead>
                   <TableHead>Name</TableHead>
-                  <TableHead>Type</TableHead>
                   <TableHead>Phase</TableHead>
-                  <TableHead>Enabled</TableHead>
+                  <TableHead>State</TableHead>
                   <TableHead className="text-right">Timeout</TableHead>
                   <TableHead>On error</TableHead>
-                  <TableHead>When</TableHead>
-                  <TableHead>Blocking</TableHead>
+                  <TableHead>Runs when</TableHead>
+                  <TableHead>May block</TableHead>
                   <TableHead className="text-right">Max score</TableHead>
-                </TableRow>
+                </tr>
               </TableHeader>
               <TableBody>
                 {p.plugins.map((pl, i) => (
                   <TableRow key={`${pl.name}-${i}`} className={cn(pl.enabled === false && "text-muted-foreground")}>
-                    <TableCell className="text-right font-mono text-muted-foreground">{i + 1}</TableCell>
-                    <TableCell className="font-mono font-medium">{pl.name}</TableCell>
-                    <TableCell className="font-mono">{pl.type}</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-muted-foreground">{i + 1}</TableCell>
+                    <TableCell>
+                      <span className="font-mono font-semibold">{pl.name}</span>
+                      <Chip tone="gray" className="ml-2 h-5 px-1.5 font-mono text-[11px]">
+                        {pl.type}
+                      </Chip>
+                    </TableCell>
                     <TableCell>{pl.phase}</TableCell>
-                    <TableCell>{pl.enabled === false ? "no" : "yes"}</TableCell>
-                    <TableCell className="text-right font-mono">{fmtMs(pl.timeout_ms)}</TableCell>
-                    <TableCell className="font-mono">{pl.on_error || "—"}</TableCell>
-                    <TableCell className="max-w-xs font-mono whitespace-normal break-words">
+                    <TableCell>
+                      {pl.enabled === false ? (
+                        <StatusDot tone="gray">disabled</StatusDot>
+                      ) : (
+                        <StatusDot tone="green">enabled</StatusDot>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs">{fmtMs(pl.timeout_ms)}</TableCell>
+                    <TableCell className="font-mono text-xs">{pl.on_error || "—"}</TableCell>
+                    <TableCell className="max-w-xs font-mono text-xs break-words whitespace-normal">
                       {pl.when || <span className="text-muted-foreground">always</span>}
                     </TableCell>
-                    <TableCell>{pl.allow_blocking ? <span className="text-disp-reject">yes</span> : "no"}</TableCell>
-                    <TableCell className="text-right font-mono">{pl.max_score || "—"}</TableCell>
+                    <TableCell>
+                      {pl.allow_blocking ? <Chip tone="red">yes</Chip> : <span className="text-muted-foreground">no</span>}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs">{pl.max_score || "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -116,6 +156,6 @@ export function PolicyPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Page>
   )
 }
