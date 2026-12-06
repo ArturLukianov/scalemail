@@ -2,10 +2,17 @@ package pluginrpc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
+	"sync/atomic"
+	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/backoff"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/connectivity"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/credentials/insecure"
 
 	pb "mailgate/gen/mailgate/plugin/v1"
@@ -21,7 +28,15 @@ type Client struct {
 	conn *grpc.ClientConn
 	rpc  pb.PluginServiceClient
 	info core.PluginInfo
+	// down is set when a call found the plugin unreachable. While it is set
+	// and the connection is not back, calls fail at once instead of each
+	// message waiting out its timeout.
+	down atomic.Bool
 }
+
+// ErrUnavailable is returned without calling a plugin that is known to be
+// unreachable.
+var ErrUnavailable = errors.New("pluginrpc: plugin is unreachable")
 
 // Dial connects to a remote plugin and asks it to describe itself, so a
 // plugin that is down is reported at start-up and not on the first mail.
@@ -33,6 +48,12 @@ func Dial(ctx context.Context, address string, opts ...grpc.DialOption) (*Client
 			grpc.MaxCallRecvMsgSize(MaxMessageBytes),
 			grpc.MaxCallSendMsgSize(MaxMessageBytes),
 		),
+		// Retry a lost plugin every few seconds at most; the default backs
+		// off to two minutes, which is a long time to filter without it.
+		grpc.WithConnectParams(grpc.ConnectParams{
+			Backoff:           backoff.Config{BaseDelay: 500 * time.Millisecond, Multiplier: 1.6, Jitter: 0.2, MaxDelay: 5 * time.Second},
+			MinConnectTimeout: 3 * time.Second,
+		}),
 	}, opts...)
 	conn, err := grpc.NewClient(address, opts...)
 	if err != nil {
@@ -60,10 +81,20 @@ func (c *Client) Refresh(ctx context.Context) error {
 func (c *Client) Info() core.PluginInfo { return c.info }
 
 func (c *Client) Process(ctx context.Context, m *core.Message) (core.Delta, error) {
+	if c.down.Load() && c.conn.GetState() != connectivity.Ready {
+		c.conn.Connect() // wakes an idle connection; otherwise gRPC is already retrying
+		return core.Delta{}, ErrUnavailable
+	}
 	d, err := c.rpc.Process(ctx, messageToPB(m))
 	if err != nil {
+		// A deadline with a healthy connection is a slow plugin, not a lost one.
+		if code := status.Code(err); code == codes.Unavailable ||
+			(code == codes.DeadlineExceeded && c.conn.GetState() != connectivity.Ready) {
+			c.down.Store(true)
+		}
 		return core.Delta{}, err
 	}
+	c.down.Store(false)
 	return deltaFromPB(d), nil
 }
 

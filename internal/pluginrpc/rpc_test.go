@@ -129,3 +129,65 @@ func TestRoundTrip(t *testing.T) {
 		t.Errorf("serve: %v", err)
 	}
 }
+
+// A plugin that went away must cost one failed call, not a timeout per
+// message, and must be used again once it is back.
+func TestUnreachablePluginFailsFastAndRecovers(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	srv := NewServer(&echo{})
+	go srv.Serve(l)
+
+	ctx := context.Background()
+	c, err := Dial(ctx, addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	msg := &core.Message{ID: "m", Raw: []byte("Subject: x\r\n\r\n")}
+	if _, err := c.Process(ctx, msg); err != nil {
+		t.Fatal(err)
+	}
+
+	srv.Stop()
+	call := func() (time.Duration, error) {
+		cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		start := time.Now()
+		_, err := c.Process(cctx, msg)
+		return time.Since(start), err
+	}
+	if _, err := call(); err == nil {
+		t.Fatal("call to a stopped plugin succeeded")
+	}
+	for i := 0; i < 3; i++ {
+		d, err := call()
+		if err == nil {
+			t.Fatal("call to a stopped plugin succeeded")
+		}
+		if d > 200*time.Millisecond {
+			t.Fatalf("call %d to a plugin known to be down took %v", i, d)
+		}
+	}
+
+	l2, err := net.Listen("tcp", addr)
+	if err != nil {
+		t.Skipf("cannot listen on %s again: %v", addr, err)
+	}
+	srv2 := NewServer(&echo{})
+	go srv2.Serve(l2)
+	defer srv2.Stop()
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		if _, err := call(); err == nil {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("plugin is back but calls still fail")
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+}
