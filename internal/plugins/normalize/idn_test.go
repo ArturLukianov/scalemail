@@ -219,16 +219,10 @@ func FuzzNormalize(f *testing.F) {
 				t.Fatalf("invalid UTF-8 from valid input: %+v", a)
 			}
 		}
-		// Idempotent: normalizing the canonical form gives it back.
-		for _, a := range d.Artifacts {
-			if a.Type == core.ArtifactDomain {
-				if u, _, ok := Domain(a.Normalized); ok && u != a.Normalized && utf8.ValidString(s) {
-					// IDNA mapping is not always idempotent on invalid
-					// names; only check names IDNA accepted.
-					if _, _, ok2 := Domain(u); !ok2 {
-						t.Fatalf("Domain not stable: %q -> %q -> %q", s, a.Normalized, u)
-					}
-				}
+		// Idempotent: the canonical form of a canonical form is itself.
+		if u, _, ok := Domain(s); ok && utf8.ValidString(s) {
+			if u2, _, _ := Domain(u); u2 != u {
+				t.Fatalf("Domain not stable: %q -> %q -> %q", s, u, u2)
 			}
 		}
 	})

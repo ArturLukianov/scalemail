@@ -9,6 +9,14 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
+// maxName bounds the work on one name; real ones have at most 253 bytes.
+const maxName = 1024
+
+// lookup is IDNA2008 lookup with UTS 46 mapping, but without the STD3
+// host name rules: underscores occur in real names (_dmarc, _domainkey) and
+// must not make a name lose its Unicode form.
+var lookup = idna.New(idna.MapForLookup(), idna.StrictDomainName(false))
+
 // Domain returns the canonical Unicode form of a host name (lower case, no
 // trailing dot, punycode decoded) and its ASCII (punycode) form. IP
 // literals come back unchanged apart from brackets. ok is false for an
@@ -18,32 +26,57 @@ import (
 // break the bidi rule) still get a best-effort form: a phishing domain is
 // exactly the kind of name that may not be valid.
 func Domain(h string) (unicodeForm, asciiForm string, ok bool) {
-	h = strings.TrimSpace(strings.TrimRight(strings.TrimSpace(strings.ToLower(h)), "."))
-	if h == "" || len(h) > 1024 {
+	h = strings.Trim(strings.ToLower(h), " \t\r\n.")
+	if h == "" || len(h) > maxName {
 		return "", "", false
 	}
 	if ip, err := netip.ParseAddr(strings.Trim(h, "[]")); err == nil {
 		s := ip.String()
 		return s, s, true
 	}
-	asciiForm, err := idna.Lookup.ToASCII(h)
+	asciiForm, err := lookup.ToASCII(h)
 	if err != nil {
 		if asciiForm, err = idna.Punycode.ToASCII(h); err != nil {
 			asciiForm = h
 		}
 	}
 	asciiForm = strings.ToLower(asciiForm)
-	unicodeForm, err = idna.Lookup.ToUnicode(asciiForm)
+	unicodeForm, err = lookup.ToUnicode(asciiForm)
 	if err != nil {
-		if unicodeForm, err = idna.Punycode.ToUnicode(asciiForm); err != nil {
-			unicodeForm = h
+		// Invalid punycode is shown as written, as browsers do: decoding
+		// it anyway gives text that is no domain name.
+		unicodeForm = asciiForm
+	}
+	unicodeForm = strings.ToLower(unicodeForm)
+	if !plausible(unicodeForm) || len(unicodeForm) > maxName || asciiForm == "" {
+		// Mapping produced something that is no host name ("xn--" alone
+		// decodes to an empty label, some symbols map to spaces). Keep
+		// the name as written so that the result is at least stable.
+		unicodeForm = h
+		if asciiForm, err = idna.Punycode.ToASCII(h); err != nil || asciiForm == "" {
+			asciiForm = h
 		}
 	}
-	if asciiForm == "" || unicodeForm == "" {
-		// "xn--" alone decodes to an empty label.
-		asciiForm, unicodeForm = h, h
+	return unicodeForm, asciiForm, true
+}
+
+// plausible accepts letters, digits, marks, '-' and '_' in non-empty
+// labels.
+func plausible(h string) bool {
+	if h == "" {
+		return false
 	}
-	return strings.ToLower(unicodeForm), asciiForm, true
+	for _, l := range strings.Split(h, ".") {
+		if l == "" {
+			return false
+		}
+		for _, r := range l {
+			if !(unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) || r == '-' || r == '_') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 var defaultPorts = map[string]string{"http": "80", "https": "443", "ftp": "21", "ftps": "990", "ws": "80", "wss": "443"}
