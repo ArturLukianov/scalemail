@@ -1,0 +1,68 @@
+# The mail stack: Postfix, Dovecot and the gateway. The same file runs the
+# local lab (with compose.lab.yaml on top) and the real deployment.
+name: mailgate
+
+services:
+  postfix:
+    build: deploy/postfix
+    hostname: ${MAIL_HOSTNAME}
+    restart: unless-stopped
+    environment:
+      MAIL_HOSTNAME: ${MAIL_HOSTNAME}
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      MILTER: ${MILTER:-}
+      REINJECT_FROM: 10.77.0.20/32
+    volumes:
+      - certs:/certs:ro
+      - ${USERS_FILE}:/etc/mailgate/users:ro
+      - postfix-spool:/var/spool/postfix
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:${SMTP_PORT:-25}:25"
+      - "${BIND_ADDR:-0.0.0.0}:${SUBMISSION_PORT:-587}:587"
+    networks:
+      mail:
+        ipv4_address: 10.77.0.10
+    depends_on:
+      - dovecot
+      - gateway
+
+  dovecot:
+    build: deploy/dovecot
+    restart: unless-stopped
+    volumes:
+      - certs:/certs:ro
+      - ${USERS_FILE}:/etc/mailgate/users:ro
+      - vmail:/var/vmail
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:${IMAPS_PORT:-993}:993"
+    networks:
+      mail:
+        ipv4_address: 10.77.0.11
+
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/gateway/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - ${GATEWAY_CONFIG}:/etc/mailgate/config.yaml:ro
+      - gateway-data:/var/lib/mailgate
+    ports:
+      # The web UI has no login: it is published on the host's loopback only.
+      # From another machine: ssh -L 8080:127.0.0.1:8080 <host>
+      - "127.0.0.1:${UI_PORT:-8080}:8080"
+    networks:
+      mail:
+        ipv4_address: 10.77.0.20
+
+networks:
+  mail:
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24
+
+volumes:
+  certs:
+  postfix-spool:
+  vmail:
+  gateway-data:

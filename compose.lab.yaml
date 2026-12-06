@@ -1,0 +1,83 @@
+# Lab additions: a private DNS, generated certificates and keys, and two
+# outside senders. Use through the Makefile (make lab-up) or lab/dc.
+#
+# Containers that look at DNS records of mail domains get lab/resolv.conf, so
+# they ask the lab DNS directly; it passes other names on (service names to
+# Docker, the rest to the real DNS).
+services:
+  lab-init:
+    build: lab/tools
+    command: lab-init
+    restart: "no"
+    volumes:
+      - ./lab/dns:/zones-src:ro
+      - certs:/out/certs
+      - dkim:/out/dkim
+      - zones:/out/zones
+    networks: [mail]
+
+  dns:
+    image: coredns/coredns:1.12.2
+    command: -conf /etc/coredns/Corefile
+    restart: unless-stopped
+    volumes:
+      - ./lab/dns/Corefile:/etc/coredns/Corefile:ro
+      - zones:/zones:ro
+    networks:
+      mail:
+        ipv4_address: 10.77.0.53
+    depends_on:
+      lab-init:
+        condition: service_completed_successfully
+
+  postfix:
+    volumes:
+      - ./lab/resolv.conf:/etc/resolv.conf:ro
+    depends_on:
+      lab-init:
+        condition: service_completed_successfully
+      dns:
+        condition: service_started
+
+  dovecot:
+    depends_on:
+      lab-init:
+        condition: service_completed_successfully
+
+  gateway:
+    volumes:
+      - ./lab/resolv.conf:/etc/resolv.conf:ro
+      - dkim:/etc/mailgate/dkim:ro
+      - certs:/certs:ro
+    depends_on:
+      lab-init:
+        condition: service_completed_successfully
+      dns:
+        condition: service_started
+
+  # A legitimate organisation's mail server (mail.partner.test).
+  partner:
+    build: lab/tools
+    hostname: mail.partner.test
+    volumes:
+      - ./lab/resolv.conf:/etc/resolv.conf:ro
+      - certs:/certs:ro
+      - dkim:/dkim:ro
+    networks:
+      mail:
+        ipv4_address: 10.77.0.30
+
+  # The attacker's mail server (mail.evil.test).
+  attacker:
+    build: lab/tools
+    hostname: mail.evil.test
+    volumes:
+      - ./lab/resolv.conf:/etc/resolv.conf:ro
+      - certs:/certs:ro
+    networks:
+      mail:
+        ipv4_address: 10.77.0.66
+
+volumes:
+  dkim:
+  zones:

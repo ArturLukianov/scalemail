@@ -1,0 +1,366 @@
+openapi: 3.1.0
+info:
+  title: Mailgate API
+  version: 0.1.0
+  description: >
+    Read and act on what the gateway has processed. Served by the gateway
+    together with the web UI. There is no authentication: the listener is
+    reachable from the host's loopback only.
+servers:
+  - url: /api
+
+paths:
+  /messages:
+    get:
+      summary: List processed messages, newest first
+      parameters:
+        - {name: disposition, in: query, schema: {$ref: '#/components/schemas/Disposition'}}
+        - {name: direction, in: query, schema: {$ref: '#/components/schemas/Direction'}}
+        - {name: state, in: query, schema: {$ref: '#/components/schemas/QuarantineState'}}
+        - {name: rule, in: query, description: Only messages with a finding of this rule ID, schema: {type: string}}
+        - {name: q, in: query, description: Substring of sender, recipient or subject, schema: {type: string}}
+        - {name: min_score, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
+        - {name: cursor, in: query, description: next_cursor of the previous page, schema: {type: string}}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/MessageSummary'}}
+                  next_cursor: {type: string, description: Absent on the last page}
+
+  /messages/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: One message with everything the pipeline found
+      responses:
+        '200':
+          description: The message
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessageDetail'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Delete a quarantined message for good
+      responses:
+        '204': {description: Deleted}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /messages/{id}/release:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      summary: Deliver a quarantined message to its recipients
+      responses:
+        '200':
+          description: Released
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessageSummary'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+
+  /messages/{id}/raw:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: The original message as a download
+      description: >
+        Kept for quarantined messages only. Always sent as an attachment of
+        type message/rfc822 so a browser never renders it.
+      responses:
+        '200':
+          description: The message
+          content:
+            message/rfc822: {schema: {type: string, format: binary}}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /stats/overview:
+    get:
+      summary: Counts for the dashboard
+      parameters:
+        - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
+      responses:
+        '200':
+          description: Counts and time series
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Overview'}
+
+  /stats/plugins:
+    get:
+      summary: Per-plugin runs, latency, errors, score and cost
+      parameters:
+        - {name: since, in: query, schema: {type: string, default: 24h}}
+      responses:
+        '200':
+          description: One entry per configured plugin
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/PluginStats'}}
+
+  /rules:
+    get:
+      summary: Rules the plugins declare, with how often each fired
+      parameters:
+        - {name: since, in: query, schema: {type: string, default: 24h}}
+      responses:
+        '200':
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Rule'}}
+
+  /feeds:
+    get:
+      summary: State of the indicator feeds
+      responses:
+        '200':
+          description: Feeds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Feed'}}
+
+  /config:
+    get:
+      summary: The policy in force (thresholds, plugin order). Read-only, no secrets.
+      responses:
+        '200':
+          description: Policy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PolicyView'}
+
+components:
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+
+  schemas:
+    Disposition: {type: string, enum: [accept, tag, quarantine, reject, tempfail]}
+    Direction: {type: string, enum: [inbound, outbound]}
+    Severity: {type: string, enum: [info, notice, warning, error, critical]}
+    QuarantineState:
+      type: string
+      enum: [none, held, released, deleted]
+      description: none for messages that were never quarantined
+
+    MessageSummary:
+      type: object
+      required: [id, received_at, direction, mail_from, rcpt_to, subject, score, disposition, state, findings_count]
+      properties:
+        id: {type: string}
+        queue_id: {type: string}
+        received_at: {type: string, format: date-time}
+        direction: {$ref: '#/components/schemas/Direction'}
+        client_ip: {type: string}
+        mail_from: {type: string}
+        header_from: {type: string, description: The From header as the user would see it}
+        rcpt_to: {type: array, items: {type: string}}
+        subject: {type: string}
+        size: {type: integer}
+        score: {type: integer}
+        disposition: {$ref: '#/components/schemas/Disposition'}
+        reason: {type: string, description: Rule ID or threshold that decided the disposition}
+        state: {$ref: '#/components/schemas/QuarantineState'}
+        findings_count: {type: integer}
+        top_severity: {$ref: '#/components/schemas/Severity'}
+
+    MessageDetail:
+      allOf:
+        - $ref: '#/components/schemas/MessageSummary'
+        - type: object
+          required: [envelope, findings, artifacts, runs, annotations, headers]
+          properties:
+            envelope: {$ref: '#/components/schemas/Envelope'}
+            findings: {type: array, items: {$ref: '#/components/schemas/Finding'}}
+            artifacts: {type: array, items: {$ref: '#/components/schemas/Artifact'}}
+            runs: {type: array, items: {$ref: '#/components/schemas/PluginRun'}}
+            annotations: {type: object, additionalProperties: {type: string}}
+            headers:
+              type: array
+              description: Top-level headers in order, decoded
+              items:
+                type: object
+                required: [name, value]
+                properties:
+                  name: {type: string}
+                  value: {type: string}
+            body_text:
+              type: string
+              description: Plain-text rendering of the body, cut at 64 KiB. Never HTML.
+
+    Envelope:
+      type: object
+      properties:
+        client_ip: {type: string}
+        client_hostname: {type: string}
+        helo: {type: string}
+        mail_from: {type: string}
+        rcpt_to: {type: array, items: {type: string}}
+        tls: {type: boolean}
+        tls_version: {type: string}
+        tls_cipher: {type: string}
+        auth_user: {type: string}
+
+    Finding:
+      type: object
+      required: [rule_id, plugin, severity, score, title]
+      properties:
+        rule_id: {type: string}
+        plugin: {type: string}
+        severity: {$ref: '#/components/schemas/Severity'}
+        score: {type: integer, description: What it added to the total}
+        title: {type: string}
+        evidence: {type: string}
+        artifact_ids: {type: array, items: {type: string}}
+        action: {type: string, enum: [none, quarantine, reject]}
+
+    Artifact:
+      type: object
+      required: [id, type, value]
+      properties:
+        id: {type: string}
+        type: {type: string, enum: [url, domain, ip, email, hash, attachment, qr, text]}
+        value: {type: string, description: Text artifacts are cut at 4 KiB here}
+        normalized: {type: string}
+        source: {type: string}
+        location: {type: string}
+        attrs: {type: object, additionalProperties: {type: string}}
+
+    PluginRun:
+      type: object
+      required: [plugin, phase, duration_ms]
+      properties:
+        plugin: {type: string}
+        phase: {type: string, enum: [extract, normalize, cheap, network, expensive]}
+        duration_ms: {type: number}
+        skipped: {type: string, description: Why it did not run; empty if it ran}
+        error: {type: string}
+        findings: {type: integer}
+        score: {type: integer}
+        metrics: {type: object, additionalProperties: {type: number}}
+
+    Overview:
+      type: object
+      required: [total, by_disposition, by_direction, quarantine_held, series, top_rules]
+      properties:
+        total: {type: integer}
+        by_disposition: {type: object, additionalProperties: {type: integer}}
+        by_direction: {type: object, additionalProperties: {type: integer}}
+        quarantine_held: {type: integer}
+        llm_calls: {type: integer}
+        llm_cost_usd: {type: number}
+        latency_ms_p50: {type: number, description: Whole pipeline, per message}
+        latency_ms_p95: {type: number}
+        series:
+          type: array
+          description: Message counts per time bucket and disposition
+          items:
+            type: object
+            required: [t, counts]
+            properties:
+              t: {type: string, format: date-time}
+              counts: {type: object, additionalProperties: {type: integer}}
+        top_rules:
+          type: array
+          items:
+            type: object
+            required: [rule_id, count]
+            properties:
+              rule_id: {type: string}
+              count: {type: integer}
+
+    PluginStats:
+      type: object
+      required: [plugin, phase, type, enabled, runs, skipped, errors]
+      properties:
+        plugin: {type: string}
+        phase: {type: string}
+        type: {type: string, enum: [builtin, grpc]}
+        enabled: {type: boolean}
+        version: {type: string}
+        healthy: {type: boolean, description: For grpc plugins, whether the last health check passed}
+        runs: {type: integer}
+        skipped: {type: integer}
+        errors: {type: integer}
+        findings: {type: integer}
+        score_total: {type: integer}
+        duration_ms_p50: {type: number}
+        duration_ms_p95: {type: number}
+        metrics_sum: {type: object, additionalProperties: {type: number}, description: 'e.g. tokens_in, tokens_out, cost_usd'}
+
+    Rule:
+      type: object
+      required: [id, plugin, count]
+      properties:
+        id: {type: string}
+        plugin: {type: string}
+        description: {type: string}
+        default_severity: {$ref: '#/components/schemas/Severity'}
+        count: {type: integer}
+        last_seen: {type: string, format: date-time}
+
+    Feed:
+      type: object
+      required: [name, indicators]
+      properties:
+        name: {type: string}
+        url: {type: string}
+        indicators: {type: integer}
+        last_success: {type: string, format: date-time}
+        last_error: {type: string}
+        matches: {type: integer, description: Findings this feed caused in total}
+
+    PolicyView:
+      type: object
+      required: [thresholds, plugins]
+      properties:
+        thresholds:
+          type: object
+          properties:
+            tag: {type: integer}
+            quarantine: {type: integer}
+            reject: {type: integer}
+        local_domains: {type: array, items: {type: string}}
+        plugins:
+          type: array
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              type: {type: string}
+              phase: {type: string}
+              enabled: {type: boolean}
+              timeout_ms: {type: number}
+              on_error: {type: string}
+              when: {type: string}
+              allow_blocking: {type: boolean}
+              max_score: {type: integer}

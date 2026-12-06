@@ -1,0 +1,9 @@
+; The attacker's own domain. It is set up correctly: an attacker who sends
+; from a domain they control passes SPF, which is the point of the test.
+$ORIGIN evil.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.evil.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN MX  10 mail
+mail    IN A   10.77.0.66
+@       IN TXT "v=spf1 ip4:10.77.0.66 -all"

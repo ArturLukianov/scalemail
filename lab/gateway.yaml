@@ -1,0 +1,82 @@
+# Gateway configuration of the local lab. Starts as a copy of
+# deploy/gateway/config.example.yaml; work packages enable their plugins here.
+
+listen:
+  milter: tcp://0.0.0.0:6785
+  http: 0.0.0.0:8080 # published on the host's loopback only, see compose.yaml
+
+database:
+  driver: sqlite
+  dsn: /var/lib/mailgate/mailgate.db
+
+quarantine:
+  dir: /var/lib/mailgate/quarantine
+  reinject: postfix:10025
+
+policy:
+  thresholds:
+    tag: 5
+    quarantine: 10
+    reject: 20
+  local_domains: [corp.test]
+  header_prefix: X-Mailgate
+
+plugins:
+  # --- extract: take artifacts out of the message -------------------------
+  - name: mime
+    type: builtin
+    builtin: extract-mime # body text, attachments and their hashes
+    phase: extract
+    enabled: false
+  - name: urls
+    type: builtin
+    builtin: extract-urls # URLs, domains, e-mail addresses
+    phase: extract
+    enabled: false
+
+  # --- normalize: canonical forms ------------------------------------------
+  - name: idn
+    type: builtin
+    builtin: normalize-idn # punycode, case, trailing dots, confusables
+    phase: normalize
+    enabled: false
+
+  # --- cheap: local data only ------------------------------------------------
+  - name: heuristics
+    type: builtin
+    builtin: heuristics
+    phase: cheap
+    enabled: false
+    settings:
+      protected_domains: [corp.test]
+      protected_names: ["Alice Lab", "Bob Lab"]
+
+  # --- network: DNS and cached remote data -----------------------------------
+  - name: auth
+    type: builtin
+    builtin: auth # SPF, DKIM, DMARC
+    phase: network
+    enabled: false
+    timeout: 5s
+    on_error: tempfail
+    allow_blocking: true # a DMARC p=reject failure rejects on its own
+  - name: ioc
+    type: builtin
+    builtin: ioc
+    phase: network
+    enabled: false
+    settings:
+      cache_dir: /var/lib/mailgate/feeds
+      refresh: 1h
+      feeds: [urlhaus, threatfox, openphish]
+
+  # --- expensive: only for mail the cheaper stages could not settle -----------
+  - name: llm
+    type: grpc
+    address: plugin-llm:9000
+    phase: expensive
+    enabled: false
+    timeout: 20s
+    on_error: ignore # model down or slow: keep the verdict of the other stages
+    when: score >= 3 && score < 20
+    max_score: 10

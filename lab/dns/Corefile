@@ -1,0 +1,12 @@
+# The lab's stand-in for the public DNS. Every <name>.zone file in /zones is
+# served as the zone <name>: our own domain, a legitimate partner, an
+# attacker, and the reverse zone. Everything else goes to the real DNS.
+. {
+    auto {
+        directory /zones (.*)\.zone {1}
+    }
+    forward . /etc/resolv.conf
+    cache 60
+    log
+    errors
+}

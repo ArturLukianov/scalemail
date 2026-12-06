@@ -1,0 +1,193 @@
+# Mailgate architecture
+
+Course project "Securing e-mail against common and modern attacks": a mail
+server (Postfix, Dovecot) with our own filtering gateway. This document is the
+contract between the parts. Read it before changing anything.
+
+## What runs
+
+```
+Internet ─25/587─> postfix ──milter──> gateway ──gRPC──> remote plugins (plugin-llm)
+                      │  ^                │
+                      │  └─10025──────────┤ release from quarantine
+                      v                   ├─ SQLite (GORM) + quarantine directory
+                   dovecot (IMAP 993)     └─ HTTP API + web UI, loopback only
+```
+
+All services are containers on one network, 10.77.0.0/24 (`compose.yaml`):
+postfix .10, dovecot .11, gateway .20. The lab (`compose.lab.yaml`) adds a DNS
+server .53 with the zones `corp.test` (ours), `partner.test` (legitimate
+sender, .30) and `evil.test` (attacker, .66), and generates certificates and
+DKIM keys. `make lab-up`, `make lab-smoke`, `lab/dc <compose args>`.
+
+## Repository layout and who owns what
+
+| Path | Contents | Owner (work package) |
+|---|---|---|
+| `proto/`, `gen/` | Plugin contract and generated code (`make proto`) | 0, frozen |
+| `internal/core` | Shared types and interfaces | 0, frozen |
+| `internal/config` | Configuration schema | 0, frozen |
+| `internal/plugins` | Registry of built-in plugins | 0, frozen |
+| `internal/pluginrpc` | gRPC client and server for `core.Plugin` | 0, frozen |
+| `internal/pipeline` | Engine, scoring, policy | 1 |
+| `internal/milter` | Milter front end | 1 |
+| `internal/plugins/extract`, `.../normalize` | Extractors and normalizers | 2 |
+| `internal/plugins/auth`, `.../dkimsign` | SPF, DKIM, DMARC; signing | 3 |
+| `internal/plugins/heuristics` | Phishing heuristics | 4 |
+| `internal/plugins/ioc`, `internal/feeds` | Indicator feeds | 5 |
+| `internal/plugins/llm`, `cmd/plugin-llm` | LLM analyzer as a remote plugin | 6 |
+| `internal/store`, `internal/quarantine`, `internal/api` | GORM store, quarantine, REST API | 7 |
+| `web/` | React front end | 8 |
+| `lab/`, `eval/`, `cmd/replay` | Scenarios, corpus replay, measurements | 9 |
+| `cmd/gateway/main.go`, `lab/gateway.yaml`, `compose*.yaml` | Wiring | shared, see below |
+
+"Frozen" means: do not change it inside a work package. If the contract is
+wrong or lacks something, stop and report what is needed and why.
+
+Shared wiring files are touched by several packages. Keep each change there to
+the few lines your package needs (a blank import, a config entry, a compose
+service) so that parallel work merges cleanly.
+
+## The plugin contract
+
+`proto/mailgate/plugin/v1/plugin.proto` is the authority; `internal/core`
+mirrors it in Go. A plugin implements
+
+```go
+type Plugin interface {
+    Info() PluginInfo
+    Process(ctx context.Context, m *Message) (Delta, error)
+}
+```
+
+and must be safe for concurrent use, must honour `ctx`, and must not modify
+the message. It returns a `Delta`: new or replaced artifacts, annotations,
+findings and metrics. A plugin never decides the fate of a message.
+
+Built-in plugins register in `init` with `plugins.Register(id, factory)` and
+are linked by a blank import in `cmd/gateway/main.go`. Remote plugins are any
+gRPC server for `PluginService`; in Go, wrap a `core.Plugin` with
+`pluginrpc.Serve`.
+
+### Roles and phases
+
+Roles are a convention; the API is the same. Phases run in this order, plugins
+inside a phase in configuration order.
+
+| Phase | Role | Examples |
+|---|---|---|
+| `extract` | Take artifacts out of the message | MIME parts, URLs, attachments, QR codes |
+| `normalize` | Canonical form of artifacts | IDN/punycode, lower-casing, confusables |
+| `cheap` | Analysis on local data | heuristics, DLP patterns |
+| `network` | Analysis needing DNS or cached remote data | SPF/DKIM/DMARC, indicator feeds |
+| `expensive` | Costs money or seconds | LLM, sandbox |
+
+### Artifacts
+
+Analyzers should work from artifacts and `m.Header()`, not parse the body
+again. Conventions:
+
+| Type | `Value` | `Location` | `Attrs` |
+|---|---|---|---|
+| `text` | decoded text of one body part, at most 256 KiB | `body.plain`, `body.html` (tags stripped) | `truncated=true` if cut |
+| `url` | URL as written | `body.plain`, `body.html`, `attachment:<name>`, `qr:<name>` | `text` = visible link text for HTML links |
+| `domain` | host name | where it came from, e.g. `header.From`, `url:<artifact id>` | |
+| `email` | address | `header.From`, `header.Reply-To`, `header.Return-Path`, `envelope.from`, `body` | `display_name` |
+| `ip` | address | `envelope.client`, `header.Received` | |
+| `attachment` | file name | `attachment` | `content_type`, `size`, `sha256`, `detected_type` |
+| `hash` | `sha256:<hex>` | `attachment:<name>` | |
+| `qr` | decoded payload | `attachment:<name>` or `body.inline` | |
+
+`Normalized` is empty until a normalizer sets it; use `Artifact.Canonical()`
+to read. To replace an artifact a plugin returns it with the same `ID`. The
+pipeline assigns IDs (`a1`, `a2`, ...) and sets `Source`.
+
+### Findings and scoring
+
+Modelled on ModSecurity anomaly scoring.
+
+- A finding has a rule ID, a severity and a score. Score 0 means the default
+  for the severity: notice 2, warning 3, error 4, critical 5. `info` never
+  scores. Negative scores are treated as 0: no plugin can lower the total.
+- Rule IDs are `FAMILY-NAME` in upper case. Families: `AUTH`, `HEUR`, `IOC`,
+  `LLM`, `DLP`, `EXTRACT`. Declare every rule in `PluginInfo.Rules`.
+- `Title` is one line for a list; `Evidence` says what matched. Both are plain
+  text and may contain attacker-controlled data: never treat them as markup.
+- `Action` asks for at least quarantine or rejection regardless of the total.
+  The pipeline honours it only if the plugin entry has `allow_blocking: true`.
+
+### Annotations
+
+Key/value facts about the message, namespaced by family: `auth.spf`,
+`auth.dkim`, `auth.dmarc`, `auth.from_domain`, `llm.model`, `llm.verdict`.
+Later plugins and `when` expressions may read them.
+
+Annotations named `header:<Name>` ask the milter to add that header to a
+delivered message (`header:Authentication-Results`, `header:DKIM-Signature`).
+Honoured for built-in plugins only.
+
+### Metrics
+
+Numbers stored with the plugin run. The LLM plugin reports `tokens_in`,
+`tokens_out`, `cost_usd`, `latency_ms` and `cache_hit`.
+
+## Pipeline rules (package 1 implements, everybody relies on)
+
+For each enabled plugin in phase order:
+
+1. Skip it if `when` is false. `when` is an [expr](https://expr-lang.org)
+   expression over: `score` (int), `direction` (`"inbound"`/`"outbound"`),
+   `authenticated` (bool, SASL login present), `annotations` (map),
+   `has(type)` (artifact of that type exists), `fired(rule_id)`.
+2. Run it with its `timeout`. On error or timeout apply `on_error`: `ignore`
+   records the error and continues; `tempfail` ends with a temporary failure.
+3. Apply the delta: assign artifact IDs and `Source`, set `Finding.Plugin`,
+   clamp scores, cut the run's total to `max_score` if set, drop `Action`
+   unless `allow_blocking`, drop `header:` annotations from remote plugins.
+4. After each phase, stop early if the score has reached the reject threshold
+   or a finding demands rejection. Remaining plugins are recorded as skipped.
+
+Verdict: the disposition for the score (`accept` below `tag`, then `tag`,
+`quarantine`, `reject`), raised to the strongest honoured `Action`.
+
+Direction: outbound if the SMTP client logged in, otherwise inbound.
+
+What the milter does with the verdict:
+
+| Disposition | SMTP result | Extra |
+|---|---|---|
+| accept | deliver | adds `X-Mailgate-ID`, `-Score`, `-Verdict` and `header:` annotations; removes such headers if the sender supplied them |
+| tag | deliver | same, and prefixes the subject with `[SUSPICIOUS]` |
+| quarantine | accepts, then discards | raw message stored by `core.QuarantineStore`; release re-injects through postfix:10025 |
+| reject | `550 5.7.1` with the message ID, no rule details | |
+| tempfail | `451 4.7.1` | |
+
+Every message, whatever the verdict, is passed to `core.Recorder`.
+
+If the gateway is down Postfix defers mail (`milter_default_action = tempfail`).
+
+## Security rules for all code
+
+- Everything in a message is attacker-controlled: headers, file names, URLs,
+  text. Bound sizes and counts, never build shell commands, paths or SQL from
+  it, never render it as HTML.
+- The LLM sees attacker text. Its output is parsed as strict JSON, can only
+  add score, and is capped by `max_score`.
+- No plugin makes a network request to a host named in a message (no fetching
+  of URLs, no unshortening). DNS lookups for mail authentication are the
+  exception.
+- Secrets (API keys, DKIM private keys) come from files or the environment,
+  never from the repository, and are never logged.
+- Containers run as an unprivileged user where the software allows it.
+
+## Conventions
+
+- Go 1.26, module `mailgate`. Logging with `log/slog`, structured, no message
+  bodies in logs. Errors wrapped with `%w`. `context.Context` first.
+- New dependencies are fine when they save real work; prefer maintained,
+  pure-Go libraries (the gateway is built with `CGO_ENABLED=0`).
+- Tests next to the code, fixtures in `testdata/` as `.eml` files. Table
+  tests. `make test` must pass. Changes to mail flow must keep
+  `make lab-smoke` passing.
+- Comments say why, not what. English everywhere.
+- Small commits with a one-line summary of the change; do not push.

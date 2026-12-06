@@ -1,0 +1,10 @@
+; A legitimate outside organisation that sends us properly authenticated mail.
+; The DKIM record for selector "lab" is appended by lab-init.
+$ORIGIN partner.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.partner.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN MX  10 mail
+mail    IN A   10.77.0.30
+@       IN TXT "v=spf1 ip4:10.77.0.30 -all"
+_dmarc  IN TXT "v=DMARC1; p=reject"

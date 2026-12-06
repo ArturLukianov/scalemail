@@ -1,0 +1,4 @@
+#!/bin/sh
+# docker compose with the lab's files and environment, from any directory.
+# Example: lab/dc exec partner swaks --to alice@corp.test --server mail.corp.test
+cd "$(dirname "$0")/.." && exec docker compose --env-file lab/lab.env -f compose.yaml -f compose.lab.yaml "$@"

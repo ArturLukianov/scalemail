@@ -1,0 +1,8 @@
+; Reverse records for the lab network 10.77.0.0/24.
+$ORIGIN 77.10.in-addr.arpa.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.corp.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+10.0    IN PTR mail.corp.test.
+30.0    IN PTR mail.partner.test.
+66.0    IN PTR mail.evil.test.

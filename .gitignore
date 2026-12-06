@@ -1,0 +1,6 @@
+/bin/
+/web/node_modules/
+/web/dist/
+.env
+*.db
+/final-project-unix-internet-applications.pdf

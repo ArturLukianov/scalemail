@@ -1,0 +1,126 @@
+// The plugin contract of the mail gateway.
+//
+// A plugin receives one message together with everything earlier plugins
+// added to it, and answers with a Delta. It never decides what happens to the
+// message: it only adds artifacts, annotations and findings. The gateway sums
+// the finding scores and applies the policy.
+syntax = "proto3";
+
+package mailgate.plugin.v1;
+
+option go_package = "mailgate/gen/mailgate/plugin/v1;pluginv1";
+
+service PluginService {
+  // Describe is called once at start-up and by health checks.
+  rpc Describe(DescribeRequest) returns (PluginInfo);
+  // Process is called once per message. It must be safe to call concurrently.
+  rpc Process(MessageContext) returns (Delta);
+}
+
+message DescribeRequest {}
+
+message PluginInfo {
+  string name = 1;
+  string version = 2;
+  string description = 3;
+  // Rule IDs this plugin can emit, for the UI. Informational only.
+  repeated RuleInfo rules = 4;
+}
+
+message RuleInfo {
+  string id = 1;
+  string description = 2;
+  Severity default_severity = 3;
+}
+
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_INBOUND = 1;
+  DIRECTION_OUTBOUND = 2;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_INFO = 1;     // score 0, shown in the UI only
+  SEVERITY_NOTICE = 2;   // default score 2
+  SEVERITY_WARNING = 3;  // default score 3
+  SEVERITY_ERROR = 4;    // default score 4
+  SEVERITY_CRITICAL = 5; // default score 5
+}
+
+// The minimum disposition a finding asks for regardless of the total score.
+// The gateway honours it only for plugins with allow_blocking set.
+enum Action {
+  ACTION_UNSPECIFIED = 0;
+  ACTION_QUARANTINE = 1;
+  ACTION_REJECT = 2;
+}
+
+enum ArtifactType {
+  ARTIFACT_TYPE_UNSPECIFIED = 0;
+  ARTIFACT_TYPE_URL = 1;
+  ARTIFACT_TYPE_DOMAIN = 2;
+  ARTIFACT_TYPE_IP = 3;
+  ARTIFACT_TYPE_EMAIL = 4;
+  ARTIFACT_TYPE_HASH = 5;       // value is "sha256:<hex>"
+  ARTIFACT_TYPE_ATTACHMENT = 6; // value is the file name; see attrs
+  ARTIFACT_TYPE_QR = 7;         // value is the decoded payload
+  ARTIFACT_TYPE_TEXT = 8;       // decoded body text; location says which part
+}
+
+message Envelope {
+  string client_ip = 1;
+  string client_hostname = 2; // reverse DNS name as seen by Postfix, may be empty
+  string helo = 3;
+  string mail_from = 4;
+  repeated string rcpt_to = 5;
+  bool tls = 6;
+  string tls_version = 7;
+  string tls_cipher = 8;
+  string auth_user = 9; // SASL login for submitted mail, empty otherwise
+}
+
+message Artifact {
+  // Assigned by the gateway. A plugin leaves it empty to add an artifact and
+  // repeats an existing ID to replace that artifact (normalizers do this).
+  string id = 1;
+  ArtifactType type = 2;
+  string value = 3;      // as found in the message
+  string normalized = 4; // canonical form, empty until a normalizer sets it
+  string source = 5;     // plugin that produced it; set by the gateway
+  string location = 6;   // e.g. "header.From", "body.html", "attachment:invoice.pdf"
+  map<string, string> attrs = 7;
+}
+
+message Finding {
+  string rule_id = 1; // e.g. "AUTH-DMARC-FAIL"; prefix names the plugin family
+  Severity severity = 2;
+  // Anomaly score to add. Never negative. Zero means "use the default for the
+  // severity"; use SEVERITY_INFO for a finding that must not score.
+  int32 score = 3;
+  string title = 4;    // one line for the message list
+  string evidence = 5; // what exactly matched, plain text
+  repeated string artifact_ids = 6;
+  Action action = 7;
+  string plugin = 8; // set by the gateway
+}
+
+message MessageContext {
+  string id = 1; // gateway message ID
+  Direction direction = 2;
+  Envelope envelope = 3;
+  bytes raw = 4; // the complete RFC 5322 message
+  repeated Artifact artifacts = 5;
+  map<string, string> annotations = 6;
+  repeated Finding findings = 7;
+  int32 score = 8; // total so far
+}
+
+message Delta {
+  repeated Artifact artifacts = 1;
+  map<string, string> annotations = 2;
+  repeated Finding findings = 3;
+  // Numbers the gateway stores with the plugin run, for example
+  // "tokens_in", "tokens_out", "cost_usd".
+  map<string, double> metrics = 4;
+}

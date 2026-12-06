@@ -1,0 +1,51 @@
+# Postfix for the mail gateway stack. Values that differ between the lab and
+# the real deployment (host name, domain, milter address, re-injection
+# network) are set by entrypoint.sh from the environment.
+
+compatibility_level = 3.6
+maillog_file = /dev/stdout
+inet_interfaces = all
+inet_protocols = ipv4
+biff = no
+smtpd_banner = $myhostname ESMTP
+disable_vrfy_command = yes
+smtpd_helo_required = yes
+message_size_limit = 26214400
+
+# All mailboxes are virtual and live in Dovecot, reached over LMTP.
+myorigin = $mydomain
+mydestination =
+mynetworks = 127.0.0.0/8
+virtual_mailbox_maps = texthash:/etc/postfix/vmailbox
+virtual_transport = lmtp:inet:dovecot:24
+alias_maps =
+alias_database =
+
+# Nobody relays through port 25. Users submit on 587 after logging in.
+smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_unauth_destination
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = inet:dovecot:12345
+smtpd_sasl_auth_enable = no
+# A logged-in user may send only from their own address.
+smtpd_sender_login_maps = texthash:/etc/postfix/vmailbox
+
+# TLS: offered to everyone on port 25, required on 587 (see master.cf).
+smtpd_tls_chain_files = /certs/privkey.pem, /certs/fullchain.pem
+smtpd_tls_security_level = may
+smtpd_tls_protocols = >=TLSv1.2
+smtpd_tls_mandatory_protocols = >=TLSv1.2
+smtpd_tls_received_header = yes
+smtpd_tls_loglevel = 1
+smtp_tls_security_level = may
+smtp_tls_protocols = >=TLSv1.2
+smtp_tls_CApath = /etc/ssl/certs
+smtp_tls_loglevel = 1
+tls_preempt_cipherlist = yes
+
+# The gateway. smtpd_milters is set by entrypoint.sh when MILTER is given.
+# If the gateway does not answer, mail is deferred, not let through.
+milter_protocol = 6
+milter_default_action = tempfail
+milter_connect_timeout = 10s
+milter_content_timeout = 60s
+non_smtpd_milters =

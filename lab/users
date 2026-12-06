@@ -1,0 +1,4 @@
+# Lab mailboxes in Dovecot passwd-file format. Lab only: real deployments use
+# hashed passwords (doveadm pw -s ARGON2ID) in a file kept out of git.
+alice@corp.test:{PLAIN}labpass
+bob@corp.test:{PLAIN}labpass
