@@ -1,51 +1,51 @@
 # Static stages (extract, normalize, heuristics) per sample: id, disposition, score, rules.
 # Regenerate with: go test ./lab/attacks -run TestStaticMatrix -update
-cf-1-body-winr	accept	0	
-cf-2-html-fix-display	accept	0	
-cf-3-mac-terminal	accept	0	
-cf-4-html-attachment-clipboard	accept	3	HEUR-HTML-ATTACHMENT
+cf-1-body-winr	tag	6	HEUR-PASTE-AND-RUN
+cf-2-html-fix-display	tag	6	HEUR-PASTE-AND-RUN
+cf-3-mac-terminal	tag	6	HEUR-PASTE-AND-RUN
+cf-4-html-attachment-clipboard	quarantine	19	HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT HEUR-PASTE-AND-RUN HEUR-SCRIPT-CLIPBOARD
 cf-5-image-only	accept	0	
-hs-1-blob-base64	accept	3	HEUR-HTML-ATTACHMENT
-hs-2-byte-array	accept	3	HEUR-HTML-ATTACHMENT
-hs-3-obfuscated	accept	3	HEUR-HTML-ATTACHMENT
-hs-4-svg-script	accept	3	HEUR-HTML-ATTACHMENT
-hs-5-svg-onload	accept	3	HEUR-HTML-ATTACHMENT
-hs-6-meta-refresh	accept	3	HEUR-HTML-ATTACHMENT
-hs-7-js-redirect	accept	3	HEUR-HTML-ATTACHMENT
-hs-8-data-download	accept	3	HEUR-HTML-ATTACHMENT
-cb-1-renewal-text	accept	0	
-cb-2-invoice-html	accept	0	
-cb-3-pdf-invoice	accept	0	
+hs-1-blob-base64	quarantine	16	HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT HEUR-HTML-SMUGGLING
+hs-2-byte-array	quarantine	16	HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT HEUR-HTML-SMUGGLING
+hs-3-obfuscated	reject	20	HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT HEUR-HTML-SMUGGLING HEUR-SCRIPT-OBFUSCATED
+hs-4-svg-script	reject	20	HEUR-ATTACHMENT-REDIRECT HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT HEUR-HTML-SMUGGLING
+hs-5-svg-onload	quarantine	14	HEUR-ATTACHMENT-REDIRECT HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT
+hs-6-meta-refresh	tag	7	HEUR-ATTACHMENT-REDIRECT HEUR-HTML-ATTACHMENT
+hs-7-js-redirect	quarantine	14	HEUR-ATTACHMENT-REDIRECT HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT
+hs-8-data-download	quarantine	13	HEUR-HTML-ATTACHMENT HEUR-HTML-SMUGGLING HEUR-URL-DANGEROUS-SCHEME
+cb-1-renewal-text	tag	5	HEUR-CALLBACK-PHONE
+cb-2-invoice-html	tag	5	HEUR-CALLBACK-PHONE
+cb-3-pdf-invoice	tag	5	HEUR-CALLBACK-PHONE
 ls-1-file-sharing	accept	0	
 ls-2-open-redirect	accept	0	
 ls-3-ip-host	accept	3	HEUR-URL-IP-HOST
 ls-4-lookalike-new	accept	2	HEUR-URL-SUSPICIOUS-TLD
-sc-1-data-uri	accept	0	
-sc-2-javascript	accept	0	
-sc-3-file-unc-webdav	accept	3	HEUR-URL-IP-HOST
-sc-4-search-ms	accept	0	
-sc-5-ms-handlers	accept	0	
+sc-1-data-uri	tag	6	HEUR-URL-DANGEROUS-SCHEME
+sc-2-javascript	tag	6	HEUR-URL-DANGEROUS-SCHEME
+sc-3-file-unc-webdav	tag	7	HEUR-URL-DANGEROUS-SCHEME HEUR-URL-IP-HOST
+sc-4-search-ms	tag	6	HEUR-URL-DANGEROUS-SCHEME
+sc-5-ms-handlers	tag	6	HEUR-URL-DANGEROUS-SCHEME
 ct-1-iso	tag	6	HEUR-ATTACHMENT-EXECUTABLE
 ct-2-vhd	tag	6	HEUR-ATTACHMENT-EXECUTABLE
 ct-3-lnk	quarantine	10	HEUR-ATTACHMENT-DOUBLE-EXT HEUR-ATTACHMENT-EXECUTABLE
-ct-4-onenote	accept	0	
+ct-4-onenote	tag	5	HEUR-ATTACHMENT-RISKY-CONTAINER
 ct-5-chm	tag	6	HEUR-ATTACHMENT-EXECUTABLE
-ct-6-zip-script	quarantine	10	HEUR-ATTACHMENT-DOUBLE-EXT HEUR-ATTACHMENT-EXECUTABLE
-ct-7-zip-lnk	tag	6	HEUR-ATTACHMENT-EXECUTABLE
-ct-8-zip-password	accept	4	HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE
-cal-1-ics-link	accept	2	HEUR-URGENCY
-pdf-1-link-only	accept	0	
-pdf-2-link-objstm	accept	0	
-pdf-3-qr	accept	3	HEUR-QR-URL
-dc-1-device-code	accept	0	
-dc-2-consent	accept	0	
-ob-1-zero-width	accept	2	HEUR-URGENCY
-ob-2-homoglyph	accept	2	HEUR-URGENCY
+ct-6-zip-script	quarantine	14	HEUR-ARCHIVE-EXECUTABLE HEUR-ATTACHMENT-DOUBLE-EXT HEUR-ATTACHMENT-EXECUTABLE
+ct-7-zip-lnk	quarantine	10	HEUR-ARCHIVE-EXECUTABLE HEUR-ATTACHMENT-EXECUTABLE
+ct-8-zip-password	tag	7	HEUR-ARCHIVE-PASSWORD HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE
+cal-1-ics-link	tag	5	HEUR-CALENDAR-LURE HEUR-URGENCY
+pdf-1-link-only	tag	5	HEUR-PDF-LINK-ONLY
+pdf-2-link-objstm	tag	5	HEUR-PDF-LINK-ONLY
+pdf-3-qr	tag	8	HEUR-PDF-LINK-ONLY HEUR-QR-URL
+dc-1-device-code	tag	5	HEUR-DEVICE-CODE
+dc-2-consent	tag	5	HEUR-OAUTH-CONSENT
+ob-1-zero-width	tag	5	HEUR-TEXT-OBFUSCATION HEUR-URGENCY
+ob-2-homoglyph	tag	5	HEUR-TEXT-OBFUSCATION HEUR-URGENCY
 ob-3-rtlo-filename	quarantine	10	HEUR-ATTACHMENT-DOUBLE-EXT HEUR-ATTACHMENT-EXECUTABLE
-ob-4-entities	accept	2	HEUR-URGENCY
+ob-4-entities	tag	5	HEUR-TEXT-OBFUSCATION HEUR-URGENCY
 ob-5-padding	tag	5	HEUR-HIDDEN-TEXT HEUR-URGENCY
 th-1-reply-link	accept	0	
-th-2-reply-attachment	accept	3	HEUR-HTML-ATTACHMENT
+th-2-reply-attachment	tag	7	HEUR-ATTACHMENT-REDIRECT HEUR-HTML-ATTACHMENT
 tw-1-reset-spoofed-corp	accept	0	
 tw-2-reset-lookalike	tag	5	HEUR-LOOKALIKE-DOMAIN
 tw-3-vendor-reset-other	accept	0	
