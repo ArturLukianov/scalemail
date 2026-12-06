@@ -411,3 +411,26 @@ func TestDirectionAndID(t *testing.T) {
 		t.Errorf("IDs %q, %q are not sortable ULIDs", in.Message.ID, out.Message.ID)
 	}
 }
+
+// A delta returned together with an error is discarded completely.
+func TestDeltaWithErrorDiscarded(t *testing.T) {
+	bad := &fake{err: errors.New("half done"), delta: core.Delta{
+		Artifacts:   []core.Artifact{{Type: core.ArtifactURL, Value: "http://x.test/"}},
+		Annotations: map[string]string{"auth.spf": "pass", "header:X-Bad": "1"},
+		Findings:    []core.Finding{{RuleID: "HEUR-TEST", Severity: core.SeverityCritical, Score: 50, Action: core.ActionReject}},
+		Metrics:     map[string]float64{"latency_ms": 5},
+	}}
+	e := mustEngine(t, entry("bad", "cheap", bad, func(c *config.Plugin) { c.AllowBlocking = true }))
+	r := e.Process(context.Background(), &core.Message{})
+	m := r.Message
+	if len(m.Artifacts) != 0 || len(m.Annotations) != 0 || len(m.Findings) != 0 || m.Score != 0 {
+		t.Errorf("delta applied despite error: %+v", m)
+	}
+	run := r.Runs[0]
+	if run.Error == "" || run.Findings != 0 || run.Score != 0 || run.Metrics != nil {
+		t.Errorf("run %+v", run)
+	}
+	if r.Verdict.Disposition != core.Accept {
+		t.Errorf("disposition %s", r.Verdict.Disposition)
+	}
+}
