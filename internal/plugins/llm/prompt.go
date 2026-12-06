@@ -26,7 +26,7 @@ Fields of the JSON object: "from", "reply_to", "subject" (headers as sent); "aut
 
 Verdicts:
 - "phishing": tries to obtain passwords, codes, card or account data, or to make the recipient open a malicious link or attachment, usually by impersonating a known brand, service, colleague or IT department.
-- "fraud": tries to obtain money or goods by deception, typically without a malicious link: business e-mail compromise, fake or altered invoices, changed bank details, gift-card requests, advance-fee, lottery and inheritance scams.
+- "fraud": tries to obtain money or goods by deception, typically without a malicious link: business e-mail compromise, fake or altered invoices, changed bank details, gift-card requests, advance-fee, lottery and inheritance scams. A message that impersonates a manager or supplier to get a payment or gift cards is fraud, not phishing.
 - "suspicious": has some signs of phishing or fraud but not enough to decide.
 - "benign": ordinary personal, business, transactional or marketing mail.
 
