@@ -188,11 +188,46 @@ If the gateway is down Postfix defers mail (`milter_default_action = tempfail`).
 ## API and web UI
 
 `api/openapi.yaml` is the contract. The listener has no login and is published
-on the host's loopback only. POST and DELETE must carry an `X-Requested-With`
+on the host's loopback only. POST, PUT and DELETE must carry an `X-Requested-With`
 header (any value) and are refused when the browser reports a cross-site
 request or when `Origin` does not match `Host`; the `Host` header must be an
 IP address or `localhost`. `gateway -seed N` fills the database with made-up
 messages, including hostile subjects and names, for front-end work.
+
+## Company context
+
+`core.OrgContext` describes the organisation: name, own domains, people
+(name, address, role), partners and services (name, domains, note),
+procedures (topic, text) and free notes. `internal/orgctx` validates it
+(IDNA domains, addresses, control characters removed, per-field limits and
+16 KiB in all; `GET /api/context` returns the limits) and keeps the value in
+force.
+
+- Sources: the `context:` block of the gateway configuration is the initial
+  value (empty `domains` default to `policy.local_domains`). `PUT
+  /api/context` replaces it, `DELETE` returns to the configuration value.
+  The edited value and the last 20 versions are stored
+  (`org_context_versions`); each change is logged as a summary, never the
+  text. The console edits it under Policy, Company context.
+- The pipeline takes one snapshot per message into `Message.Org`; remote
+  plugins get it as `MessageContext.org`. Changes apply from the next
+  message, without a restart. Plugins must work with an empty context.
+- Heuristics add the context domains and people to the protected lists from
+  their settings, and `HEUR-LOOKALIKE-PARTNER` flags look-alikes of partner
+  and service domains. Derived data is rebuilt only when the revision
+  changes.
+- The LLM plugin sends the context as a separate "organisation profile"
+  block (JSON, `max_profile_tokens`, procedures dropped from the end first)
+  outside the untrusted e-mail block and outside the injection check. The
+  prompt asks the model to treat mail consistent with the profile (listed
+  own or service domains, authentication passes) as benign, and an unlisted
+  or look-alike domain, failed authentication or a request that contradicts
+  a procedure as a sign of phishing. A real password reset from a listed
+  service is not flagged; a procedure is about being asked to send or type a
+  password somewhere unlisted, not about automated reset links.
+- Being listed never lowers a score or exempts a message. Everything in the
+  context reaches the LLM backend, which may be an external service, so it
+  must not contain secrets.
 
 ## Security rules for all code
 
