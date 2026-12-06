@@ -48,7 +48,6 @@ plugins:
     type: builtin
     builtin: heuristics
     phase: cheap
-    enabled: false
     settings:
       protected_domains: [corp.test]
       protected_names: ["Alice Lab", "Bob Lab"]

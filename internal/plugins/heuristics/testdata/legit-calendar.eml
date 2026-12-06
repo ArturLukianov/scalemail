@@ -1,0 +1,54 @@
+From: Bob Lab <bob@corp.test>
+To: Carol Partner <carol@partner.test>, Alice Lab <alice@corp.test>
+Subject: Invitation: Q1 review @ Thu 10 Dec 2026 14:00 - 15:00 (UTC)
+Date: Mon, 07 Dec 2026 12:00:00 +0000
+Message-ID: <cal-1@corp.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+--mix
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+You have been invited to the following event.
+
+Q1 review
+When: Thu 10 Dec 2026 14:00 - 15:00 (UTC)
+Join: https://meet.corp.test/q1-review
+Organizer: Bob Lab
+
+--alt
+Content-Type: text/calendar; charset=utf-8; method=REQUEST
+
+BEGIN:VCALENDAR
+PRODID:-//Lab//Calendar//EN
+VERSION:2.0
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:q1-review-2026@corp.test
+DTSTART:20261210T140000Z
+DTEND:20261210T150000Z
+SUMMARY:Q1 review
+LOCATION:https://meet.corp.test/q1-review
+ORGANIZER;CN=Bob Lab:mailto:bob@corp.test
+ATTENDEE;CN=Carol Partner;RSVP=TRUE:mailto:carol@partner.test
+END:VEVENT
+END:VCALENDAR
+--alt--
+--mix
+Content-Type: application/ics; name="invite.ics"
+Content-Disposition: attachment; filename="invite.ics"
+
+BEGIN:VCALENDAR
+VERSION:2.0
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:q1-review-2026@corp.test
+DTSTART:20261210T140000Z
+DTEND:20261210T150000Z
+SUMMARY:Q1 review
+END:VEVENT
+END:VCALENDAR
+--mix--

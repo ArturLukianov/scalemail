@@ -35,6 +35,7 @@ import (
 	_ "mailgate/internal/plugins/debug"
 	_ "mailgate/internal/plugins/dkimsign"
 	_ "mailgate/internal/plugins/extract" // extract-mime, extract-urls, extract-qr
+	_ "mailgate/internal/plugins/heuristics"
 	_ "mailgate/internal/plugins/ioc"
 	_ "mailgate/internal/plugins/normalize" // normalize-idn
 )
