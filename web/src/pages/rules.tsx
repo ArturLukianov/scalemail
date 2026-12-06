@@ -227,8 +227,11 @@ export function RulesPage() {
         </Link>{" "}
         page (read-only, set in the gateway&apos;s configuration file).
       </Callout>
-      <FilterBar end={<RefreshButton keys={[["rules"]]} />}>
-        <SearchInput value={text} onCommit={commitQ} placeholder="Search ID, plugin or description" label="Filter rules" />
+      <FilterBar
+        end={<RefreshButton keys={[["rules"]]} />}
+        search={<SearchInput value={text} onCommit={commitQ} placeholder="Search ID, plugin or description" label="Filter rules" />}
+      >
+
         <FacetMenu
           label="Family"
           value={family}

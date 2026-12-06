@@ -23,7 +23,6 @@ import { CopyButton } from "@/components/copy-button"
 import { DefangedDomain, DefangedText, DefangedUrl } from "@/components/defanged"
 import { EmptyState } from "@/components/states"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { containsUrl, defangText } from "@/lib/defang"
@@ -277,70 +276,76 @@ export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Th
   const max = Math.max(known ? rej * 1.25 : 25, m.score + 2)
   const pct = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`
   const tone = DISP_TONE[m.disposition] ?? "gray"
+  // One strip: score and verdict, the threshold bar, the findings summary.
   // Widths and positions go through React's style prop (CSSOM), which the
   // Content-Security-Policy allows; style="" attributes in HTML would not be.
   return (
-    <Card className="flex flex-col">
-      <CardHeader title="Verdict" icon={GaugeIcon} />
-      <CardContent className="flex flex-1 flex-col gap-4">
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-          <div className="flex items-baseline gap-1.5">
-            <span className={cn("text-5xl leading-none font-normal tabular-nums", TONE_TEXT[tone])}>{m.score}</span>
-            <span className="text-sm text-muted-foreground">score</span>
+    <section
+      aria-label="Verdict"
+      className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border bg-card px-4 py-3"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <GaugeIcon className="size-5 shrink-0 text-brand" aria-hidden />
+        <div className="flex items-baseline gap-1">
+          <span className={cn("text-3xl leading-none font-normal tabular-nums", TONE_TEXT[tone])}>{m.score}</span>
+          <span className="text-xs text-muted-foreground">score</span>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex items-center gap-1.5">
+            <DispositionBadge value={m.disposition} />
+            <StateBadge value={m.state} />
           </div>
-          <div className="flex flex-col gap-1 pb-0.5">
-            <div className="flex items-center gap-2">
-              <DispositionBadge value={m.disposition} />
-              <StateBadge value={m.state} />
-            </div>
-            {m.reason && <span className="font-mono text-xs break-all text-muted-foreground">{m.reason}</span>}
+          {m.reason && <span className="font-mono text-[11px] break-words text-muted-foreground">{m.reason}</span>}
+        </div>
+      </div>
+      {known ? (
+        <div
+          className="flex min-w-52 flex-1 flex-col gap-1 pt-1"
+          title={`tag at ${tag}, quarantine at ${quar}, reject at ${rej}`}
+        >
+          <div className="relative h-2 w-full rounded-full bg-muted" aria-hidden>
+            <div className="absolute inset-y-0 left-0 rounded-l-full bg-disp-accept/60" style={{ width: pct(tag) }} />
+            <div
+              className="absolute inset-y-0 bg-disp-tag/60"
+              style={{ left: pct(tag), width: `calc(${pct(quar)} - ${pct(tag)})` }}
+            />
+            <div
+              className="absolute inset-y-0 bg-disp-quarantine/60"
+              style={{ left: pct(quar), width: `calc(${pct(rej)} - ${pct(quar)})` }}
+            />
+            <div className="absolute inset-y-0 right-0 rounded-r-full bg-disp-reject/60" style={{ left: pct(rej) }} />
+            <div
+              className="absolute -inset-y-1 w-1 -translate-x-1/2 rounded bg-foreground ring-2 ring-background"
+              style={{ left: pct(m.score) }}
+            />
+          </div>
+          <div className="relative h-3.5 font-mono text-[10px] text-muted-foreground">
+            <span className="absolute -translate-x-1/2" style={{ left: pct(tag) }}>
+              tag {tag}
+            </span>
+            <span className="absolute -translate-x-1/2" style={{ left: pct(quar) }}>
+              quarantine {quar}
+            </span>
+            <span className="absolute -translate-x-1/2" style={{ left: pct(rej) }}>
+              reject {rej}
+            </span>
           </div>
         </div>
-        {known ? (
-          <div className="flex flex-col gap-1.5">
-            <div className="relative h-2.5 w-full rounded-full bg-muted" aria-hidden>
-              <div className="absolute inset-y-0 left-0 rounded-l-full bg-disp-accept/60" style={{ width: pct(tag) }} />
-              <div
-                className="absolute inset-y-0 bg-disp-tag/60"
-                style={{ left: pct(tag), width: `calc(${pct(quar)} - ${pct(tag)})` }}
-              />
-              <div
-                className="absolute inset-y-0 bg-disp-quarantine/60"
-                style={{ left: pct(quar), width: `calc(${pct(rej)} - ${pct(quar)})` }}
-              />
-              <div className="absolute inset-y-0 right-0 rounded-r-full bg-disp-reject/60" style={{ left: pct(rej) }} />
-              <div
-                className="absolute -inset-y-1 w-1 -translate-x-1/2 rounded bg-foreground ring-2 ring-background"
-                style={{ left: pct(m.score) }}
-              />
-            </div>
-            <div className="relative h-4 font-mono text-[10px] text-muted-foreground">
-              <span className="absolute -translate-x-1/2" style={{ left: pct(tag) }}>
-                tag {tag}
-              </span>
-              <span className="absolute -translate-x-1/2" style={{ left: pct(quar) }}>
-                quarantine {quar}
-              </span>
-              <span className="absolute -translate-x-1/2" style={{ left: pct(rej) }}>
-                reject {rej}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="text-sm text-muted-foreground">Thresholds unavailable.</div>
+      ) : (
+        <span className="flex-1 text-sm text-muted-foreground">Thresholds unavailable.</span>
+      )}
+      <div className="flex items-center gap-3 text-sm whitespace-nowrap">
+        <span>
+          <span className="font-medium tabular-nums">{m.findings_count}</span>{" "}
+          <span className="text-muted-foreground">{m.findings_count === 1 ? "finding" : "findings"}</span>
+        </span>
+        {m.top_severity && (
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            top <SeverityBadge value={m.top_severity} />
+          </span>
         )}
-        <dl className="mt-auto grid grid-cols-2 gap-3 border-t pt-3 text-sm">
-          <div>
-            <Label>Findings</Label>
-            <div className="text-lg tabular-nums">{m.findings_count}</div>
-          </div>
-          <div>
-            <Label>Top severity</Label>
-            <SeverityBadge value={m.top_severity} />
-          </div>
-        </dl>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }
 
@@ -367,53 +372,62 @@ export function SenderCard({ m }: { m: MessageDetail }) {
   const auth = ["auth.spf", "auth.dkim", "auth.dmarc"]
     .map((k) => [k.slice(5), m.annotations[k]] as const)
     .filter(([, v]) => v)
+  // The envelope sender is only worth a line when it is not the From address.
+  const envDiffers = (envelope ?? "").toLowerCase() !== shown.address.toLowerCase()
 
   return (
-    <Card className="flex flex-col">
-      <CardHeader title="Sender" icon={UserRoundIcon} />
-      <CardContent className="flex flex-col gap-4 text-sm">
-        <div>
-          <Label>As the recipient sees it</Label>
-          <div className="text-base leading-snug font-medium break-words" data-testid="display-name">
-            {shown.name || <span className="font-normal text-muted-foreground italic">(no display name)</span>}
-          </div>
-          <div className="font-mono text-xs break-all text-label" data-testid="from-address">
-            {shown.address || "—"}
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="min-w-0">
-            <Label>Envelope sender (MAIL FROM)</Label>
-            <div className="font-mono text-xs break-all">{envelope || "<>"}</div>
-          </div>
-          {replyTo && (
-            <div className="min-w-0">
-              <Label>Reply-To</Label>
-              <div className="font-mono text-xs break-all">{replyTo}</div>
-            </div>
-          )}
-        </div>
+    <section aria-label="Sender" className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <UserRoundIcon className="size-5 shrink-0 text-brand" aria-hidden />
+        <span className="sr-only">Sender as the recipient sees it:</span>
+        <span className="min-w-0 leading-snug font-medium break-words" data-testid="display-name">
+          {shown.name || <span className="font-normal text-muted-foreground italic">(no display name)</span>}
+        </span>
+        <span
+          className="min-w-0 font-mono text-xs break-all text-label"
+          data-testid="from-address"
+          title={envDiffers ? undefined : "Same as the envelope sender"}
+        >
+          {shown.address || "—"}
+        </span>
         {auth.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <span className="ml-auto flex flex-wrap gap-1.5">
             {auth.map(([k, v]) => (
-              <Chip key={k} tone={v === "pass" ? "green" : v === "none" ? "gray" : "red"} className="font-mono">
+              <Chip key={k} tone={v === "pass" ? "green" : v === "none" ? "gray" : "red"} className="h-5 font-mono">
                 {k}={v}
               </Chip>
             ))}
-          </div>
+          </span>
         )}
-        {warnings.length > 0 && (
-          <ul className="flex flex-col gap-1.5 rounded-md bg-tone-orange-bg px-3 py-2 text-tone-orange">
-            {warnings.map((w) => (
-              <li key={w} className="flex items-start gap-2">
-                <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
-                <span className="break-words">{w}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+      {(envDiffers || replyTo) && (
+        <div className="flex flex-wrap gap-x-5 gap-y-1 pl-7.5 text-xs text-muted-foreground">
+          {envDiffers && (
+            <span className="min-w-0">
+              envelope sender{" "}
+              <span className="font-mono break-all text-label" data-testid="envelope-sender">
+                {envelope || "<>"}
+              </span>
+            </span>
+          )}
+          {replyTo && (
+            <span className="min-w-0">
+              reply-to <span className="font-mono break-all text-label">{replyTo}</span>
+            </span>
+          )}
+        </div>
+      )}
+      {warnings.length > 0 && (
+        <ul className="ml-7.5 flex flex-col gap-1 rounded-md bg-tone-orange-bg px-2.5 py-1.5 text-xs text-tone-orange">
+          {warnings.map((w) => (
+            <li key={w} className="flex items-start gap-1.5">
+              <AlertTriangleIcon className="mt-px size-3.5 shrink-0" />
+              <span className="break-words">{w}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -654,22 +668,60 @@ function ArtifactValue({ a }: { a: Artifact }) {
         </pre>
       )
     default:
-      return <span className="font-mono break-all">{a.value}</span>
+      return <span className="font-mono [overflow-wrap:anywhere]">{a.value}</span>
   }
 }
 
+/** Attributes as small chips; long values are cut, the full value is in the tooltip. */
 function Attrs({ attrs }: { attrs?: Record<string, string> }) {
   const e = Object.entries(attrs ?? {})
-  if (!e.length) return <span className="text-muted-foreground">—</span>
+  if (!e.length) return null
   return (
-    <div className="flex flex-col font-mono text-[11px]">
-      {e.map(([k, v]) => (
-        <span key={k} className="break-all">
-          <span className="text-muted-foreground">{k}=</span>
-          {defangText(v)}
-        </span>
-      ))}
-    </div>
+    <>
+      {e.map(([k, v]) => {
+        const shown = defangText(v)
+        return (
+          <span
+            key={k}
+            className="inline-flex max-w-full min-w-0 items-baseline rounded bg-head px-1.5 py-0.5"
+            title={shown}
+          >
+            <span className="shrink-0 text-muted-foreground">{k}=</span>
+            <span className="max-w-[28ch] min-w-0 truncate text-label">{shown}</span>
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * One artifact per row: the value on its own full-width line, then a compact
+ * line with id, location, source, the normalized form when it differs, and
+ * attributes. In a wide container the metadata moves to a right column.
+ */
+function ArtifactRow({ a }: { a: Artifact }) {
+  const norm =
+    a.type !== "text" && a.normalized && a.normalized !== a.value
+      ? defangText(a.type === "domain" ? a.normalized.replace(/\./g, "[.]") : a.normalized)
+      : undefined
+  return (
+    <li className="flex flex-col gap-1.5 px-3 py-2.5 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_minmax(14rem,22rem)] @4xl:gap-4">
+      <div className="min-w-0 text-xs">
+        <ArtifactValue a={a} />
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground @4xl:content-start">
+        <span className="text-label">{a.id}</span>
+        {a.location && <span className="min-w-0 break-all">in {a.location}</span>}
+        {a.source && <span>by {a.source}</span>}
+        {norm && (
+          <span className="min-w-0 basis-full [overflow-wrap:anywhere]">
+            normalized <span className="text-label">{norm}</span>
+          </span>
+        )}
+        <Attrs attrs={a.attrs} />
+      </div>
+    </li>
   )
 }
 
@@ -689,7 +741,7 @@ export function ArtifactsSection({ artifacts }: { artifacts: Artifact[] }) {
           </EmptyState>
         ) : (
           <Tabs defaultValue={groups[0][0]}>
-            <TabsList>
+            <TabsList className="h-auto flex-wrap">
               {groups.map(([type, list]) => (
                 <TabsTrigger key={type} value={type}>
                   {type} <span className="font-mono text-xs font-normal text-muted-foreground">{list.length}</span>
@@ -698,42 +750,11 @@ export function ArtifactsSection({ artifacts }: { artifacts: Artifact[] }) {
             </TabsList>
             {groups.map(([type, list]) => (
               <TabsContent key={type} value={type}>
-                <Table className="text-xs">
-                  <TableHeader>
-                    <tr>
-                      <TableHead className="w-12">ID</TableHead>
-                      <TableHead>Value</TableHead>
-                      {type !== "text" && <TableHead>Normalized</TableHead>}
-                      <TableHead className="w-32">Location</TableHead>
-                      <TableHead className="w-20">Source</TableHead>
-                      <TableHead className="w-48">Attributes</TableHead>
-                    </tr>
-                  </TableHeader>
-                  <TableBody>
-                    {list.map((a) => (
-                      <TableRow key={a.id} className="align-top">
-                        <TableCell className="h-auto py-2 font-mono text-muted-foreground">{a.id}</TableCell>
-                        <TableCell className="h-auto max-w-md py-2">
-                          <ArtifactValue a={a} />
-                        </TableCell>
-                        {type !== "text" && (
-                          <TableCell className="h-auto max-w-xs py-2 font-mono break-all">
-                            {a.normalized && a.normalized !== a.value ? (
-                              defangText(a.type === "domain" ? a.normalized.replace(/\./g, "[.]") : a.normalized)
-                            ) : (
-                              <span className="text-muted-foreground">=</span>
-                            )}
-                          </TableCell>
-                        )}
-                        <TableCell className="h-auto py-2 font-mono break-all">{a.location || "—"}</TableCell>
-                        <TableCell className="h-auto py-2 font-mono">{a.source || "—"}</TableCell>
-                        <TableCell className="h-auto py-2">
-                          <Attrs attrs={a.attrs} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <ul className="flex flex-col divide-y rounded-lg border bg-row">
+                  {list.map((a) => (
+                    <ArtifactRow key={a.id} a={a} />
+                  ))}
+                </ul>
               </TabsContent>
             ))}
           </Tabs>
@@ -945,26 +966,26 @@ export function MessageDetailView({
 
   return (
     <HighlightContext.Provider value={ctx}>
-      <div className="@container flex flex-col gap-5">
+      <div className="@container flex flex-col gap-4">
         <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-xl leading-snug font-medium break-words" data-testid="subject">
               {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
             </h2>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <DispositionBadge value={m.disposition} />
-              <StateBadge value={m.state} />
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <DirectionBadge value={m.direction} />
-              <span className="font-mono">{m.id}</span>
-              <span>·</span>
-              <span>{fmtDateTime(m.received_at)}</span>
-              <span>·</span>
-              <span className="font-mono">{m.rcpt_to.join(", ")}</span>
+              <span className="whitespace-nowrap">{fmtDateTime(m.received_at)}</span>
+              <span className="min-w-0 break-all">
+                to <span className="font-mono text-label">{m.rcpt_to.join(", ")}</span>
+              </span>
+              <span className="font-mono" title="Message ID">
+                {m.id}
+              </span>
             </div>
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        <div className="grid gap-5 @3xl:grid-cols-2">
+        <div className="grid items-start gap-3 @5xl:grid-cols-[3fr_2fr]">
           <ScoreCard m={m} thresholds={thresholds} />
           <SenderCard m={m} />
         </div>
