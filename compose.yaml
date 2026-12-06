@@ -44,6 +44,8 @@ services:
       context: .
       dockerfile: deploy/gateway/Dockerfile
     restart: unless-stopped
+    # Messages in progress get up to 55 s to finish on shutdown.
+    stop_grace_period: 1m
     volumes:
       - ${GATEWAY_CONFIG}:/etc/mailgate/config.yaml:ro
       - gateway-data:/var/lib/mailgate
