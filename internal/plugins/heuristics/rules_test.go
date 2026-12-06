@@ -130,6 +130,8 @@ func TestRules(t *testing.T) {
 
 		{"HEUR-REPLY-TO-MISMATCH", "reply to another organisation", plain("Reply-To: pay@evil.test", "hi"), true, false},
 		{"HEUR-REPLY-TO-MISMATCH", "reply to a subdomain of the sender", plain("Reply-To: support@help.partner.test", "hi"), false, false},
+		{"HEUR-REPLY-TO-MISMATCH", "mailing list replying to its own envelope domain", plain("List-Id: <dev.sender.test>\nReply-To: dev@lists.sender.test", "hi"), false, false},
+		{"HEUR-REPLY-TO-MISMATCH", "List-Id claimed but replies go elsewhere", plain("List-Id: <dev.sender.test>\nReply-To: pay@evil.test", "hi"), true, false},
 		{"HEUR-REPLY-TO-MISMATCH", "reply to a protected domain", plain("Reply-To: alice@corp.test", "hi"), false, false},
 
 		{"HEUR-LINK-TEXT-MISMATCH", "text shows protected URL", htmlMsg("", `<a href="http://login.evil.test/x">https://corp.test/login</a>`), true, false},

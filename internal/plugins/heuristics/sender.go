@@ -170,10 +170,23 @@ func (p *Plugin) replyToMismatch(v *view) hit {
 	if len(from) == 0 {
 		return h
 	}
+	// A mailing list sets Reply-To to the list and sends with its own
+	// envelope sender. The List-Id header alone proves nothing, the sender
+	// writes it; the envelope domain is what SPF checked, so a Reply-To in
+	// that domain sends replies back to whoever really sent the message.
+	listDomain := ""
+	if v.m.Header().Get("List-Id") != "" {
+		if _, d, ok := strings.Cut(strings.Trim(v.m.Envelope.MailFrom, "<> "), "@"); ok {
+			listDomain = orgDomain(strings.ToLower(d))
+		}
+	}
 	for _, a := range replyTo {
 		d := emailDomain(a)
 		// Replies to our own domains reach nobody outside.
 		if d == "" || p.isProtected(d) || from[orgDomain(d)] {
+			continue
+		}
+		if listDomain != "" && orgDomain(d) == listDomain {
 			continue
 		}
 		h.add("Reply-To "+a.Value+" is outside the sender's domain", a.ID)
