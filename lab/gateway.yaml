@@ -89,7 +89,7 @@ plugins:
     type: grpc
     address: plugin-llm:9000
     phase: expensive
-    enabled: false
+    enabled: true # fake backend unless PLUGIN_LLM_ORDER says otherwise
     timeout: 20s
     on_error: ignore # model down or slow: keep the verdict of the other stages
     when: score >= 3 && score < 20

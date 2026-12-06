@@ -55,6 +55,24 @@ services:
         condition: service_completed_successfully
       dns:
         condition: service_started
+      plugin-llm:
+        condition: service_healthy
+
+  # LLM analyzer, a remote plugin. Keyword answers (fake backend) unless
+  # PLUGIN_LLM_ORDER names others; see deploy/plugin-llm/README.md.
+  plugin-llm:
+    build:
+      context: .
+      dockerfile: deploy/plugin-llm/Dockerfile
+    restart: unless-stopped
+    environment:
+      PLUGIN_LLM_ORDER: ${PLUGIN_LLM_ORDER:-fake}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - ./deploy/plugin-llm/config.example.yaml:/etc/mailgate/plugin-llm.yaml:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway # Ollama on the Docker host
+    networks: [mail]
 
   # A legitimate organisation's mail server (mail.partner.test).
   partner:
