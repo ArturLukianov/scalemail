@@ -1,0 +1,16 @@
+################################################################
+# ThreatFox IOCs: recent                                       #
+# Last updated: 2026-12-06 14:05:30 UTC                        #
+#                                                              #
+# Terms Of Use: https://threatfox.abuse.ch/faq/#tos            #
+# For questions please contact threatfox[at]abuse.ch           #
+################################################################
+#
+# "first_seen_utc","ioc_id","ioc_value","ioc_type","threat_type","fk_malware","malware_alias","malware_printable","last_seen_utc","confidence_level","reference","tags","anonymous","reporter"
+"2026-12-06 14:04:58", "1650021", "198.51.100.23:443", "ip:port", "botnet_cc", "win.cobalt_strike", "Agentemis,BEACON,CobaltStrike", "Cobalt Strike", "", "100", "", "c2,CobaltStrike", "0", "drb_ra"
+"2026-12-06 14:01:12", "1650020", "c2-panel.evil-infra.example", "domain", "botnet_cc", "win.lumma", "LummaC2", "Lumma Stealer", "", "75", "https://bazaar.abuse.ch/", "Lumma", "0", "abuse_ch"
+"2026-12-06 13:59:40", "1650019", "http://drop.evil-infra.example/gate.php", "url", "payload_delivery", "win.asyncrat", "", "AsyncRAT", "", "100", "", "AsyncRAT", "0", "abuse_ch"
+"2026-12-06 13:57:03", "1650018", "3f2a0d1c9b8e7f6a5d4c3b2a19081726354453627180918a7b6c5d4e3f2a1b0c", "sha256_hash", "payload", "win.agent_tesla", "AgentTesla", "Agent Tesla", "", "100", "", "exe", "0", "abuse_ch"
+"2026-12-06 13:55:21", "1650017", "d41d8cd98f00b204e9800998ecf8427e", "md5_hash", "payload", "win.agent_tesla", "", "Agent Tesla", "", "100", "", "", "0", "abuse_ch"
+"2026-12-06 13:52:44", "1650016", "[2001:db8::66]:8443", "ip:port", "botnet_cc", "elf.mirai", "", "Mirai", "", "50", "", "", "0", "abuse_ch"
+"2026-12-06 13:50:10", "1650015", "github.io", "domain", "payload_delivery", "unknown", "", "Unknown malware", "", "25", "", "", "1", "anon"

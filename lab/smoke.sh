@@ -210,5 +210,23 @@ verify_signed() {
 }
 check "alice's mail leaves with a DKIM signature valid in the lab DNS" verify_signed
 # --- end auth and dkim-sign ---------------------------------------------------
+# --- task 5: indicator feeds (ioc plugin, feed lab-evil from lab/feeds) ---
+# Needs the milter and pipeline (task 1) and URL extraction (task 2). A link
+# listed in lab/feeds/evil-test.txt scores at least the tag threshold, so the
+# message is delivered with a tagged subject, held or rejected, never
+# delivered untagged.
+out=$(send attacker --tls --from mallory@evil.test --to alice@corp.test \
+    --header "Subject: $TOKEN ioc" \
+    --body "Please confirm your account: http://login.evil.test/account/verify")
+expect "mail linking to a listed URL is accepted or rejected" '^<~\*? +(250 2\.0\.0 Ok: queued|550 5\.7\.1 )' "$out"
+sleep 2
+ioc_all=$(in_mailbox alice@corp.test "$TOKEN ioc")
+ioc_tagged=$(in_mailbox alice@corp.test "[SUSPICIOUS] $TOKEN ioc")
+if [ "${ioc_all:-0}" -gt "${ioc_tagged:-0}" ]; then
+    echo "FAIL  mail linking to a listed URL was delivered untagged"; failed=1
+else
+    echo "ok    mail linking to a listed URL is flagged (tagged: ${ioc_tagged:-0}; 0 means held or rejected)"
+fi
+# --- end task 5 ---
 
 exit $failed

@@ -23,6 +23,7 @@ import (
 	"mailgate/internal/api"
 	"mailgate/internal/config"
 	"mailgate/internal/core"
+	"mailgate/internal/feeds"
 	"mailgate/internal/milter"
 	"mailgate/internal/pipeline"
 	"mailgate/internal/pluginrpc"
@@ -33,6 +34,7 @@ import (
 	_ "mailgate/internal/plugins/auth"
 	_ "mailgate/internal/plugins/debug"
 	_ "mailgate/internal/plugins/dkimsign"
+	_ "mailgate/internal/plugins/ioc"
 )
 
 // shutdownGrace is how long messages in progress get to finish. It is above
@@ -107,7 +109,7 @@ func run(configPath string, check bool, log *slog.Logger) error {
 
 	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
-		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Logger: log,
+		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Logger: log,
 	}), log)
 	go func() {
 		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -147,6 +149,26 @@ func pluginInfos(loaded []pipeline.Plugin) api.StaticPlugins {
 	out := api.StaticPlugins{}
 	for _, p := range loaded {
 		out[p.Config.Name] = p.Plugin.Info()
+	}
+	return out
+}
+
+// feedStatus shows the API the indicator feeds of every plugin that has some.
+type feedStatus []pipeline.Plugin
+
+func (fs feedStatus) FeedStatus(context.Context) []api.FeedStatus {
+	var out []api.FeedStatus
+	for _, p := range fs {
+		sp, ok := p.Plugin.(feeds.StateProvider)
+		if !ok {
+			continue
+		}
+		for _, st := range sp.FeedStates() {
+			out = append(out, api.FeedStatus{
+				Name: st.Name, URL: st.URL, Indicators: st.Indicators,
+				LastSuccess: st.LastSuccess, LastError: st.LastError, Matches: int(st.Matches),
+			})
+		}
 	}
 	return out
 }

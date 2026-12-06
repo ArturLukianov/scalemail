@@ -49,6 +49,7 @@ services:
       - ./lab/resolv.conf:/etc/resolv.conf:ro
       - dkim:/etc/mailgate/dkim:ro
       - certs:/certs:ro
+      - ./lab/feeds:/etc/mailgate/feeds:ro
     depends_on:
       lab-init:
         condition: service_completed_successfully

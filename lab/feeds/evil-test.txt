@@ -1,0 +1,6 @@
+# Lab indicator list, read by the ioc plugin as feed "lab-evil" (plainlist).
+# One indicator per line: URL, domain, IP or sha256. The gateway re-reads the
+# file when it changes. Do not list evil.test itself: mail from the attacker's
+# own address would then match on every message, not only on its links.
+http://login.evil.test/account/verify
+malware.evil.test

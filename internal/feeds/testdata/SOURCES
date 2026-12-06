@@ -1,0 +1,26 @@
+Test fixtures for the feed parsers: where each file comes from.
+
+openphish_feed.txt
+    Recorded excerpt: the first 12 lines of the OpenPhish community feed,
+    https://openphish.com/feed.txt (redirects to
+    raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt),
+    downloaded 2026-12-06. The full file had 300 URLs.
+    Terms: non-commercial use only, https://openphish.com/terms.html. The
+    terms also forbid redistributing the data; if this repository is made
+    public, replace the excerpt with made-up URLs in the same format.
+
+abusech_410.txt
+    Recorded response body of https://urlhaus.abuse.ch/downloads/csv_recent/
+    on 2026-12-06 (HTTP 410). ThreatFox's old export URLs answer the same.
+    Used to check that an error page served as data is rejected.
+
+urlhaus_recent.csv, threatfox_recent.csv
+    NOT recorded. Since 2026-10-21 abuse.ch exports need an Auth-Key and
+    none was available, so these are written by hand in the export format
+    documented by abuse.ch and used by the old public exports (comment
+    block, "# id,dateadded,url,..." resp. the quoted ThreatFox header with
+    ", " separators). The indicators are fake: documentation addresses
+    (192.0.2.0/24, 198.51.100.0/24, 2001:db8::/32) and .example names.
+    Re-record from https://urlhaus-api.abuse.ch/v2/files/exports/<key>/recent.csv
+    and https://threatfox-api.abuse.ch/v2/files/exports/<key>/recent.csv
+    once a key exists, and check that the column names still match.
