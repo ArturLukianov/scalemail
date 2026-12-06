@@ -72,7 +72,11 @@ services:
       - ./deploy/plugin-llm/config.example.yaml:/etc/mailgate/plugin-llm.yaml:ro
     extra_hosts:
       - host.docker.internal:host-gateway # Ollama on the Docker host
-    networks: [mail]
+    networks:
+      mail:
+        # Fixed, so a rebuilt container keeps its address: the lab DNS caches
+        # names for a minute and the gateway would dial the old one.
+        ipv4_address: 10.77.0.21
 
   # A legitimate organisation's mail server (mail.partner.test).
   partner:
