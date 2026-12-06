@@ -1,0 +1,1 @@
+Tracked so that go:embed finds web/dist on a fresh checkout. Built by `pnpm build`.

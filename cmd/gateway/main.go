@@ -13,6 +13,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -30,6 +31,7 @@ import (
 	"mailgate/internal/plugins"
 	"mailgate/internal/quarantine"
 	"mailgate/internal/store"
+	"mailgate/web"
 
 	_ "mailgate/internal/plugins/auth"
 	_ "mailgate/internal/plugins/debug"
@@ -112,6 +114,7 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
 		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Logger: log,
+		UI: webUI(log),
 	}), log)
 	go func() {
 		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -144,6 +147,16 @@ func run(configPath string, check bool, log *slog.Logger) error {
 }
 
 var seedN, retentionDays int
+
+// webUI is the console built into the binary from web/dist, or nil (the
+// API's placeholder page) for a binary built without `pnpm build`.
+func webUI(log *slog.Logger) fs.FS {
+	if !web.HasUI() {
+		log.Warn("web console not built into this binary; serving the placeholder page (run pnpm build in web/)")
+		return nil
+	}
+	return web.Dist()
+}
 
 // pluginInfos gives the API what each loaded plugin says about itself, by
 // configured name.
