@@ -1,6 +1,8 @@
 // Package debug is the built-in test plugin "debug-header". It scores a
 // message by what the sender writes in X-Lab-Score and X-Lab-Action, so the
 // lab can drive every disposition before real analyzers exist.
+// X-Lab-Action is "quarantine", "reject", or "error", which makes the plugin
+// fail so that its on_error setting decides.
 //
 // Anybody can set those headers, so the plugin refuses to load unless its
 // settings say i_know_this_is_for_testing: true. Never enable it on a real
@@ -74,6 +76,9 @@ func (plugin) Process(_ context.Context, m *core.Message) (core.Delta, error) {
 		action = core.ActionReject
 	case "quarantine":
 		action = core.ActionQuarantine
+	case "error":
+		// Lets the lab exercise on_error (tempfail) end to end.
+		return core.Delta{}, errors.New(ID + ": failure requested by " + ActionHdr)
 	}
 	if score == 0 && action == core.ActionNone {
 		return core.Delta{}, nil

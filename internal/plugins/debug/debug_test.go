@@ -36,6 +36,9 @@ func TestProcess(t *testing.T) {
 		{"quarantine and score", "X-Lab-Score: 3\r\nX-Lab-Action: quarantine\r\n", 3, core.ActionQuarantine, false},
 		{"garbage", "X-Lab-Score: lots\r\nX-Lab-Action: explode\r\n", 0, 0, true},
 	}
+	if _, err := p.Process(context.Background(), &core.Message{Raw: []byte("X-Lab-Action: error\r\n\r\n")}); err == nil {
+		t.Error("X-Lab-Action: error did not fail")
+	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := &core.Message{Raw: []byte("From: a@b.test\r\n" + tt.headers + "Subject: x\r\n\r\nbody\r\n")}
