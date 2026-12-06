@@ -56,10 +56,12 @@ plugins:
     type: builtin
     builtin: auth # SPF, DKIM, DMARC
     phase: network
-    enabled: false
     timeout: 5s
     on_error: tempfail
     allow_blocking: true # a DMARC p=reject failure rejects on its own
+    when: direction == "inbound"
+    settings:
+      authserv_id: mail.corp.test
   - name: ioc
     type: builtin
     builtin: ioc
@@ -80,3 +82,15 @@ plugins:
     on_error: ignore # model down or slow: keep the verdict of the other stages
     when: score >= 3 && score < 20
     max_score: 10
+
+  # --- last: sign outbound mail; nothing may change the message after this ----
+  - name: dkim-sign
+    type: builtin
+    builtin: dkim-sign
+    phase: expensive
+    when: direction == "outbound"
+    on_error: ignore # unsigned mail still passes DMARC on SPF
+    settings:
+      key_file: /etc/mailgate/dkim/corp.test.lab.key # made by lab/tools/init.sh
+      domain: corp.test
+      selector: lab
