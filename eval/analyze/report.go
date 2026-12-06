@@ -83,7 +83,7 @@ func report(o options, results []*result, sa []saMsg, det, stg, lat, llm table) 
 	if len(llm.rows) == 0 {
 		p("No configuration with the LLM was run.")
 	} else {
-		p("`call_share`: LLM calls as a share of all mail. Cost is computed by the plugin from the configured prices (local model: 0). Tokens as reported by the backend.")
+		p("`call_share`: LLM calls as a share of all mail. Cost is computed by the plugin from the configured prices (local model: 0). Tokens as reported by the backend. Latency is measured with %s messages in flight, so it includes any waiting for the model server, which may serve requests one after another.", concurrencyOf(env["command"]))
 		p("")
 		mdTable(&b, llm)
 	}

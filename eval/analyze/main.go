@@ -140,8 +140,10 @@ func run(o options) error {
 	if err := writeCSV(filepath.Join(o.dir, "llm.csv"), llm); err != nil {
 		return err
 	}
-	if err := writeCSV(filepath.Join(o.dir, "spamassassin-rules.csv"), saRules(sa)); err != nil {
-		return err
+	if sa != nil {
+		if err := writeCSV(filepath.Join(o.dir, "spamassassin-rules.csv"), saRules(sa)); err != nil {
+			return err
+		}
 	}
 	if err := os.WriteFile(filepath.Join(o.dir, "detection.svg"), []byte(detectionSVG(det)), 0o644); err != nil {
 		return err
