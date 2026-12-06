@@ -32,7 +32,7 @@ say "Starting plugin-llm again."
 lab/dc start plugin-llm >/dev/null 2>&1
 wait_healthy plugin-llm || bad "plugin-llm became healthy again"
 back=0
-for i in $(seq 1 20); do
+for i in $(seq 1 40); do
     s="$TOKEN llm-back-$i"
     bec_message "$s" | send attacker --tls --from d.novak@evil.test --to alice@corp.test --data - >/dev/null
     m=$(message "$s") || continue
