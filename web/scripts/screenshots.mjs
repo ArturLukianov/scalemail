@@ -3,7 +3,7 @@
 // violations and console errors, and writes screenshots of every page in
 // light and dark theme to docs/screenshots/.
 //
-//   MAILGATE_URL=http://127.0.0.1:18080 pnpm screenshots
+//   MAILGATE_URL=http://127.0.0.1:18081 pnpm screenshots
 //
 // The gateway should hold seed data (gateway -seed 300). With
 // MAILGATE_ACTIONS=1 it also releases and deletes one held message each.
@@ -19,15 +19,31 @@ const api = async (p) => (await fetch(base + p)).json()
 const hostile = (await api("/api/messages?q=script&limit=1")).items[0]
 const held = (await api("/api/messages?state=held&limit=1")).items[0]
 if (!hostile || !held) throw new Error("no seed data: run gateway -seed 300 first")
+// A message whose findings point at text in its body or headers, for the highlight view.
+const candidates = (await api("/api/messages?min_score=10&limit=40")).items
+let marked = hostile
+for (const c of candidates) {
+  const d = await api(`/api/messages/${c.id}`)
+  const ids = new Set(d.findings.flatMap((f) => f.artifact_ids ?? []))
+  const vals = d.artifacts.filter((a) => ids.has(a.id)).map((a) => a.value.toLowerCase())
+  const text = `${d.body_text ?? ""}\n${d.headers.map((h) => h.value).join("\n")}`.toLowerCase()
+  if (vals.some((v) => v.length >= 3 && text.includes(v))) {
+    marked = c
+    break
+  }
+}
+const topRule = (await api("/api/stats/overview?since=30d")).top_rules[0]?.rule_id ?? "HEUR-DISPLAY-NAME-SPOOF"
 
 const pages = [
   ["overview", "/"],
   ["messages", "/messages"],
   ["messages-filtered", "/messages?disposition=quarantine&min_score=10"],
+  ["messages-panel", `/messages?id=${marked.id}`],
   ["message-hostile", `/messages/${hostile.id}`],
   ["message-held", `/messages/${held.id}`],
   ["quarantine", "/quarantine"],
   ["rules", "/rules"],
+  ["rules-panel", `/rules?rule=${encodeURIComponent(topRule)}`],
   ["plugins", "/plugins"],
   ["feeds", "/feeds"],
   ["policy", "/policy"],
@@ -59,44 +75,82 @@ for (const theme of ["light", "dark"]) {
     void d.dismiss()
   })
 
+  const shot = (name, opts = {}) => page.screenshot({ path: path.join(out, `${name}-${theme}.png`), ...opts })
+
   for (const [name, url] of pages) {
     await page.goto(base + url, { waitUntil: "networkidle" })
     await page.waitForTimeout(400)
-    if (name === "message-hostile") {
-      const scripts = await page.locator("main script, main img").count()
-      if (scripts) problems.push(`[${theme}] hostile message produced ${scripts} script/img elements`)
+    if (name === "message-hostile" || name === "messages-panel") {
+      const scripts = await page.locator("main script, main img, main iframe").count()
+      if (scripts) problems.push(`[${theme}] ${name}: message produced ${scripts} script/img/iframe elements`)
       if (await page.evaluate(() => window.__pwned)) problems.push(`[${theme}] hostile markup executed`)
     }
-    await page.screenshot({ path: path.join(out, `${name}-${theme}.png`), fullPage: name.startsWith("message-") })
+    await shot(name, { fullPage: name.startsWith("message-") })
   }
 
-  // Keyboard: j, j, Enter opens the second row, Esc comes back.
+  // A finding highlighted in the body, with its tooltip, in the side panel.
+  await page.goto(base + `/messages?id=${marked.id}`, { waitUntil: "networkidle" })
+  const mark = page.locator("aside mark").first()
+  if (await mark.count()) {
+    await mark.scrollIntoViewIfNeeded()
+    await mark.hover()
+    await page.getByText("Click to show the finding").waitFor()
+    await page.waitForTimeout(200)
+    await shot("highlight")
+  } else {
+    problems.push(`[${theme}] no highlighted finding in message ${marked.id}`)
+  }
+
+  // The filter menu open.
+  await page.goto(base + "/messages?disposition=quarantine", { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: "Filter by verdict" }).click()
+  await page.getByRole("menu").waitFor()
+  await page.waitForTimeout(200)
+  await shot("filter-menu")
+  await page.keyboard.press("Escape")
+
+  // Keyboard: j, j, Enter opens the second row in the panel, j moves the
+  // panel along, Esc closes it.
   await page.goto(base + "/messages", { waitUntil: "networkidle" })
   await page.keyboard.press("j")
   await page.keyboard.press("j")
   await page.keyboard.press("Enter")
-  await page.waitForURL(/\/messages\/.+/)
+  await page.waitForURL(/[?&]id=/)
+  const first = new URL(page.url()).searchParams.get("id")
+  await page.waitForTimeout(300)
+  await page.keyboard.press("j")
+  // History replaceState fires no load event, so wait on location itself.
+  await page.waitForFunction((f) => {
+    const id = new URLSearchParams(location.search).get("id")
+    return id && id !== f
+  }, first)
   await page.keyboard.press("Escape")
-  await page.waitForURL(/\/messages$/)
+  await page.waitForFunction(() => !new URLSearchParams(location.search).has("id"))
 
   // Confirmation dialog, screenshot only (cancelled).
   await page.goto(base + `/messages/${held.id}`, { waitUntil: "networkidle" })
   await page.getByRole("button", { name: "Delete" }).click()
   await page.getByRole("alertdialog").waitFor()
   await page.waitForTimeout(300)
-  await page.screenshot({ path: path.join(out, `confirm-delete-${theme}.png`) })
+  await shot("confirm-delete")
   await page.getByRole("button", { name: "Cancel" }).click()
+  // Esc on the full page goes back.
+  await page.goto(base + "/messages", { waitUntil: "networkidle" })
+  await page.goto(base + `/messages/${held.id}`, { waitUntil: "networkidle" })
+  await page.keyboard.press("Escape")
+  await page.waitForURL(/\/messages$/)
 
   // The sidebar collapsed to icons.
   await page.goto(base + "/", { waitUntil: "networkidle" })
   await page.keyboard.press("Control+b")
   await page.waitForTimeout(400)
-  await page.screenshot({ path: path.join(out, `sidebar-collapsed-${theme}.png`) })
+  await shot("sidebar-collapsed")
+  await page.keyboard.press("Control+b")
 
   if (theme === "light" && process.env.MAILGATE_ACTIONS === "1") {
     const heldNow = (await api("/api/messages?state=held&limit=2")).items
-    // Release: the lab mail server is not running here, so the gateway
-    // answers 502 and the message stays held; the UI must show the error.
+    // Release: no mail server listens on the reinject address here, so the
+    // gateway answers 502 and the message stays held; the UI must show the error.
     await page.goto(base + `/messages/${heldNow[0].id}`, { waitUntil: "networkidle" })
     await page.getByRole("button", { name: "Release" }).click()
     const [rel] = await Promise.all([
@@ -105,7 +159,7 @@ for (const theme of ["light", "dark"]) {
     ])
     await page.getByRole("alert").first().waitFor()
     console.log(`release: HTTP ${rel.status()} -> toast "${await page.getByRole("alert").first().innerText()}"`)
-    await page.screenshot({ path: path.join(out, `release-error-${theme}.png`) })
+    await shot("release-error")
     // Delete from the quarantine page with the bulk action.
     await page.goto(base + "/quarantine", { waitUntil: "networkidle" })
     await page.getByRole("checkbox", { name: "Select message" }).nth(1).click()
@@ -114,8 +168,10 @@ for (const theme of ["light", "dark"]) {
       page.waitForResponse((r) => r.request().method() === "DELETE"),
       page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click(),
     ])
-    await page.getByRole("status").first().waitFor()
-    console.log(`delete: HTTP ${del.status()} -> toast "${await page.getByRole("status").first().innerText()}"`)
+    // The sidebar's gateway status is an <output> (role status) too, so pick the toast by its title.
+    const toast = page.getByRole("status").filter({ hasText: "Done" }).first()
+    await toast.waitFor()
+    console.log(`delete: HTTP ${del.status()} -> toast "${await toast.innerText()}"`)
   }
   await ctx.close()
 }
