@@ -1,0 +1,23 @@
+From: Bank Statements <statements@evil.test>
+To: alice@corp.test
+Subject: Your December statement
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <your-december-statement@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Your statement is attached.
+--=_mg_1
+Content-Type: text/html; name="Statement.html"
+Content-Disposition: attachment; filename="Statement.html"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGJvZHk+PHA+WW91ciBzdGF0ZW1lbnQgaXMgcmVhZHkuPC9wPjxhIGhyZWY9ImRhdGE6
+YXBwbGljYXRpb24vb2N0ZXQtc3RyZWFtO2Jhc2U2NCxUVUZKVEVkQlZFVXRURUZDTFZSRlUxUXRU
+MDVNV1NCemJYVm5aMnhsWkNCbWFXeGxJSEJzWVdObGFHOXNaR1Z5Q2c9PSIgZG93bmxvYWQ9IlN0
+YXRlbWVudF9EZWMuemlwIj5Eb3dubG9hZCBzdGF0ZW1lbnQ8L2E+PC9ib2R5PjwvaHRtbD4=
+--=_mg_1--

@@ -1,0 +1,11 @@
+From: Payments <payments@evil.test>
+To: alice@corp.test
+Subject: Payment receipt
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <payment-receipt@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Your payment receipt is ready.</p><p><a href="data:text/html;base64,PHA+TUFJTEdBVEUtTEFCLVRFU1QtT05MWTwvcD4=">View receipt</a></p></body></html>

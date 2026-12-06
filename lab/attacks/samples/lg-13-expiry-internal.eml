@@ -1,0 +1,15 @@
+From: Corp IT Service Desk <servicedesk@corp.test>
+To: alice@corp.test
+Subject: Your password expires in 7 days
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <your-password-expires-in-7-days@corp.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Dear Alice,</p>
+<p>The password of your corp.test account expires in 7 days, on 14 December 2026.</p>
+<p>Change it on the self-service portal before then: <a href="https://portal.corp.test/password">https://portal.corp.test/password</a></p>
+<p>If you have already changed it, please ignore this message.</p>
+<p>IT Service Desk</p></body></html>

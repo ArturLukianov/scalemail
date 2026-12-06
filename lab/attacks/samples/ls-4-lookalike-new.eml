@@ -1,0 +1,12 @@
+From: Corp SSO <sso@evil.test>
+To: alice@corp.test
+Subject: Single sign-on certificate renewal
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <single-sign-on-certificate-renewal@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>The single sign-on certificate of your account must be renewed. Sign in to continue:</p>
+<p><a href="https://corp-test-sso.top/login">Renew now</a></p></body></html>

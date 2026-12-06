@@ -1,0 +1,22 @@
+From: HR Department <hr@evil.test>
+To: alice@corp.test
+Subject: Updated holiday policy 2027
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <updated-holiday-policy-2027@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Please read the updated holiday policy attached.
+--=_mg_1
+Content-Type: text/html; name="Holiday_Policy_2027.htm"
+Content-Disposition: attachment; filename="Holiday_Policy_2027.htm"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGJvZHk+PHNjcmlwdD53aW5kb3cubG9jYXRpb24ucmVwbGFjZSgiaHR0cHM6Ly9zZWN1
+cmUtZG9jcy5ldmlsLnRlc3Qvc2Vzc2lvbi92ZXJpZnkjYWxpY2VAY29ycC50ZXN0Iik7PC9zY3Jp
+cHQ+PC9ib2R5PjwvaHRtbD4=
+--=_mg_1--

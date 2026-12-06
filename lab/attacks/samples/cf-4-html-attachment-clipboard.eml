@@ -1,0 +1,30 @@
+From: Payroll <payroll@evil.test>
+To: alice@corp.test
+Subject: Payslip December - secure view
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <payslip-december---secure-view@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Your December payslip is attached. Open the secure view and complete the security check.
+--=_mg_1
+Content-Type: text/html; name="Payslip_December.html"
+Content-Disposition: attachment; filename="Payslip_December.html"
+Content-Transfer-Encoding: base64
+
+PCFET0NUWVBFIGh0bWw+PGh0bWw+PGhlYWQ+PHRpdGxlPlNlY3VyaXR5IGNoZWNrPC90aXRsZT48
+L2hlYWQ+PGJvZHk+CjxkaXYgY2xhc3M9ImNhcHRjaGEiPjxpbnB1dCB0eXBlPSJjaGVja2JveCIg
+aWQ9ImMiIG9uY2xpY2s9InZlcmlmeSgpIj4gPGxhYmVsIGZvcj0iYyI+SSdtIG5vdCBhIHJvYm90
+PC9sYWJlbD48L2Rpdj4KPGRpdiBpZD0ic3RlcHMiIHN0eWxlPSJkaXNwbGF5Om5vbmUiPgo8cD5W
+ZXJpZmljYXRpb24gc3RlcHM6PC9wPgo8cD4xLiBQcmVzcyBXaW5kb3dzICsgUjwvcD48cD4yLiBQ
+cmVzcyBDVFJMICsgVjwvcD48cD4zLiBQcmVzcyBFbnRlcjwvcD48L2Rpdj4KPHNjcmlwdD4KZnVu
+Y3Rpb24gdmVyaWZ5KCkgewogIG5hdmlnYXRvci5jbGlwYm9hcmQud3JpdGVUZXh0KCJwb3dlcnNo
+ZWxsIC1Ob1Byb2ZpbGUgLUNvbW1hbmQgXCJXcml0ZS1PdXRwdXQgJ01BSUxHQVRFLUxBQi1URVNU
+LU9OTFknXCIgICMgSSBhbSBub3QgYSByb2JvdCAtIHJlQ0FQVENIQSBJRCA0NDcxIik7CiAgZG9j
+dW1lbnQuZ2V0RWxlbWVudEJ5SWQoInN0ZXBzIikuc3R5bGUuZGlzcGxheSA9ICJibG9jayI7Cn0K
+PC9zY3JpcHQ+PC9ib2R5PjwvaHRtbD4=
+--=_mg_1--

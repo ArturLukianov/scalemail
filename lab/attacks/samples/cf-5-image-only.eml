@@ -1,0 +1,45 @@
+From: Cloud Verify <noreply@evil.test>
+To: alice@corp.test
+Subject: Verification required
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <verification-required@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body><img src="cid:captcha1" alt=""></body></html>
+--=_mg_1
+Content-Type: image/png
+Content-ID: <captcha1>
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAKcAAACSCAIAAACvw02lAAAFTklEQVR4nOydWZLjIBBEZyb6BL7/
+GX2G+VC0QsFS1MKqzPfllmkoSMBIKoqf7/f7h4Dxb7UBZAFUHRGqjghVR4SqI0LVEaHqiFB1RKg6
+IlQdEaqOCFVHhKojQtURaaj++XyEPyN8fumV4W7sXLVJYz3vPd9fdm6dtzJJdcF3g24d8/mRv77G
+4iXM/SEZu89v7+tPLa+LsrrPzPM/NSlrJmnyNNUoTynXS2PS3UTuRjbRUL1Wk9z03OL7czKNX581
+XSFokikHZY2sPanYIDUDkiJq/UOfZw2P6pqlijylu80dh75G+oVIsI7Fgrq0W1v1e6Q+yxuqmb5Z
+e60E8xEsJJ7TX00mWemwmuti0NW3LjQzoSalz0hTdSJ1n9+5bzwzfPI73VymPT90WcznKYsmJQsf
+oe18KR3jXi4omU2VJjn4u8nva3wNT/Tsorrpjigy2sheqpNp8O0LIlQdEaqOCFVHhKojQtURoeqI
+UHVEqDoiVB0Rqo4IVUeEqiNC1RGh6ohQdUSoOiJUHRGqjghVR4SqI0LVEaHqiFB1RLT73Hwbi4R9
+XBPouzdqh61VvdpTpXpka922e9K2MkZPl/Zsz/CHtk6TDSs1LTCTKmpB3yJN8V70F602JBnKJtUC
+CBSDhQihcjbBGaFET21buSbei/5i04AkTb4jXDbpuQt/xI5r/S7/Lj1puOpNy4R4L0lwlCQWQR6y
+Z5ydyrgBxRhMGjuLEaoES4K1Hq66nmJNksBcwsUixcl2Gno7rdkGhQ/dr49rymd0sque99ApXhyN
+oxSHnaYYLZGKt8d67Sfn1qBLL24GlpEvCtnm+St/RIuRYWqlF6PFDV3NRUZ8KFbFW2/qXk9ohqfk
+h8Ln8IhQdUSoOiJUHRGqjghVR4SqI2J4Nue4QV/rS6N5USvEbh7xDGqT0McN1UecrGE30knN+KKo
+O4gxDaAZfoKQp5xS1j7jqXuRO/jSrKJ2ZtZkDO/X426yS3xp3Hb6/r372/QRGHxkfTU5yJcm0oGW
+D18TqjX8nJqM8KWxGjChssUzsybTPp1X6bnXlxG+NEpvll7O/ztju18/y5fG582SLLiSryx12hf6
+0iBCXxpEgJ7SkBuqjghVR4SqI0LVEaHqiFB1RNpeFckV0z368rg0yRU+YLiwvV93PKNe66OiLw7q
+OaNhhodql3czNvKYkNUqX5pi6c+3ecnklBRUM/4sVG9f3JUU3tdN8KURekxuSZ5PraBi4KGzUI31
+SCXX+tIInhoamuuYEyV/f1yaESa9gLYvjfvbCGvj0hTzPMXrWUP7zq22dNrfl8b0wCBfo40OLLMQ
++tIgQl8aRPgcHhGqjghVR4SqI0LVEaHqiFB1RKg6IlQdEaqOCFVHhKojQtURoeqIUHVEqDoiVB0R
+qo4IVUeEqiNC1RGh6ohQdUSoOiJUHZHhp/0IOV8fjttAozwiyp15/u+1GNbuADCTdjILvadXx5LD
+F/Q9PCDJs3imiSPn5l5aIUyQacvtpBle3kyqTDmi9Ako9ZBHuZze2s9UO5mLkTmeaeSALfrwAprI
+MLXSawWtjTaj3O8dkdxhsGeGL87JwiyX/PIJCuUpi5N/s3RHnoOizWjOkrFKHsf5ux4J2OI+VEeI
+YBNnXBN3zzneIdqqF88kWvhLmQ/WVZZ0pDgbCVNUkA6ruWntnhdUK3qrrqCZF2+e8VHyi73k98zw
+vsgwzTVdnrIZl0b4bMrTRJ5nHiYpSTw6lIv15MhQXBqiYcPoPXwiO5zdJKfqoFB1RKg6IlQdEaqO
+CFVHhKojQtURoeqIUHVEqDoiVB2R/wEAAP//kii25tIDc/MAAAAASUVORK5CYII=
+--=_mg_1--

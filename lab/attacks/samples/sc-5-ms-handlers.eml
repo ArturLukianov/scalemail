@@ -1,0 +1,14 @@
+From: IT Support <it@evil.test>
+To: alice@corp.test
+Subject: Outlook diagnostics required
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <outlook-diagnostics-required@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Run the Outlook diagnostics to fix your mailbox:</p>
+<p><a href="ms-msdt:/id PCWDiagnostic /skip force /param &quot;IT_SelectProgram=NotListed&quot;">Run diagnostics</a></p>
+<p>Then open the report: <a href="ms-word:ofe|u|https://files.evil.test/report.docx">Diagnostics report</a></p>
+</body></html>

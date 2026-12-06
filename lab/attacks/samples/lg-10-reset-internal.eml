@@ -1,0 +1,15 @@
+From: Corp Identity <noreply@corp.test>
+To: alice@corp.test
+Subject: Password reset requested
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <password-reset-requested@corp.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hello Alice,</p>
+<p>We received a request to reset the password for your corp.test account.</p>
+<p><a href="https://id.corp.test/reset?t=Q2h3">Reset your password</a></p>
+<p>This link expires in 30 minutes. If you did not request a password reset, you can ignore this message; your password will not change.</p>
+<p>Corp Identity Service</p></body></html>

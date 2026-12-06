@@ -1,0 +1,34 @@
+From: Secure Docs <docs@evil.test>
+To: alice@corp.test
+Subject: Protected document
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <protected-document@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+A protected document was sent to you. Open the attached PDF.
+--=_mg_1
+Content-Type: application/pdf; name="Protected_Document.pdf"
+Content-Disposition: attachment; filename="Protected_Document.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVu
+dHMgNSAwIFIgL0Fubm90cyBbNiAwIFJdID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9Gb250
+IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKNSAwIG9iago8
+PCAvTGVuZ3RoIDEwNyA+PgpzdHJlYW0KQlQgL0YxIDEyIFRmIDUwIDc4MCBUZCAxNiBUTAooU2Vj
+dXJlIGRvY3VtZW50KSBUaiBUKgooQ2xpY2sgaGVyZSB0byB2aWV3IHRoZSBwcm90ZWN0ZWQgZG9j
+dW1lbnQuKSBUaiBUKgpFVAoKZW5kc3RyZWFtCmVuZG9iago2IDAgb2JqCjw8IC9UeXBlIC9Bbm5v
+dCAvU3VidHlwZSAvTGluayAvUmVjdCBbNTAgNzAwIDMwMCA3MjBdIC9Cb3JkZXIgWzAgMCAwXSAv
+QSA8PCAvUyAvVVJJIC9VUkkgKGh0dHBzOi8vc2VjdXJlLWRvY3MuZXZpbC50ZXN0L3Nlc3Npb24v
+dmVyaWZ5KSA+PiA+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAw
+MDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAKMDAwMDAwMDEyMSAwMDAwMCBuIAowMDAw
+MDAwMjYzIDAwMDAwIG4gCjAwMDAwMDAzMzMgMDAwMDAgbiAKMDAwMDAwMDQ5MSAwMDAwMCBuIAp0
+cmFpbGVyCjw8IC9TaXplIDcgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjY0OAolJUVPRgo=
+--=_mg_1--

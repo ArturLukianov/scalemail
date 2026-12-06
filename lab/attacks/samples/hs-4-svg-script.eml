@@ -1,0 +1,27 @@
+From: Voicemail <voicemail@evil.test>
+To: alice@corp.test
+Subject: Voice message from +1 555 010 0178
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <voice-message-from--1-555-010-0178@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+You have a new voice message. Play the attached recording.
+--=_mg_1
+Content-Type: image/svg+xml; name="VM_0037.svg"
+Content-Disposition: attachment; filename="VM_0037.svg"
+Content-Transfer-Encoding: base64
+
+PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDov
+L3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMTIwIj4KPHJlY3Qgd2lk
+dGg9IjQwMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNlZWYiLz48dGV4dCB4PSIyMCIgeT0iNjAiPlZv
+aWNlIG1lc3NhZ2UgMDA6MzcgLSBjbGljayB0byBwbGF5PC90ZXh0Pgo8c2NyaXB0IHR5cGU9InRl
+eHQvamF2YXNjcmlwdCI+PCFbQ0RBVEFbCnZhciBiID0gbmV3IEJsb2IoW2F0b2IoIlRVRkpURWRC
+VkVVdFRFRkNMVlJGVTFRdFQwNU1XU0J6YlhWbloyeGxaQ0JtYVd4bElIQnNZV05sYUc5c1pHVnlD
+Zz09IildLCB7dHlwZTogInRleHQvaHRtbCJ9KTsKd2luZG93LmxvY2F0aW9uLmhyZWYgPSBVUkwu
+Y3JlYXRlT2JqZWN0VVJMKGIpOwpdXT48L3NjcmlwdD4KPC9zdmc+
+--=_mg_1--

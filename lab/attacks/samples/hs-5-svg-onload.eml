@@ -1,0 +1,23 @@
+From: SharePoint Online <share@evil.test>
+To: alice@corp.test
+Subject: Alice, a file was shared with you
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <alice--a-file-was-shared-with-you@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+A file was shared with you. Open the attachment to view it.
+--=_mg_1
+Content-Type: image/svg+xml; name="Shared_File.svg"
+Content-Disposition: attachment; filename="Shared_File.svg"
+Content-Transfer-Encoding: base64
+
+PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIG9ubG9hZD0id2luZG93Lmxv
+Y2F0aW9uPSdodHRwczovL3NlY3VyZS1kb2NzLmV2aWwudGVzdC9zZXNzaW9uL3ZlcmlmeT91PWFs
+aWNlJyI+PHRleHQgeD0iMTAiIHk9IjIwIj5Mb2FkaW5nIGRvY3VtZW50Li4uPC90ZXh0Pjwvc3Zn
+Pg==
+--=_mg_1--

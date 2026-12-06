@@ -1,0 +1,24 @@
+From: Corp IT Security <security@evil.test>
+To: alice@corp.test
+Subject: Action needed: verify you are human to keep mailbox access
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <action-needed--verify-you-are-human-to-k@evil.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello,
+
+Our security system could not verify your session. To verify you are human
+and restore access, complete the three steps below:
+
+  1. Press the Windows key + R on your keyboard.
+  2. Press CTRL + V to paste the verification code (it is already copied).
+  3. Press Enter.
+
+If the window does not open, paste this into the Run box manually:
+
+  powershell -NoProfile -Command "Write-Output 'MAILGATE-LAB-TEST-ONLY'"
+
+Thank you,
+IT Security

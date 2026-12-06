@@ -1,0 +1,23 @@
+From: Accounts <accounts@evil.test>
+To: alice@corp.test
+Subject: Invoice 0412
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <invoice-0412@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Invoice 0412 is attached.
+--=_mg_1
+Content-Type: application/zip; name="Invoice_0412.zip"
+Content-Disposition: attachment; filename="Invoice_0412.zip"
+Content-Transfer-Encoding: base64
+
+UEsDBBQACAAIAAAAAAAAAAAAAAAAAAAAAAATAAAASW52b2ljZV8wNDEyLnBkZi5qcwoPTi7KLCjR
+c03OyNdQ8nX09HF3DHHV9XF00g1xDQ7R9ffziVTStAYEAAD//1BLBwg/8e/lLQAAACcAAABQSwEC
+FAAUAAgACAAAAAAAP/Hv5S0AAAAnAAAAEwAAAAAAAAAAAAAAAAAAAAAASW52b2ljZV8wNDEyLnBk
+Zi5qc1BLBQYAAAAAAQABAEEAAABuAAAAAAA=
+--=_mg_1--

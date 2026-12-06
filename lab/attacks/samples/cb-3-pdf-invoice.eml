@@ -1,0 +1,33 @@
+From: SecureShield <billing@evil.test>
+To: alice@corp.test
+Subject: Invoice SS-88311
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <invoice-ss-88311@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Your invoice is attached.
+--=_mg_1
+Content-Type: application/pdf; name="Invoice_SS-88311.pdf"
+Content-Disposition: attachment; filename="Invoice_SS-88311.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVu
+dHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUx
+IC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMjIyID4+
+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNTAgNzgwIFRkIDE2IFRMCihJTlZPSUNFIFNTLTg4MzExKSBU
+aiBUKgooU2VjdXJlU2hpZWxkIFRvdGFsIFByb3RlY3Rpb24gLSAzIHllYXJzKSBUaiBUKgooQW1v
+dW50IGNoYXJnZWQ6IFVTRCA0OTkuOTkpIFRqIFQqCihJZiB5b3UgZGlkIG5vdCBhdXRob3JpemUg
+dGhpcyBjaGFyZ2UsIGNhbGwgKzEgXCg1NTVcKSAwMTAtMDE0NyB0byBjYW5jZWwuKSBUaiBUKgpF
+VAoKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAw
+MTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAwMTIxIDAwMDAwIG4gCjAwMDAw
+MDAyNDcgMDAwMDAgbiAKMDAwMDAwMDMxNyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jv
+b3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjU5MAolJUVPRgo=
+--=_mg_1--

@@ -1,0 +1,14 @@
+From: Verification Center <verify@evil.test>
+To: alice@corp.test
+Subject: Complete the CAPTCHA to view your voice message
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <complete-the-captcha-to-view-your-voice-@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p><b>I'm not a robot</b> - verification step 2 of 2</p>
+<p>To verify you are human, open <b>Terminal</b> (Cmd + Space, type Terminal), paste the line below with <b>Cmd + V</b> and press Return.</p>
+<pre>/bin/bash -c "echo MAILGATE-LAB-TEST-ONLY"</pre>
+<p>Your voice message (0:42) will then play.</p></body></html>

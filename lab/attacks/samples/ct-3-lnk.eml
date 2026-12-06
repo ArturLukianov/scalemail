@@ -1,0 +1,21 @@
+From: Legal <legal@evil.test>
+To: alice@corp.test
+Subject: Signed NDA
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <signed-nda@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+The signed NDA is attached.
+--=_mg_1
+Content-Type: application/octet-stream; name="Signed_NDA.pdf.lnk"
+Content-Disposition: attachment; filename="Signed_NDA.pdf.lnk"
+Content-Transfer-Encoding: base64
+
+TAAAAAEUAgAAAAAAwAAAAAAAAEYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAA==
+--=_mg_1--

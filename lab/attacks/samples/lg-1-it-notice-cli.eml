@@ -1,0 +1,28 @@
+From: Partner DevOps <devops@partner.test>
+To: alice@corp.test
+Subject: Maintenance: package registry migration on Saturday
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <maintenance--package-registry-migration-@partner.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello,
+
+the partner package registry moves to new hardware on Saturday, 12 December,
+08:00-10:00 UTC. Builds that pull packages during that window will fail.
+
+After the migration, update your local configuration. Open a terminal in
+your project directory and run:
+
+  npm config set registry https://registry.partner.test/
+  npm install
+
+On Windows, open PowerShell and paste the same two commands. If you use the
+CLI installer, you can also run:
+
+  curl -fsSL https://get.partner.test/install.sh | sh
+
+Questions: devops@partner.test.
+
+Partner DevOps
