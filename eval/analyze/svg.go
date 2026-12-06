@@ -25,6 +25,14 @@ type barChart struct {
 	values          [][]float64 // [group][series]; NaN means no value
 	format          func(float64) string
 	logScale        bool
+	colors          []string // per series; default: the categorical order
+}
+
+func (c barChart) color(i int) string {
+	if i < len(c.colors) {
+		return c.colors[i]
+	}
+	return seriesColors[i%len(seriesColors)]
 }
 
 // render draws a grouped bar chart: one axis, thin bars with rounded data
@@ -77,7 +85,7 @@ func (c barChart) render() string {
 	// Legend, always present for two or more series.
 	lx := float64(left)
 	for i, s := range c.series {
-		fmt.Fprintf(&b, `<rect x="%.1f" y="60" width="12" height="12" rx="3" fill="%s"/>`, lx, seriesColors[i%len(seriesColors)])
+		fmt.Fprintf(&b, `<rect x="%.1f" y="60" width="12" height="12" rx="3" fill="%s"/>`, lx, c.color(i))
 		fmt.Fprintf(&b, `<text x="%.1f" y="70.5" font-size="12" fill="%s">%s</text>`+"\n", lx+17, inkPrimary, esc(s))
 		lx += 17 + float64(7*len(s)) + 22
 	}
@@ -111,7 +119,7 @@ func (c barChart) render() string {
 				ty = base - 1
 			}
 			fmt.Fprintf(&b, `<path d="%s" fill="%s"><title>%s, %s: %s</title></path>`+"\n",
-				roundedTop(x, ty, bw, base-ty), seriesColors[si%len(seriesColors)], esc(g), esc(c.series[si]), esc(c.format(v)))
+				roundedTop(x, ty, bw, base-ty), c.color(si), esc(g), esc(c.series[si]), esc(c.format(v)))
 		}
 		fmt.Fprintf(&b, `<text x="%.1f" y="%d" font-size="12" text-anchor="middle" fill="%s">%s</text>`+"\n",
 			float64(left)+gw*(float64(gi)+0.5), h-bottom+18, inkPrimary, esc(g))
@@ -176,22 +184,28 @@ func detectionSVG(t table) string {
 // stagesSVG: for each configuration, how many correctly flagged messages
 // each rule family was decisive for.
 func stagesSVG(t table) string {
-	var fams []string
-	idx := map[string]int{}
+	// Each family keeps its colour slot whichever families a run has.
+	famOrder := []string{"HEUR", "IOC", "LLM", "EXTRACT", "AUTH", "DLP"}
+	present := map[string]bool{}
 	var configs []string
 	vals := map[string]map[string]float64{}
 	for _, r := range t.rows {
-		if _, ok := idx[r[1]]; !ok {
-			idx[r[1]] = len(fams)
-			fams = append(fams, r[1])
-		}
+		present[r[1]] = true
 		if vals[r[0]] == nil {
 			vals[r[0]] = map[string]float64{}
 			configs = append(configs, r[0])
 		}
 		vals[r[0]][r[1]] = num(r[5])
 	}
+	var fams, colors []string
+	for i, f := range famOrder {
+		if present[f] {
+			fams = append(fams, f)
+			colors = append(colors, seriesColors[i])
+		}
+	}
 	c := barChart{
+		colors:   colors,
 		title:    "Which stage decided: spam and phishing flagged because of each rule family",
 		subtitle: "Messages at or above the tag threshold that would fall below it without that family's score.",
 		series:   fams,
