@@ -265,7 +265,7 @@ export function MessagesTable({
       </Table>
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <span>
-          Showing {first + 1}–{first + rows.length}
+          Showing {first + 1}-{first + rows.length}
           {hasNext ? "" : ` of ${first + rows.length}`}
           {q.isFetching && !q.isFetchingNextPage ? " · refreshing" : ""}
         </span>

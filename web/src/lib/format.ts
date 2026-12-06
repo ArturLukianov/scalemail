@@ -18,7 +18,7 @@ const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
 const integer = new Intl.NumberFormat()
 
 export function fmtDateTime(iso?: string): string {
-  if (!iso) return "—"
+  if (!iso) return "-"
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? iso : dateTime.format(d)
 }
@@ -41,25 +41,25 @@ export function fmtRelative(iso?: string, now = Date.now()): string {
 }
 
 export function fmtInt(n?: number): string {
-  return n === undefined || n === null ? "—" : integer.format(n)
+  return n === undefined || n === null ? "-" : integer.format(n)
 }
 
 export function fmtMs(ms?: number): string {
-  if (ms === undefined || ms === null) return "—"
+  if (ms === undefined || ms === null) return "-"
   if (ms < 1) return `${ms.toFixed(2)} ms`
   if (ms < 1000) return `${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms`
   return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`
 }
 
 export function fmtUsd(v?: number): string {
-  if (v === undefined || v === null) return "—"
+  if (v === undefined || v === null) return "-"
   if (v === 0) return "$0"
   if (v < 0.01) return `$${v.toFixed(4)}`
   return `$${v.toFixed(2)}`
 }
 
 export function fmtBytes(n?: number): string {
-  if (n === undefined || n === null) return "—"
+  if (n === undefined || n === null) return "-"
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`
   return `${(n / 1024 / 1024).toFixed(1)} MiB`

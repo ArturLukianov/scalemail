@@ -388,7 +388,7 @@ export function SenderCard({ m }: { m: MessageDetail }) {
           data-testid="from-address"
           title={envDiffers ? undefined : "Same as the envelope sender"}
         >
-          {shown.address || "—"}
+          {shown.address || "-"}
         </span>
         {auth.length > 0 && (
           <span className="ml-auto flex flex-wrap gap-1.5">
@@ -875,11 +875,11 @@ export function ConnectionSection({ m }: { m: MessageDetail }) {
             <DirectionBadge value={m.direction} /> {m.direction}
           </KV>
           <KV k="Client" mono>
-            {e.client_ip || m.client_ip || "—"}
+            {e.client_ip || m.client_ip || "-"}
             {e.client_hostname ? ` (${e.client_hostname})` : ""}
           </KV>
           <KV k="HELO" mono>
-            {e.helo || "—"}
+            {e.helo || "-"}
           </KV>
           <KV k="TLS" mono>
             {e.tls ? `${e.tls_version ?? "yes"} ${e.tls_cipher ?? ""}` : "no"}
@@ -894,7 +894,7 @@ export function ConnectionSection({ m }: { m: MessageDetail }) {
           </KV>
           <KV k="Size">{fmtBytes(m.size)}</KV>
           <KV k="Queue ID" mono>
-            {m.queue_id || "—"}
+            {m.queue_id || "-"}
           </KV>
         </dl>
         <div>

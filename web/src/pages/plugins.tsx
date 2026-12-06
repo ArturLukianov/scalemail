@@ -106,7 +106,7 @@ export function PluginsPage() {
                 return (
                   <TableRow key={p.plugin} className={cn(!p.enabled && "text-muted-foreground")}>
                     <TableCell className="text-right font-mono text-xs text-muted-foreground">
-                      {order.has(p.plugin) ? (order.get(p.plugin) ?? 0) + 1 : "—"}
+                      {order.has(p.plugin) ? (order.get(p.plugin) ?? 0) + 1 : "-"}
                     </TableCell>
                     <TableCell>
                       <span className="font-mono font-semibold">{p.plugin}</span>
@@ -134,10 +134,10 @@ export function PluginsPage() {
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {m.tokens_in !== undefined || m.tokens_out !== undefined
                         ? `${fmtInt(m.tokens_in ?? 0)} / ${fmtInt(m.tokens_out ?? 0)}`
-                        : "—"}
+                        : "-"}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {m.cost_usd !== undefined ? fmtUsd(m.cost_usd) : "—"}
+                      {m.cost_usd !== undefined ? fmtUsd(m.cost_usd) : "-"}
                     </TableCell>
                   </TableRow>
                 )

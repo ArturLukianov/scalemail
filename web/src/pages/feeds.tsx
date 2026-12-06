@@ -20,7 +20,7 @@ export function FeedsPage() {
       <PageHeader
         crumbs={[{ label: "Overview", to: "/" }, { label: "Feeds" }]}
         title="Feeds"
-        description="Threat indicator lists the ioc plugin keeps locally and matches URLs, domains and hashes against."
+        description="Indicator lists used by the ioc plugin."
         actions={<RefreshButton keys={[["feeds"]]} />}
       />
       {q.isPending ? (
@@ -78,7 +78,7 @@ export function FeedsPage() {
                   <TableCell className="font-mono font-semibold">{f.name}</TableCell>
                   {/* Configured by the operator, not taken from mail; still text, not a link. */}
                   <TableCell className="max-w-md truncate font-mono text-xs text-muted-foreground" title={f.url}>
-                    {f.url || "—"}
+                    {f.url || "-"}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{fmtInt(f.indicators)}</TableCell>
                   <TableCell title={fmtDateTime(f.last_success)}>

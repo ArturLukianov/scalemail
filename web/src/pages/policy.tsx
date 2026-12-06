@@ -28,7 +28,7 @@ export function PolicyPage() {
     <PageHeader
       crumbs={[{ label: "Overview", to: "/" }, { label: "Policy" }]}
       title="Policy"
-      description="The configuration in force: how scores become verdicts, which domains are local, and the plugin pipeline."
+      description="Thresholds, local domains and the plugin pipeline."
     />
   )
   if (q.isPending)
@@ -55,10 +55,7 @@ export function PolicyPage() {
   return (
     <Page>
       {header}
-      <Callout>
-        Read-only. Change these values in the gateway&apos;s configuration file and restart the gateway; the console
-        has no write access to the configuration.
-      </Callout>
+      <Callout>Read-only. Set in the gateway&apos;s configuration file.</Callout>
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader title="Thresholds" icon={ScaleIcon}>
@@ -141,14 +138,14 @@ export function PolicyPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs">{fmtMs(pl.timeout_ms)}</TableCell>
-                    <TableCell className="font-mono text-xs">{pl.on_error || "—"}</TableCell>
+                    <TableCell className="font-mono text-xs">{pl.on_error || "-"}</TableCell>
                     <TableCell className="max-w-xs font-mono text-xs break-words whitespace-normal">
                       {pl.when || <span className="text-muted-foreground">always</span>}
                     </TableCell>
                     <TableCell>
                       {pl.allow_blocking ? <Chip tone="red">yes</Chip> : <span className="text-muted-foreground">no</span>}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs">{pl.max_score || "—"}</TableCell>
+                    <TableCell className="text-right font-mono text-xs">{pl.max_score || "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

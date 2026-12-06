@@ -96,7 +96,7 @@ function Verdicts({ o }: { o: Overview }) {
                   <span className={`capitalize ${TONE_TEXT[DISP_TONE[d]]}`}>{d}</span>
                   <span className="text-xl tabular-nums">{fmtInt(n)}</span>
                   <span className="text-right text-xs text-muted-foreground tabular-nums">
-                    {o.total ? `${((n / total) * 100).toFixed(1)}%` : "—"}
+                    {o.total ? `${((n / total) * 100).toFixed(1)}%` : "-"}
                   </span>
                 </Link>
               </li>

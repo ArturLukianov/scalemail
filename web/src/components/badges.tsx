@@ -42,7 +42,7 @@ export function DispositionBadge({ value, className }: { value: Disposition; cla
 }
 
 export function SeverityBadge({ value, className }: { value?: Severity; className?: string }) {
-  if (!value) return <span className="text-muted-foreground">—</span>
+  if (!value) return <span className="text-muted-foreground">-</span>
   return (
     <Chip tone={SEV_TONE[value] ?? "gray"} className={cn("capitalize", className)}>
       {value}

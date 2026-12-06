@@ -13,7 +13,7 @@ import {
   SearchInput,
 } from "@/components/filters"
 import { useOpenItem, useParam } from "@/hooks/use-param"
-import { Callout, Page, PageHeader, SidePanel, StatTile } from "@/components/page"
+import { Page, PageHeader, SidePanel, StatTile } from "@/components/page"
 import { EmptyState, ErrorState, LoadingBlock, LoadingRows } from "@/components/states"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -27,14 +27,6 @@ import { cn } from "@/lib/utils"
 /** The rule family is the ID prefix: AUTH, HEUR, IOC, LLM, EXTRACT ... */
 function familyOf(id: string): string {
   return id.split("-")[0] || id
-}
-
-const FAMILY_TEXT: Record<string, string> = {
-  AUTH: "Sender authentication: SPF, DKIM and DMARC results.",
-  HEUR: "Heuristics on the message itself: spoofed names, look-alike domains, risky attachments.",
-  IOC: "Indicators of compromise: URLs, domains and hashes found in threat feeds.",
-  LLM: "The language model's reading of the text, capped by the plugin's max score.",
-  EXTRACT: "Problems found while taking the message apart: type mismatches, archives, encodings.",
 }
 
 const FILTER_KEYS = ["q", "family", "plugin", "severity", "fired"] as const
@@ -66,7 +58,6 @@ function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
           <p className="text-base leading-relaxed">
             {rule.description || <span className="text-muted-foreground">The plugin gives no description for this rule.</span>}
           </p>
-          {FAMILY_TEXT[family] && <p className="text-sm text-muted-foreground">{FAMILY_TEXT[family]}</p>}
         </CardContent>
       </Card>
       <div className="grid grid-cols-2 gap-4">
@@ -214,19 +205,9 @@ export function RulesPage() {
       <PageHeader
         crumbs={[{ label: "Overview", to: "/" }, { label: "Rules" }]}
         title="Rules"
-        description="The catalogue of checks the loaded plugins can report, with how often each fired."
+        description="Checks defined by the loaded plugins and how often each fired."
         actions={<WindowPicker value={win} onChange={setWin} />}
       />
-      <Callout>
-        <strong className="font-medium text-foreground">This is a catalogue, not an editor.</strong> Each rule is
-        defined in the code of the plugin named next to it; when it matches, the plugin reports a finding with the
-        rule&apos;s severity and a score, and the scores of all findings add up to the message&apos;s total. The
-        thresholds that turn the total into a verdict, and each plugin&apos;s settings, are on the{" "}
-        <Link to="/policy" className="font-medium text-foreground underline underline-offset-4">
-          Policy
-        </Link>{" "}
-        page (read-only, set in the gateway&apos;s configuration file).
-      </Callout>
       <FilterBar
         end={<RefreshButton keys={[["rules"]]} />}
         search={<SearchInput value={text} onCommit={commitQ} placeholder="Search ID, plugin or description" label="Filter rules" />}
@@ -282,7 +263,6 @@ export function RulesPage() {
                   <span className="text-sm text-muted-foreground">
                     {list.length} rule{list.length === 1 ? "" : "s"} · {fmtInt(hits)} hit{hits === 1 ? "" : "s"}
                   </span>
-                  {FAMILY_TEXT[fam] && <span className="text-sm text-muted-foreground">— {FAMILY_TEXT[fam]}</span>}
                 </div>
                 <Table>
                   <TableHeader>
@@ -327,7 +307,7 @@ export function RulesPage() {
                           </TableCell>
                           {!openId && (
                             <TableCell className="text-sm text-muted-foreground" title={fmtDateTime(r.last_seen)}>
-                              {r.last_seen ? fmtRelative(r.last_seen) : "—"}
+                              {r.last_seen ? fmtRelative(r.last_seen) : "-"}
                             </TableCell>
                           )}
                         </TableRow>

@@ -6,7 +6,6 @@ import {
   ChevronRightIcon,
   ChevronsLeftIcon,
   InboxIcon,
-  KeyboardIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
   MailIcon,
@@ -287,13 +286,6 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
               <ThemeIcon />
               <span className="capitalize">Theme: {theme}</span>
             </button>
-            <div className={cn(navBase, "pointer-events-none font-normal text-muted-foreground")}>
-              <KeyboardIcon />
-              <span className="text-xs">
-                <kbd className="font-mono">j</kbd> <kbd className="font-mono">k</kbd> move · <kbd className="font-mono">↵</kbd> open
-                · <kbd className="font-mono">Esc</kbd> close
-              </span>
-            </div>
           </>
         ) : (
           <>
@@ -311,11 +303,6 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
               >
                 <ThemeIcon />
               </button>
-            </IconTip>
-            <IconTip label="j/k move · Enter open · Esc close">
-              <span className={cn(navBase, "size-10 justify-center px-0 text-muted-foreground")} aria-label="Keyboard shortcuts">
-                <KeyboardIcon />
-              </span>
             </IconTip>
           </>
         )}

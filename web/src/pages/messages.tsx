@@ -67,7 +67,7 @@ export function MessagesPage() {
       <PageHeader
         crumbs={[{ label: "Overview", to: "/" }, { label: "Messages" }]}
         title="Messages"
-        description="Every message the gateway processed, newest first. Select a row to inspect it beside the list."
+        description="All processed mail, newest first."
       />
       <FilterBar
         end={<RefreshButton keys={[["messages"]]} />}
