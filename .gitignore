@@ -4,3 +4,4 @@
 .env
 *.db
 /final-project-unix-internet-applications.pdf
+/.claude/
