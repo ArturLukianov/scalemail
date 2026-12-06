@@ -59,7 +59,13 @@ type Engine struct {
 	steps      []step
 	thresholds config.Thresholds
 	log        *slog.Logger
+	org        func() *core.OrgContext
 }
+
+// SetOrgSource gives the engine the company context: f is called once per
+// message and must be cheap and safe for concurrent use (an atomic load).
+// Call it before the first Process.
+func (e *Engine) SetOrgSource(f func() *core.OrgContext) { e.org = f }
 
 // New prepares the engine. Disabled entries are left out. Every `when`
 // expression is compiled here, so a bad one fails start-up.
@@ -123,6 +129,11 @@ func (e *Engine) Process(ctx context.Context, m *core.Message) *core.Result {
 	}
 	if m.Annotations == nil {
 		m.Annotations = map[string]string{}
+	}
+	// One snapshot for the whole message: an edit in the console applies
+	// from the next message on, never halfway through one.
+	if m.Org == nil && e.org != nil {
+		m.Org = e.org()
 	}
 
 	runs := make([]core.PluginRun, 0, len(e.steps))
@@ -241,6 +252,7 @@ func snapshot(m *core.Message) *core.Message {
 		Annotations: m.Annotations,
 		Findings:    slices.Clip(m.Findings),
 		Score:       m.Score,
+		Org:         m.Org,
 	}
 }
 
