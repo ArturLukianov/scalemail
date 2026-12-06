@@ -158,10 +158,9 @@ func clean(s string, n int) string {
 	return out[:cut] + "..."
 }
 
-// foldText prepares text for phrase matching: lower case, NFKC-like
-// folding is left to the phrases, format characters (zero-width spaces
-// that split words for a filter but not for a reader) removed, white space
-// collapsed.
+// foldText prepares text for phrase matching: lower case, format
+// characters removed (zero-width spaces split words for a filter but not
+// for a reader), typographic apostrophes made plain, white space collapsed.
 func foldText(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
