@@ -36,7 +36,12 @@ type session struct {
 	subject  string // raw value of the first Subject header
 	hasSubj  bool
 	supplied map[string]int // our headers the sender wrote, by canonical name
+	// authserv-ids of the Authentication-Results headers the sender wrote,
+	// in order; position i is header index i+1.
+	authResults []string
 }
+
+const authResultsHeader = "Authentication-Results"
 
 func (t *session) Connect(host, _ string, _ uint16, addr string, _ milter.Modifier) (*milter.Response, error) {
 	t.clientIP = addr
@@ -112,6 +117,9 @@ func (t *session) Header(name, value string, _ milter.Modifier) (*milter.Respons
 
 	if !t.hasSubj && strings.EqualFold(name, "Subject") {
 		t.subject, t.hasSubj = value, true
+	}
+	if strings.EqualFold(name, authResultsHeader) && len(t.authResults) < maxTrackedHeaders {
+		t.authResults = append(t.authResults, authservID(value))
 	}
 	if hasPrefixFold(name, t.s.cfg.HeaderPrefix+"-") {
 		if t.supplied == nil {
@@ -241,12 +249,32 @@ func (t *session) annotate(m milter.Modifier, res *core.Result) error {
 	// DKIM-Signature belong. The pipeline has already dropped those of
 	// remote plugins.
 	ann := res.Message.Annotations
+	var headers [][2]string
+	ours := map[string]bool{} // authserv-ids of the Authentication-Results we add
 	for _, k := range sortedKeys(ann) {
 		name, ok := strings.CutPrefix(k, pipeline.HeaderAnnotationPrefix)
 		if !ok || !validHeaderName(name) || hasPrefixFold(name, prefix+"-") {
 			continue
 		}
-		if err := m.InsertHeader(0, name, t.hv(ann[k])); err != nil {
+		if strings.EqualFold(name, authResultsHeader) {
+			if id := authservID(ann[k]); id != "" {
+				ours[id] = true
+			}
+		}
+		headers = append(headers, [2]string{name, ann[k]})
+	}
+	// RFC 8601, section 5: Authentication-Results the sender wrote with our
+	// authserv-id are forgeries and go before ours are added (inserting on
+	// top first would shift the indexes). Highest index first, as above.
+	for i := len(t.authResults); i >= 1; i-- {
+		if id := t.authResults[i-1]; id != "" && ours[id] {
+			if err := m.ChangeHeader(i, authResultsHeader, ""); err != nil {
+				return err
+			}
+		}
+	}
+	for _, h := range headers {
+		if err := m.InsertHeader(0, h[0], t.hv(fold(h[0], h[1]))); err != nil {
 			return err
 		}
 	}
@@ -293,6 +321,7 @@ func (t *session) finish() {
 	t.tooBig = false
 	t.subject, t.hasSubj = "", false
 	t.supplied = nil
+	t.authResults = nil
 }
 
 // crlf turns the line breaks of a folded header value into CRLF; MTAs pass

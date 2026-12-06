@@ -48,6 +48,7 @@ const (
 	DefaultMaxMessageBytes = 40 << 20
 	DefaultMessageTimeout  = 50 * time.Second
 	maxRecipients          = 1000
+	maxTrackedHeaders      = 1000
 )
 
 type Server struct {
