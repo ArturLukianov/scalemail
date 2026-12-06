@@ -1,0 +1,34 @@
+Public corpora used by eval/fetch.sh. Checksums of the files as retrieved on
+2026-12-06 are pinned in eval/corpora.sha256. Only aggregate numbers derived
+from them are kept in git (eval/results/); the messages stay in the
+git-ignored eval/corpora/.
+
+SpamAssassin public corpus
+  URL:      https://spamassassin.apache.org/old/publiccorpus/
+  Files:    20030228_easy_ham, 20030228_easy_ham_2, 20030228_hard_ham (ham);
+            20030228_spam, 20050311_spam_2 (spam)
+  Assembled 2002-2005 by Justin Mason; retrieved 2026-12-06.
+  Licence:  no formal licence. readme.html: the messages were posted to
+            public fora or sent in the knowledge that they may be made
+            public; copyright of the text remains with the senders. It asks
+            not to send the mails into a live system (bounces reach real
+            people). The replay tool sets the envelope to lab addresses
+            (sender replay@evil.test, recipient alice@corp.test), so nothing
+            can bounce or be delivered outside the lab.
+  Caveat:   SpamAssassin's own rules were developed with this corpus in
+            view, which flatters the SpamAssassin baseline.
+
+Nazario phishing corpus (Jose Nazario)
+  URL:      https://monkey.org/~jose/phishing/
+  Files:    phishing-2023, phishing-2024, phishing-2025 (mbox, one per year)
+  Retrieved 2026-12-06.
+  Licence:  CC BY 4.0 (LICENSE.txt in the directory, README.txt).
+            Attribution: "Phishing corpus, Jose Nazario, monkey.org".
+  Caveat:   hand-classified mail from one personal inbox; recent years are
+            not anonymised.
+
+Enron e-mail data set (optional, eval/fetch.sh --enron, not used by default)
+  URL:      https://www.cs.cmu.edu/~enron/enron_mail_20150507.tar.gz
+  Released by the US FERC; prepared by CMU (William Cohen). No formal
+  licence; distributed for research. 423 MB, so it is not fetched unless
+  asked for and has no pinned checksum.
