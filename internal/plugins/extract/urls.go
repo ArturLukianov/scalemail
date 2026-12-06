@@ -1,6 +1,7 @@
 package extract
 
 import (
+	"bytes"
 	"context"
 	"net/netip"
 	"net/url"
@@ -51,6 +52,28 @@ func (p *URLs) Process(ctx context.Context, m *core.Message) (core.Delta, error)
 		case pt.isBodyText():
 			src, _ := readText(pt, p.lim.MaxHTMLBytes, &mimeProbs)
 			c.html(src, "body.html", p.lim)
+		case icsLike(pt):
+			src, _ := readText(pt, p.lim.MaxHTMLBytes, &mimeProbs)
+			c.text(icsText(src, p.lim.MaxHTMLBytes), "attachment:"+pt.name(), p.lim.MaxArtifactsPerType)
+		case scanKindOf(pt, nil) == kindPDF:
+			data, _ := readAtMost(pt.Body, p.lim.MaxScanBytes)
+			if !bytes.HasPrefix(data, []byte("%PDF-")) {
+				break
+			}
+			loc := "attachment:" + pt.name()
+			info := scanPDF(data, 0, 0)
+			for _, u := range info.URIs {
+				raw, attrs, ok := classifyLink(u, nil)
+				if !ok {
+					if addr, isMail := mailtoAddress(u); isMail {
+						c.email(addr)
+					}
+					continue
+				}
+				attrs["source"] = "pdf-link"
+				c.url(raw, loc, attrs)
+			}
+			c.text(info.Text, loc, p.lim.MaxArtifactsPerType)
 		case textLike(pt):
 			loc := "attachment:" + pt.name()
 			src, _ := readText(pt, p.lim.MaxHTMLBytes, &mimeProbs)
@@ -110,6 +133,9 @@ func (c *urlCollector) text(s, loc string, maxItems int) {
 		if u.Obfuscated {
 			attrs["obfuscated"] = "true"
 		}
+		if u.Scheme != "" {
+			attrs["scheme"] = u.Scheme
+		}
 		c.url(u.Value, loc, attrs)
 	}
 	for _, e := range res.Emails {
@@ -158,6 +184,9 @@ func (c *urlCollector) html(src, loc string, lim Limits) {
 		if u.Obfuscated {
 			attrs["obfuscated"] = "true"
 		}
+		if u.Scheme != "" {
+			attrs["scheme"] = u.Scheme
+		}
 		c.url(u.Value, loc, attrs)
 	}
 	for _, e := range scan.Emails {
@@ -175,10 +204,20 @@ func classifyLink(raw string, base *url.URL) (string, map[string]string, bool) {
 	attrs := map[string]string{}
 	raw = strings.TrimSpace(raw)
 	lower := strings.ToLower(raw)
+	if sc := otherScheme(lower); sc != "" {
+		attrs["scheme"] = sc
+	}
 	switch {
 	case strings.HasPrefix(lower, "http://"), strings.HasPrefix(lower, "https://"),
 		strings.HasPrefix(lower, "ftp://"), strings.HasPrefix(lower, "ftps://"),
 		strings.HasPrefix(lower, "file:"):
+	case strings.HasPrefix(lower, `\\`):
+		// A UNC path (\\host\share, \\host@SSL\DavWWWRoot\...): Windows
+		// opens it over SMB or WebDAV and offers the user's credentials.
+		attrs["scheme"] = "unc"
+		if eff := uncURL(raw); eff != "" {
+			attrs["effective"] = eff
+		}
 	case strings.HasPrefix(lower, "data:image/"):
 		// Inline pictures; extract-qr looks into them.
 		return "", nil, false
@@ -195,6 +234,14 @@ func classifyLink(raw string, base *url.URL) (string, map[string]string, bool) {
 		if ref := refang(raw); ref != raw && schemeRe.MatchString(ref) {
 			attrs["effective"] = ref
 			attrs["obfuscated"] = "true"
+			break
+		}
+		if attrs["scheme"] != "" {
+			// Another scheme (search-ms:, ms-msdt:, ms-word:, ...): kept,
+			// since protocol handlers start local programs.
+			if eff := handlerTarget(raw); eff != "" {
+				attrs["effective"] = eff
+			}
 			break
 		}
 		if base == nil || strings.Contains(strings.SplitN(lower, "/", 2)[0], ":") {

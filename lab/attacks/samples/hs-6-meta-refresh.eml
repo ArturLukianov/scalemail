@@ -1,0 +1,22 @@
+From: DocuSign Service <sign@evil.test>
+To: alice@corp.test
+Subject: Please review and sign: Contract 2026-114
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <please-review-and-sign--contract-2026-11@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Your document is ready. Open the attached file to review and sign.
+--=_mg_1
+Content-Type: text/html; name="Contract_2026-114.html"
+Content-Disposition: attachment; filename="Contract_2026-114.html"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGhlYWQ+PG1ldGEgaHR0cC1lcXVpdj0icmVmcmVzaCIgY29udGVudD0iMDsgdXJsPWh0
+dHBzOi8vc2VjdXJlLWRvY3MuZXZpbC50ZXN0L3Nlc3Npb24vdmVyaWZ5Ij48L2hlYWQ+PGJvZHk+
+UmVkaXJlY3RpbmcuLi48L2JvZHk+PC9odG1sPg==
+--=_mg_1--

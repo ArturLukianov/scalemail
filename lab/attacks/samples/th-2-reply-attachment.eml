@@ -1,0 +1,31 @@
+From: Carol Partner <carol@partner.test>
+To: alice@corp.test
+Subject: Re: signed contract
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <re--signed-contract@partner.test>
+In-Reply-To: <contract-7@corp.test>
+References: <contract-7@corp.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hi Alice,
+
+here is the signed contract as discussed.
+
+Carol
+
+> Could you send the signed copy back?
+> Alice
+--=_mg_1
+Content-Type: text/html; name="Signed_Contract.html"
+Content-Disposition: attachment; filename="Signed_Contract.html"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGhlYWQ+PG1ldGEgaHR0cC1lcXVpdj0icmVmcmVzaCIgY29udGVudD0iMDt1cmw9aHR0
+cHM6Ly9wYXJ0bmVyLWRvY3MuZXZpbC50ZXN0L2xvZ2luIj48L2hlYWQ+PGJvZHk+PC9ib2R5Pjwv
+aHRtbD4=
+--=_mg_1--

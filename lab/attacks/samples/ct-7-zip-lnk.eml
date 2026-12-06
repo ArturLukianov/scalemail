@@ -1,0 +1,25 @@
+From: Analyst <analyst@evil.test>
+To: alice@corp.test
+Subject: Q4 report
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <q4-report@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+The Q4 report is attached.
+--=_mg_1
+Content-Type: application/zip; name="Q4_Report.zip"
+Content-Disposition: attachment; filename="Q4_Report.zip"
+Content-Transfer-Encoding: base64
+
+UEsDBBQACAAIAAAAAAAAAAAAAAAAAAAAAAARAAAAUmVwb3J0L1JlYWRtZS50eHQKTk1VKMlIVShK
+LcgvKtEDBAAA//9QSwcIZ0hEURUAAAAPAAAAUEsDBBQACAAIAAAAAAAAAAAAAAAAAAAAAAAUAAAA
+UmVwb3J0L1E0X1JlcG9ydC5sbmvyYWBgYBRhYlDwdfT0cXcMcdX1cXTSDXENDtH19/OJBAQAAP//
+UEsHCIjpRcYlAAAAHwAAAFBLAQIUABQACAAIAAAAAABnSERRFQAAAA8AAAARAAAAAAAAAAAAAAAA
+AAAAAABSZXBvcnQvUmVhZG1lLnR4dFBLAQIUABQACAAIAAAAAACI6UXGJQAAAB8AAAAUAAAAAAAA
+AAAAAAAAAFQAAABSZXBvcnQvUTRfUmVwb3J0Lmxua1BLBQYAAAAAAgACAIEAAAC7AAAAAAA=
+--=_mg_1--

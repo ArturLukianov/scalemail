@@ -1,0 +1,20 @@
+From: Photos <photos@evil.test>
+To: alice@corp.test
+Subject: Photos from the event
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <photos-from-the-event@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Here are the photos from the event.
+--=_mg_1
+Content-Type: application/octet-stream; name="Event_photo_‮gpj.scr"
+Content-Disposition: attachment; filename="Event_photo_‮gpj.scr"
+Content-Transfer-Encoding: base64
+
+TVqQACBNQUlMR0FURS1MQUItVEVTVC1PTkxZ
+--=_mg_1--

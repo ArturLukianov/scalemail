@@ -1,0 +1,13 @@
+From: HR Documents <hr@evil.test>
+To: alice@corp.test
+Subject: Your 2027 contract documents
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <your-2027-contract-documents@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Your contract documents are in the HR folder.</p>
+<p><a href="search-ms:query=contract&amp;crumb=location:%5C%5Cfiles.evil.test@SSL%5CDavWWWRoot%5Chr&amp;displayname=Downloads">Open contract folder</a></p>
+</body></html>

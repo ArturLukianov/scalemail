@@ -1,0 +1,16 @@
+From: Partner Cloud Security <security@partner.test>
+To: alice@corp.test
+Subject: New sign-in to your Partner Cloud account
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <new-sign-in-to-your-partner-cloud-accoun@partner.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hi Alice,</p>
+<p>We noticed a new sign-in to your account.</p>
+<p>Device: Firefox on Windows<br>Location: Berlin, Germany<br>Time: 7 December 2026, 08:52 UTC</p>
+<p>Your one-time verification code is <b>482913</b>. It expires in 10 minutes. Never share this code with anyone.</p>
+<p>If this was you, you do not need to do anything. If not, <a href="https://app.partner.test/security/activity">review your account activity</a> and change your password.</p>
+<p>Partner Cloud Security</p></body></html>

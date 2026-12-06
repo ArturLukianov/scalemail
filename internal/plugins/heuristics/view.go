@@ -160,8 +160,10 @@ func clean(s string, n int) string {
 
 // foldText prepares text for phrase matching: lower case, format
 // characters removed (zero-width spaces split words for a filter but not
-// for a reader), typographic apostrophes made plain, white space collapsed.
+// for a reader), typographic apostrophes made plain, white space collapsed,
+// look-alike letters inside Latin words made Latin (see deconfuse).
 func foldText(s string) string {
+	s = deconfuse(s)
 	var b strings.Builder
 	b.Grow(len(s))
 	space := true

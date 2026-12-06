@@ -1,0 +1,21 @@
+From: Tax Office <tax@evil.test>
+To: alice@corp.test
+Subject: Tax refund instructions
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <tax-refund-instructions@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Instructions for your tax refund are attached.
+--=_mg_1
+Content-Type: application/octet-stream; name="Refund_Instructions.chm"
+Content-Disposition: attachment; filename="Refund_Instructions.chm"
+Content-Transfer-Encoding: base64
+
+SVRTRgMAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+--=_mg_1--

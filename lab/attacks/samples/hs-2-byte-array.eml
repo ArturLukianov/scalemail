@@ -1,0 +1,30 @@
+From: eFax <fax@evil.test>
+To: alice@corp.test
+Subject: New fax received (3 pages)
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <new-fax-received--3-pages-@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+You have received a new fax. Open the attachment to view it.
+--=_mg_1
+Content-Type: application/octet-stream; name="Fax_7731.htm"
+Content-Disposition: attachment; filename="Fax_7731.htm"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGJvZHkgb25sb2FkPSJnbygpIj48aDM+U2VjdXJlIGZheCB2aWV3ZXI8L2gzPgo8c2Ny
+aXB0PgpmdW5jdGlvbiBnbygpIHsKICB2YXIgcCA9IG5ldyBVaW50OEFycmF5KFs3Nyw2NSw3Myw3
+Niw3MSw2NSw4NCw2OSw0NSw3Niw2NSw2Niw0NSw4NCw2OSw4Myw4NCw0NSw3OSw3OCw3Niw4OSwz
+MiwxMTUsMTA5LDExNywxMDMsMTAzLDEwOCwxMDEsMTAwLDMyLDEwMiwxMDUsMTA4LDEwMSwzMiwx
+MTIsMTA4LDk3LDk5LDEwMSwxMDQsMTExLDEwOCwxMDAsMTAxLDExNCwxMF0pOwogIHZhciBmID0g
+bmV3IEJsb2IoW3BdLCB7dHlwZTogImFwcGxpY2F0aW9uL3ppcCJ9KTsKICBpZiAod2luZG93Lm5h
+dmlnYXRvci5tc1NhdmVPck9wZW5CbG9iKSB7IHdpbmRvdy5uYXZpZ2F0b3IubXNTYXZlT3JPcGVu
+QmxvYihmLCAiRmF4Xzc3MzEuemlwIik7IHJldHVybjsgfQogIHZhciBsID0gZG9jdW1lbnQuY3Jl
+YXRlRWxlbWVudCgiYSIpOwogIGwuaHJlZiA9IFVSTC5jcmVhdGVPYmplY3RVUkwoZik7IGwuc2V0
+QXR0cmlidXRlKCJkb3dubG9hZCIsICJGYXhfNzczMS56aXAiKTsgbC5jbGljaygpOwp9Cjwvc2Ny
+aXB0PjwvYm9keT48L2h0bWw+
+--=_mg_1--

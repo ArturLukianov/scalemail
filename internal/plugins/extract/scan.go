@@ -15,6 +15,7 @@ type textURL struct {
 	Value      string // as written
 	Effective  string // what the URL means once refanged and given a scheme; "" when equal to Value
 	Obfuscated bool   // written defanged, e.g. hxxp:// or example[.]com
+	Scheme     string // set for UNC paths ("unc") and protocol handlers (search-ms, ms-msdt, ...)
 }
 
 type scanResult struct {
@@ -80,6 +81,15 @@ var schemeRe = regexp.MustCompile(`(?i)(?:https?|ftps?|file)://`)
 // findURL finds a URL in one token. tok is the token as written, ref the
 // same token refanged.
 func findURL(tok, ref string, obf bool) (textURL, bool) {
+	if strings.HasPrefix(tok, "\\\\") {
+		if eff := uncURL(tok); eff != "" && isUNCHost(urlHost(eff)) {
+			return textURL{Value: tok, Effective: eff, Scheme: "unc"}, true
+		}
+		return textURL{}, false
+	}
+	if sc := textHandler(strings.ToLower(tok)); sc != "" {
+		return textURL{Value: tok, Effective: handlerTarget(tok), Scheme: sc}, true
+	}
 	if loc := schemeRe.FindStringIndex(ref); loc != nil {
 		eff := ref[loc[0]:]
 		if !hasHost(eff) {
@@ -285,4 +295,21 @@ func numericIPv4(h string) (netip.Addr, bool) {
 		return netip.Addr{}, false
 	}
 	return netip.AddrFrom4([4]byte{byte(n >> 24), byte(n >> 16), byte(n >> 8), byte(n)}), true
+}
+
+// isUNCHost accepts server names in UNC paths: host names, single-label
+// names (an intranet server) and IP addresses.
+func isUNCHost(h string) bool {
+	if h == "" {
+		return false
+	}
+	if _, err := netip.ParseAddr(h); err == nil {
+		return true
+	}
+	for _, r := range h {
+		if !(unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '.' || r == '_') {
+			return false
+		}
+	}
+	return true
 }

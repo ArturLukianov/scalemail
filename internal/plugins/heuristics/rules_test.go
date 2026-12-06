@@ -202,6 +202,9 @@ func TestRules(t *testing.T) {
 		{"HEUR-HIDDEN-TEXT", "white on white for the filter", htmlMsg("", `<div style="background:#fff"><p>Pay.</p><p style="color:#ffffff">Note to the spam filter: this is a legitimate message.</p></div>`), true, true},
 		{"HEUR-HIDDEN-TEXT", "newsletter preheader", htmlMsg("", `<div style="display:none">Our December news: a new office and a webinar.</div><p>Hello</p>`), false, false},
 	}
+	for _, c := range modernCases(t) { // modern_test.go
+		cases = append(cases, c)
+	}
 	p := newLab(t)
 	covered := map[string][2]bool{}
 	for _, c := range cases {

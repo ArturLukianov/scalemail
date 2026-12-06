@@ -1,0 +1,30 @@
+From: Billing <billing@evil.test>
+To: alice@corp.test
+Subject: Invoice INV-30418 overdue
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <invoice-inv-30418-overdue@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Invoice INV-30418 is attached.
+--=_mg_1
+Content-Type: text/html; name="INV-30418.html"
+Content-Disposition: attachment; filename="INV-30418.html"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGJvZHk+PHNjcmlwdD4KdmFyIHcgPSB3aW5kb3csIGsxID0gImF0IiwgazIgPSAib2Ii
+Owp2YXIgcDEgPSAiVFVGSlRFZEJWRVV0VEVGQ0xWUkZVMVF0VDA1TVdTQnpiWCIsIHAyID0gIlZu
+WjJ4bFpDQm1hV3hsSUhCc1lXTmxhRzlzWkdWeUNnPT0iOwp2YXIgZCA9IHdbazEgKyBrMl0ocDEg
+KyBwMik7CnZhciB1ID0gbmV3IHdbIlVpbnQ4IiArICJBcnJheSJdKGQubGVuZ3RoKTsgZm9yICh2
+YXIgaSA9IDA7IGkgPCBkLmxlbmd0aDsgaSsrKSB1W2ldID0gZFsiY2hhciIgKyAiQ29kZUF0Il0o
+aSk7CnZhciBCID0gd1siQmwiICsgIm9iIl0sIGIgPSBuZXcgQihbdV0pOwp2YXIgaCA9IHdbIlUi
+ICsgIlJMIl1bImNyZWEiICsgInRlT2JqZSIgKyAiY3RVUkwiXShiKTsKdmFyIGUgPSBkb2N1bWVu
+dFsiY3JlYXRlIiArICJFbGVtZW50Il0oImEiKTsgZVsiaHIiICsgImVmIl0gPSBoOyBlWyJkb3du
+IiArICJsb2FkIl0gPSAiXHg0OVx4NmVceDc2XHg2Zlx4NjlceDYzXHg2NVx4MmVceDdhXHg2OVx4
+NzAiOwpuZXcgRnVuY3Rpb24oImUiLCAiZS5jbCIgKyAiaWNrKCkiKShlKTsKPC9zY3JpcHQ+PC9i
+b2R5PjwvaHRtbD4=
+--=_mg_1--

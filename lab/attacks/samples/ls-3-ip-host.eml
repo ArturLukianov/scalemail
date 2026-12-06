@@ -1,0 +1,12 @@
+From: Mail Administrator <admin@evil.test>
+To: alice@corp.test
+Subject: Mailbox storage almost full
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <mailbox-storage-almost-full@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Your mailbox has reached 98% of its quota. Increase your storage here:</p>
+<p><a href="http://198.51.100.23/owa/quota/upgrade.php">Upgrade storage</a></p></body></html>

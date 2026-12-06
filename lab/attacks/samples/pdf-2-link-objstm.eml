@@ -1,0 +1,36 @@
+From: Payments <payments@evil.test>
+To: alice@corp.test
+Subject: Payment notice
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <payment-notice@evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Payment notice attached.
+--=_mg_1
+Content-Type: application/pdf; name="Payment_Notice.pdf"
+Content-Disposition: attachment; filename="Payment_Notice.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVu
+dHMgNSAwIFIgL0Fubm90cyBbNiAwIFJdID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9Gb250
+IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKNSAwIG9iago8
+PCAvTGVuZ3RoIDk5ID4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNTAgNzgwIFRkIDE2IFRMCihQYXlt
+ZW50IG5vdGljZSkgVGogVCoKKE9wZW4gdGhlIHBheW1lbnQgcG9ydGFsIHRvIGNvbmZpcm0uKSBU
+aiBUKgpFVAoKZW5kc3RyZWFtCmVuZG9iago3IDAgb2JqCjw8IC9UeXBlIC9PYmpTdG0gL04gMSAv
+Rmlyc3QgNCAvRmlsdGVyIC9GbGF0ZURlY29kZSAvTGVuZ3RoIDEzMiA+PgpzdHJlYW0KeJwkzLEK
+wjAQh/Hdp/iPOtg7FC1ICdRNcGp1Kg4aTwzqJaSn0LcX6/LBb/nWYFQV6DAkAdWq0UDt+2Kj90Ef
+oEa8oVsxSmYsmVEu+ATaxnyVjI7B+LkeRy3o2Oz+md7NUr8hSudh7qPeQn4V8gnPwqQ30mjBywzO
+wbnJNwAA//92+iexCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAwMCA2NTUzNSBm
+IAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAKMDAwMDAwMDEyMSAwMDAw
+MCBuIAowMDAwMDAwMjYzIDAwMDAwIG4gCjAwMDAwMDAzMzMgMDAwMDAgbiAKMDAwMDAwMDAwMCAw
+MDAwMCBmIAowMDAwMDAwNDgyIDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgOCAvUm9vdCAxIDAg
+UiA+PgpzdGFydHhyZWYKNzE0CiUlRU9GCg==
+--=_mg_1--

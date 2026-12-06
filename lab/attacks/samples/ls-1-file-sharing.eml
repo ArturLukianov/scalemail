@@ -1,0 +1,13 @@
+From: Finance Team <finance@evil.test>
+To: alice@corp.test
+Subject: Q4 budget document shared with you
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <q4-budget-document-shared-with-you@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hi Alice,</p><p>The Q4 budget review document has been shared with you. Review it and confirm your department figures by Friday.</p>
+<p><a href="https://docs.google.com/forms/d/e/1FAIpQLSf-MAILGATE-LAB-EXAMPLE/viewform">Open the shared document</a></p>
+<p>Finance Team</p></body></html>

@@ -58,6 +58,10 @@ type Limits struct {
 	// MaxImageBytes and MaxImagePixels bound the images extract-qr decodes.
 	MaxImageBytes  int64 `yaml:"max_image_bytes"`
 	MaxImagePixels int   `yaml:"max_image_pixels"`
+	// MaxScanBytes is how much of one HTML, SVG, ZIP or PDF attachment is
+	// kept in memory for static inspection (scripts, archive members, PDF
+	// links). The rest is still hashed.
+	MaxScanBytes int `yaml:"max_scan_bytes"`
 }
 
 func DefaultLimits() Limits {
@@ -71,6 +75,7 @@ func DefaultLimits() Limits {
 		MaxHeaderBytes:      1 << 20,
 		MaxImageBytes:       5 << 20,
 		MaxImagePixels:      4 << 20, // QR decoding time grows with the pixel count
+		MaxScanBytes:        8 << 20, // smuggling pages carry their payload, often megabytes, before the script
 	}
 }
 
@@ -104,13 +109,16 @@ func (l Limits) withDefaults() Limits {
 	if l.MaxImagePixels == 0 {
 		l.MaxImagePixels = d.MaxImagePixels
 	}
+	if l.MaxScanBytes == 0 {
+		l.MaxScanBytes = d.MaxScanBytes
+	}
 	return l
 }
 
 func (l Limits) validate() error {
 	if l.MaxDepth < 0 || l.MaxParts < 0 || l.MaxArtifactsPerType < 0 || l.MaxTextBytes < 0 ||
 		l.MaxHTMLBytes < 0 || l.MaxAttachmentBytes < 0 || l.MaxHeaderBytes < 0 ||
-		l.MaxImageBytes < 0 || l.MaxImagePixels < 0 {
+		l.MaxImageBytes < 0 || l.MaxImagePixels < 0 || l.MaxScanBytes < 0 {
 		return fmt.Errorf("extract: limits must not be negative")
 	}
 	return nil

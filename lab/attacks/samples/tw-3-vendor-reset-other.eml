@@ -1,0 +1,15 @@
+From: Partner Cloud <no-reply@partnercloud-support.evil.test>
+To: alice@corp.test
+Subject: Reset your Partner Cloud password
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <reset-your-partner-cloud-password@partnercloud-support.evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hi Alice,</p>
+<p>Someone asked to reset the password of your Partner Cloud account (alice@corp.test).</p>
+<p><a href="https://partnercloud-support.evil.test/account/reset?token=8f2c">Reset password</a></p>
+<p>The link is valid for 60 minutes. If this was not you, ignore this e-mail and your password stays the same.</p>
+<p>The Partner Cloud team</p></body></html>

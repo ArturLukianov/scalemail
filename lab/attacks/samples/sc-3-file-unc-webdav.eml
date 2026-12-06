@@ -1,0 +1,14 @@
+From: Scanner <scanner@evil.test>
+To: alice@corp.test
+Subject: Scanned document ready
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <scanned-document-ready@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Your scanned document is ready on the file server:</p>
+<p><a href="file://198.51.100.40/scans/Scan_0412.pdf.lnk">Scan_0412.pdf</a></p>
+<p>Alternative location: <a href="\\files.evil.test@SSL\DavWWWRoot\scans\Scan_0412.lnk">\\files.evil.test\scans</a></p>
+</body></html>

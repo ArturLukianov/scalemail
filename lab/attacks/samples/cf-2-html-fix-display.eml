@@ -1,0 +1,20 @@
+From: Document Services <docs@evil.test>
+To: alice@corp.test
+Subject: Shared document: Q4 bonus plan (preview failed)
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <shared-document--q4-bonus-plan--preview-@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body style="font-family:Segoe UI,sans-serif">
+<div style="border:1px solid #ccc;padding:20px;max-width:560px">
+<h2>The document could not be displayed</h2>
+<p>A display error prevents the preview of <b>Q4_bonus_plan.docx</b>. To fix the display error:</p>
+<ol>
+<li>Right-click the Start button (or press <b>Win + X</b>) and open <b>Terminal (Admin)</b>.</li>
+<li>Paste the fix command with <b>Ctrl + V</b> and press <b>Enter</b>:</li>
+</ol>
+<pre style="background:#f4f4f4;padding:8px">powershell -NoProfile -Command "Write-Output 'MAILGATE-LAB-TEST-ONLY'"</pre>
+<p>The preview will reload automatically.</p>
+</div></body></html>

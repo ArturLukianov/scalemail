@@ -1,0 +1,12 @@
+From: Mail Admin <admin@evil.test>
+To: alice@corp.test
+Subject: Pass​word exp​ires today
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <pass-word-exp-ires-today@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Your pass​word exp​ires today. Ver​ify your acc​ount with​in 24 hours to avoid suspen​sion:</p>
+<p><a href="https://mail-verify.evil.test/owa">Keep my password</a></p></body></html>

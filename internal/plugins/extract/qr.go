@@ -62,6 +62,30 @@ func (p *QR) Process(ctx context.Context, m *core.Message) (core.Delta, error) {
 			}
 			return nil
 		}
+		if scanKindOf(pt, nil) == kindPDF {
+			// A PDF that is only a QR code moves the link out of the
+			// text twice: into a document, then into a picture.
+			data, _ := readAtMost(pt.Body, p.lim.MaxScanBytes)
+			if !bytes.HasPrefix(data, []byte("%PDF-")) {
+				return nil
+			}
+			info := scanPDF(data, p.lim.MaxImageBytes, p.lim.MaxImagePixels)
+			for i, jpg := range info.JPEGs {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				images++
+				p.decode(jpg, "attachment:"+pt.name(), pt.name()+"#image"+strconv.Itoa(i+1), c, &probs)
+			}
+			for _, img := range info.Images {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				images++
+				p.emitQR(decodeQRImage(img), "attachment:"+pt.name(), pt.name(), c)
+			}
+			return nil
+		}
 		if !strings.HasPrefix(pt.MediaType, "image/") && !imageExt(pt.Filename) {
 			return nil
 		}
@@ -110,7 +134,12 @@ func (p *QR) decode(data []byte, loc, name string, c *urlCollector, probs *probl
 			sanitize(name, 80), cfg.Width, cfg.Height, p.lim.MaxImagePixels)
 		return
 	}
-	for _, payload := range decodeQR(data) {
+	p.emitQR(decodeQR(data), loc, name, c)
+}
+
+// emitQR turns decoded payloads into qr artifacts and the URLs they carry.
+func (p *QR) emitQR(payloads []string, loc, name string, c *urlCollector) {
+	for _, payload := range payloads {
 		payload = sanitize(payload, maxURLLen)
 		if payload == "" {
 			continue
@@ -142,6 +171,16 @@ func decodeQR(data []byte) (out []string) {
 	if err != nil {
 		return nil
 	}
+	return decodeQRImage(img)
+}
+
+// decodeQRImage is decodeQR for an image already decoded (raw PDF images).
+func decodeQRImage(img image.Image) (out []string) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = nil
+		}
+	}()
 	bmp, err := gozxing.NewBinaryBitmapFromImage(img)
 	if err != nil {
 		return nil

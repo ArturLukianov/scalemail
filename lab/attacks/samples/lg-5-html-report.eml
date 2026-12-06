@@ -1,0 +1,26 @@
+From: Partner Monitoring <monitoring@partner.test>
+To: alice@corp.test
+Subject: Weekly uptime report
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <weekly-uptime-report@partner.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+The weekly uptime report is attached.
+--=_mg_1
+Content-Type: text/html; name="uptime-report.html"
+Content-Disposition: attachment; filename="uptime-report.html"
+Content-Transfer-Encoding: base64
+
+PCFET0NUWVBFIGh0bWw+PGh0bWw+PGhlYWQ+PHRpdGxlPldlZWtseSB1cHRpbWUgcmVwb3J0PC90
+aXRsZT48c3R5bGU+dGR7cGFkZGluZzo0cHh9PC9zdHlsZT48L2hlYWQ+PGJvZHk+CjxoMT5XZWVr
+bHkgdXB0aW1lIHJlcG9ydDwvaDE+PHRhYmxlPjx0cj48dGg+U2VydmljZTwvdGg+PHRoPlVwdGlt
+ZTwvdGg+PC90cj4KPHRyPjx0ZD5BUEk8L3RkPjx0ZD45OS45OCU8L3RkPjwvdHI+PHRyPjx0ZD5Q
+b3J0YWw8L3RkPjx0ZD45OS45NSU8L3RkPjwvdHI+PC90YWJsZT4KPHA+RGV0YWlsczogPGEgaHJl
+Zj0iaHR0cHM6Ly9zdGF0dXMucGFydG5lci50ZXN0L3dlZWtseSI+c3RhdHVzLnBhcnRuZXIudGVz
+dDwvYT48L3A+PC9ib2R5PjwvaHRtbD4=
+--=_mg_1--
