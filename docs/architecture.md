@@ -41,6 +41,8 @@ DKIM keys. `make lab-up`, `make lab-smoke`, `lab/dc <compose args>`.
 | `lab/`, `eval/`, `cmd/replay` | Scenarios, corpus replay, measurements | 9 |
 | `cmd/gateway/main.go`, `lab/gateway.yaml`, `compose*.yaml` | Wiring | shared, see below |
 
+State: packages 0 to 3 and 5 to 7 are merged; `make lab-smoke` covers them.
+
 "Frozen" means: do not change it inside a work package. If the contract is
 wrong or lacks something, stop and report what is needed and why.
 
@@ -91,12 +93,29 @@ again. Conventions:
 |---|---|---|---|
 | `text` | decoded text of one body part, at most 256 KiB | `body.plain`, `body.html` (tags stripped) | `truncated=true` if cut |
 | `url` | URL as written | `body.plain`, `body.html`, `attachment:<name>`, `qr:<name>` | `text` = visible link text for HTML links |
-| `domain` | host name | where it came from, e.g. `header.From`, `url:<artifact id>` | |
+| `domain` | host name | where it came from, e.g. `header.From`; for a host taken from a URL, the URL's own location | `url` = the URL it came from |
 | `email` | address | `header.From`, `header.Reply-To`, `header.Return-Path`, `envelope.from`, `body` | `display_name` |
 | `ip` | address | `envelope.client`, `header.Received` | |
 | `attachment` | file name | `attachment` | `content_type`, `size`, `sha256`, `detected_type` |
 | `hash` | `sha256:<hex>` | `attachment:<name>` | |
 | `qr` | decoded payload | `attachment:<name>` or `body.inline` | |
+
+Attributes the extractors and the normalizer set beyond this table (see
+`internal/plugins/extract` and `internal/plugins/normalize` for all of them):
+
+- `text` at `body.html`: `hidden_text` (text hidden from the reader by
+  styling, up to 4 KiB), `forms` and `password_fields` (counts).
+- `attachment`: `detected_ext`, `type_mismatch=true`, `disposition`,
+  `unnamed=true`, `embedded=true` (inside a forwarded message).
+- `url`: `tag` (HTML element), `hidden=true`, `obfuscated=true` (written
+  defanged, e.g. `hxxp://`), `effective` (the URL to analyse when it differs
+  from what was written).
+- `ip`: `scope` (public, private, loopback, ...), `hop` for Received headers.
+- From `normalize-idn`, on `domain`, `url` and `email`: `ascii` (punycode
+  form), `skeleton` (look-alike characters folded: `paypa1` and Cyrillic
+  `раураl` both give `paypal`), and `host` or `domain`.
+  `normalize.Domain`, `URL`, `Email` and `Skeleton` are exported so other
+  plugins can bring their own data (protected names, feeds) to the same form.
 
 `Normalized` is empty until a normalizer sets it; use `Artifact.Canonical()`
 to read. To replace an artifact a plugin returns it with the same `ID`. The
@@ -165,6 +184,15 @@ What the milter does with the verdict:
 Every message, whatever the verdict, is passed to `core.Recorder`.
 
 If the gateway is down Postfix defers mail (`milter_default_action = tempfail`).
+
+## API and web UI
+
+`api/openapi.yaml` is the contract. The listener has no login and is published
+on the host's loopback only. POST and DELETE must carry an `X-Requested-With`
+header (any value) and are refused when the browser reports a cross-site
+request or when `Origin` does not match `Host`; the `Host` header must be an
+IP address or `localhost`. `gateway -seed N` fills the database with made-up
+messages, including hostile subjects and names, for front-end work.
 
 ## Security rules for all code
 
