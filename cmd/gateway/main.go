@@ -30,7 +30,9 @@ import (
 	"mailgate/internal/quarantine"
 	"mailgate/internal/store"
 
+	_ "mailgate/internal/plugins/auth"
 	_ "mailgate/internal/plugins/debug"
+	_ "mailgate/internal/plugins/dkimsign"
 )
 
 // shutdownGrace is how long messages in progress get to finish. It is above
