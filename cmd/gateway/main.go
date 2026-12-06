@@ -9,20 +9,26 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"mailgate/internal/api"
 	"mailgate/internal/config"
 	"mailgate/internal/core"
 	"mailgate/internal/milter"
 	"mailgate/internal/pipeline"
 	"mailgate/internal/pluginrpc"
 	"mailgate/internal/plugins"
+	"mailgate/internal/quarantine"
+	"mailgate/internal/store"
 
 	_ "mailgate/internal/plugins/debug"
 )
@@ -34,6 +40,8 @@ const shutdownGrace = 55 * time.Second
 func main() {
 	configPath := flag.String("config", "/etc/mailgate/config.yaml", "path to the configuration file")
 	check := flag.Bool("check", false, "check the configuration and exit")
+	flag.IntVar(&seedN, "seed", 0, "record N made-up messages in the database and exit (front-end work)")
+	flag.IntVar(&retentionDays, "retention-days", 30, "delete held mail and records older than this many days; 0 keeps them")
 	flag.Parse()
 
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -58,10 +66,24 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	db, err := store.Open(ctx, cfg.Database.Driver, cfg.Database.DSN, log)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	quar, err := quarantine.New(quarantine.Options{Dir: cfg.Quarantine.Dir, Reinject: cfg.Quarantine.Reinject, Store: db, Logger: log})
+	if err != nil {
+		return err
+	}
+	if seedN > 0 {
+		return store.Seed(ctx, db, quar, seedN, uint64(time.Now().UnixNano()))
+	}
+
 	loaded, err := loadPlugins(ctx, cfg, log)
 	if err != nil {
 		return err
 	}
+	defer closePlugins(loaded, log)
 	engine, err := pipeline.New(cfg.Policy, loaded, log)
 	if err != nil {
 		return err
@@ -73,13 +95,24 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	}
 	mf := milter.New(milter.Config{
 		Pipeline:     engine,
-		Recorder:     milter.LogRecorder{Log: log},
-		Quarantine:   milter.DirQuarantine{Dir: cfg.Quarantine.Dir},
+		Recorder:     db,
+		Quarantine:   quar,
 		HeaderPrefix: cfg.Policy.HeaderPrefix,
 		Log:          log,
 	})
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- mf.Serve(ln) }()
+
+	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
+	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
+		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Logger: log,
+	}), log)
+	go func() {
+		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("http server", "error", err)
+			stop()
+		}
+	}()
 	log.Info("gateway started", "milter", cfg.Listen.Milter, "http", cfg.Listen.HTTP, "plugins", len(loaded))
 
 	select {
@@ -88,13 +121,43 @@ func run(configPath string, check bool, log *slog.Logger) error {
 		return fmt.Errorf("milter: %w", err)
 	}
 	log.Info("gateway stopping")
+	// Mail first: messages in progress must finish and be recorded before
+	// the API and the database go away.
 	sctx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
 	if err := mf.Shutdown(sctx); err != nil {
 		log.Warn("milter shutdown", "error", err)
 	}
+	hctx, hcancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer hcancel()
+	if err := httpSrv.Shutdown(hctx); err != nil {
+		log.Warn("http shutdown", "error", err)
+	}
 	log.Info("gateway stopped")
 	return nil
+}
+
+var seedN, retentionDays int
+
+// pluginInfos gives the API what each loaded plugin says about itself, by
+// configured name.
+func pluginInfos(loaded []pipeline.Plugin) api.StaticPlugins {
+	out := api.StaticPlugins{}
+	for _, p := range loaded {
+		out[p.Config.Name] = p.Plugin.Info()
+	}
+	return out
+}
+
+// closePlugins stops plugins that hold connections or background work.
+func closePlugins(loaded []pipeline.Plugin, log *slog.Logger) {
+	for _, p := range loaded {
+		if c, ok := p.Plugin.(io.Closer); ok {
+			if err := c.Close(); err != nil {
+				log.Warn("plugin close", "name", p.Config.Name, "error", err)
+			}
+		}
+	}
 }
 
 func loadPlugins(ctx context.Context, cfg *config.Config, log *slog.Logger) ([]pipeline.Plugin, error) {
