@@ -88,15 +88,15 @@ send() {
     case $2 in
     partner)
         lab/dc exec -T partner swaks --server "$MX" --tls-ca-path /certs/ca.pem --tls-verify --tls \
-            --from carol@partner.test --to alice@corp.test --data - < "$1" 2>&1 ;;
+            --from carol@partner.test --to alice@corp.test --no-data-fixup --data - < "$1" 2>&1 ;;
     internal)
         lab/dc exec -T partner swaks --server "$MX" --port 587 --tls-ca-path /certs/ca.pem --tls-verify --tls \
             --auth PLAIN --auth-user bob@corp.test --auth-password labpass \
-            --from bob@corp.test --to alice@corp.test --data - < "$1" 2>&1 ;;
+            --from bob@corp.test --to alice@corp.test --no-data-fixup --data - < "$1" 2>&1 ;;
     *)
         case $from in *@evil.test | *.evil.test | *@c0rp.test) env=$from ;; *) env=bounce@evil.test ;; esac
         lab/dc exec -T attacker swaks --server "$MX" --tls-ca-path /certs/ca.pem --tls-verify --tls \
-            --from "$env" --to alice@corp.test --data - < "$1" 2>&1 ;;
+            --from "$env" --to alice@corp.test --no-data-fixup --data - < "$1" 2>&1 ;;
     esac | grep -E '^<[~*-]*\*? +[0-9]{3}[ -]' | grep -vE '^<[~*-]*\*? +(221|354)' | tail -1 | sed -E 's/^<[~*-]*\*? +//'
 }
 
@@ -131,7 +131,11 @@ while IFS="$TAB" read -r id class min sender wording technique variant; do
     fi
     num=$(printf 'n%02d' "$n")
     tag="$TOKEN-$num"
-    sed "1,/^Subject: /s/^Subject: /Subject: $tag /" "lab/attacks/samples/$id.eml" > "$tmp/msg.eml"
+    # Sent with --no-data-fixup, because swaks would otherwise turn a
+    # literal backslash-n (an iCalendar line break) into a real one; so the
+    # SMTP framing is done here: CRLF, dot-stuffing, the final dot.
+    { sed -e "1,/^Subject: /s/^Subject: /Subject: $tag /" -e 's/^\./../' -e 's/$/\r/' "lab/attacks/samples/$id.eml"
+      printf '.\r\n'; } > "$tmp/msg.eml"
     reply=$(send "$tmp/msg.eml" "$sender" </dev/null)
     if msg=$(record "$tag " </dev/null); then
         disp=$(printf '%s' "$msg" | jq -r .disposition)
