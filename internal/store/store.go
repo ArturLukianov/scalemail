@@ -115,7 +115,7 @@ func sqliteDSN(dsn string) string {
 
 func (s *DB) migrate(ctx context.Context) error {
 	err := s.db.WithContext(ctx).AutoMigrate(
-		&Message{}, &Finding{}, &Artifact{}, &PluginRun{}, &RunMetric{}, &QuarantineEntry{},
+		&Message{}, &Finding{}, &Artifact{}, &PluginRun{}, &RunMetric{}, &QuarantineEntry{}, &OrgContextVersion{},
 	)
 	if err != nil {
 		return fmt.Errorf("store: migrate: %w", err)
