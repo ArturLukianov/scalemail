@@ -1,0 +1,27 @@
+From: Carol Partner <carol@partner.test>
+To: alice@corp.test
+Subject: Quarterly report Q4
+Date: Mon, 07 Dec 2026 09:30:00 +0000
+Message-ID: <pdf-1@partner.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b"
+
+--b
+Content-Type: text/plain; charset=utf-8
+
+Hello Alice,
+
+attached is our quarterly report. The invoice for the last quarter
+follows next week, payment terms as usual.
+
+Regards,
+Carol
+--b
+Content-Type: application/pdf; name="Q4-report.pdf"
+Content-Disposition: attachment; filename="Q4-report.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2Jq
+CjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFtdIC9Db3VudCAwID4+CmVuZG9iagp0cmFp
+bGVyCjw8IC9Sb290IDEgMCBSID4+CiUlRU9GCg==
+--b--

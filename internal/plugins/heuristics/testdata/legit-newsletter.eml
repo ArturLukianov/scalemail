@@ -1,0 +1,38 @@
+From: Partner News <news@partner.test>
+To: alice@corp.test
+Subject: Partner monthly: what's new in December
+Date: Mon, 07 Dec 2026 08:00:00 +0000
+Message-ID: <nl-2026-12@news.partner.test>
+List-Unsubscribe: <https://news.partner.test/unsubscribe?u=8812>
+List-Id: Partner news <news.partner.test>
+Reply-To: Partner Newsroom <newsroom@partner.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="alt"
+
+--alt
+Content-Type: text/plain; charset=utf-8
+
+Partner monthly, December 2026
+
+Our new office opens in January. Read more: https://www.partner.test/news/office
+
+Webinar on 15 December: register at https://events.partner.test/webinar
+
+Unsubscribe: https://news.partner.test/unsubscribe?u=8812
+--alt
+Content-Type: text/html; charset=utf-8
+
+<html><body style="background:#ffffff">
+<div style="display:none;max-height:0;overflow:hidden">Our new office, a webinar, and the year in review.&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</div>
+<table width="600"><tr><td>
+<img src="https://cdn.partner.test/logo.png" alt="Partner" width="120">
+<h1>Partner monthly</h1>
+<p>Our new office opens in January. <a href="https://click.news.partner.test/r?u=8812&amp;l=1">Read more</a></p>
+<p>Webinar on 15 December. <a href="https://click.news.partner.test/r?u=8812&amp;l=2">Register now</a></p>
+<p>Visit us at <a href="https://www.partner.test/?utm_source=newsletter">www.partner.test</a></p>
+<p style="font-size:11px;color:#888888">You receive this because you subscribed.
+<a href="https://news.partner.test/unsubscribe?u=8812">Unsubscribe</a></p>
+<img src="https://click.news.partner.test/open.gif?u=8812" width="1" height="1" alt="">
+</td></tr></table>
+</body></html>
+--alt--
