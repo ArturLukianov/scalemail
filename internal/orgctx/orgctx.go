@@ -29,22 +29,22 @@ import (
 // Limits are the bounds Normalize enforces. The API publishes them so that
 // the console can check a value before sending it.
 type Limits struct {
-	MaxBytes        int `json:"max_bytes"`         // the whole value, JSON-encoded
-	NameRunes       int `json:"name_runes"`        // organisation name
-	Domains         int `json:"domains"`           // own domains
-	DomainBytes     int `json:"domain_bytes"`      // one domain name, ASCII form
-	People          int `json:"people"`            //
-	Partners        int `json:"partners"`          //
-	Services        int `json:"services"`          //
-	EntryNameRunes  int `json:"entry_name_runes"`  // name of a person, partner or service
-	RoleRunes       int `json:"role_runes"`        //
-	AddressBytes    int `json:"address_bytes"`     //
-	EntryDomains    int `json:"entry_domains"`     // domains of one partner or service
-	NoteRunes       int `json:"note_runes"`        // note of a service
-	Procedures      int `json:"procedures"`        //
-	TopicRunes      int `json:"topic_runes"`       //
-	ProcedureRunes  int `json:"procedure_runes"`   // text of one procedure
-	NotesRunes      int `json:"notes_runes"`       // free notes
+	MaxBytes        int `json:"max_bytes"`        // the whole value, JSON-encoded
+	NameRunes       int `json:"name_runes"`       // organisation name
+	Domains         int `json:"domains"`          // own domains
+	DomainBytes     int `json:"domain_bytes"`     // one domain name, ASCII form
+	People          int `json:"people"`           //
+	Partners        int `json:"partners"`         //
+	Services        int `json:"services"`         //
+	EntryNameRunes  int `json:"entry_name_runes"` // name of a person, partner or service
+	RoleRunes       int `json:"role_runes"`       //
+	AddressBytes    int `json:"address_bytes"`    //
+	EntryDomains    int `json:"entry_domains"`    // domains of one partner or service
+	NoteRunes       int `json:"note_runes"`       // note of a service
+	Procedures      int `json:"procedures"`       //
+	TopicRunes      int `json:"topic_runes"`      //
+	ProcedureRunes  int `json:"procedure_runes"`  // text of one procedure
+	NotesRunes      int `json:"notes_runes"`      // free notes
 	ReportsProblems int `json:"-"`                // at most this many problems in one error
 }
 
