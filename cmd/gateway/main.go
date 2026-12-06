@@ -21,6 +21,7 @@ import (
 	"mailgate/internal/core"
 	"mailgate/internal/pluginrpc"
 	"mailgate/internal/plugins"
+	_ "mailgate/internal/plugins/ioc"
 )
 
 func main() {

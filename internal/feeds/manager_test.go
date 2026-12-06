@@ -288,13 +288,13 @@ func TestDomainRules(t *testing.T) {
 	dir := t.TempDir()
 	list := filepath.Join(dir, "list.txt")
 	os.WriteFile(list, []byte(strings.Join([]string{
-		"evil.example",            // registrable domain
-		"bad.sub.example.co.uk",   // deep entry
-		"user-page.github.io",     // one page on shared hosting
-		"github.io",               // public suffix (private section): dropped
-		"co.uk",                   // public suffix: dropped
-		"storage.googleapis.com",  // shared hosting from the built-in list: dropped
-		"blogspot.com",            // public suffix
+		"evil.example",           // registrable domain
+		"bad.sub.example.co.uk",  // deep entry
+		"user-page.github.io",    // one page on shared hosting
+		"github.io",              // public suffix (private section): dropped
+		"co.uk",                  // public suffix: dropped
+		"storage.googleapis.com", // shared hosting from the built-in list: dropped
+		"blogspot.com",           // public suffix
 		"bad-bucket.custom-cdn.example",
 		"https://user-page.github.io/phish.html",
 		"198.51.100.7",
