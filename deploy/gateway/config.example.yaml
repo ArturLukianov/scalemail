@@ -21,6 +21,34 @@ policy:
   local_domains: [corp.test]
   header_prefix: X-Mailgate
 
+# Company context: what plugins know about the organisation. heuristics adds
+# the domains to its protected domains, the people's names to its protected
+# names, and looks for look-alikes of partner and service domains; the LLM
+# plugin gets all of it as an "organisation profile". This is the initial
+# value: the console (Policy > Company context) can replace it at run time,
+# and DELETE /api/context goes back to it. Empty domains default to
+# policy.local_domains. Limits: 50 domains, 50 people, 50 partners, 30
+# services, 20 procedures of 2000 characters, about 16 KiB in all.
+# Everything here may be sent to the LLM backend, which may be an external
+# service: no secrets.
+context:
+  name: Corp Test Ltd
+  domains: [corp.test]
+  people:
+    - {name: Alice Lab, address: alice@corp.test, role: Chief Executive Officer}
+  partners:
+    - {name: Partner Test GmbH, domains: [partner.test]}
+  services:
+    - name: Corp Login
+      domains: [login.corp.test]
+      note: Single sign-on; sends password reset links from no-reply@login.corp.test
+  procedures:
+    - topic: Password reset
+      text: >
+        Staff reset passwords themselves at https://login.corp.test/reset.
+        IT never asks anyone to send or type a password anywhere else.
+  notes: ""
+
 plugins:
   # --- extract: take artifacts out of the message -------------------------
   - name: mime
