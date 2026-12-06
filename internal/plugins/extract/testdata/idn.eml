@@ -1,0 +1,13 @@
+From: support@xn--pypal-4ve.com
+Return-Path: <bounce@Mail.XN--80AK6AA92E.com.>
+To: alice@corp.test
+Subject: IDN
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Visit https://xn--80ak6aa92e.com/login or http://пример.испытание/путь?q=1
+Also hxxps://evil[.]test/payload.exe and the host example[.]com, mail me at admin[@]evil[.]test.
+Plain www.partner.test/docs, (see https://en.wikipedia.org/wiki/Foo_(bar)).
+Not a url: version 1.2.3.4 and report.pdf and http:// alone.
+Numeric: http://3232235777/admin
