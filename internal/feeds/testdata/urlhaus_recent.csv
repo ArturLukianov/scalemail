@@ -1,0 +1,15 @@
+################################################################
+# abuse.ch URLhaus Database Dump (CSV - recent URLs)           #
+# Last updated: 2026-12-06 14:05:12 (UTC)                      #
+#                                                              #
+# Terms Of Use: https://urlhaus.abuse.ch/api/                  #
+# For questions please contact urlhaus [at] abuse.ch           #
+################################################################
+#
+# id,dateadded,url,url_status,last_online,threat,tags,urlhaus_link,reporter
+"3700012","2026-12-06 14:03:41","http://192.0.2.17:39621/i","online","2026-12-06 14:03:41","malware_download","32-bit,elf,mips,Mozi","https://urlhaus.abuse.ch/url/3700012/","geenensp"
+"3700011","2026-12-06 14:02:09","https://cdn-update.malware.example/files/invoice_8812.zip","online","2026-12-06 14:02:09","malware_download","zip,AsyncRAT","https://urlhaus.abuse.ch/url/3700011/","abuse_ch"
+"3700010","2026-12-06 13:58:30","http://WWW.Payload-Host.Example:80/bins/x86","offline","","malware_download","elf,Mirai","https://urlhaus.abuse.ch/url/3700010/","lrz_urlhaus"
+"3700009","2026-12-06 13:55:02","https://user-page.github.io/dl/setup.exe","online","2026-12-06 13:55:02","malware_download","exe,Lumma","https://urlhaus.abuse.ch/url/3700009/","JAMESWT_WT"
+"3700008","2026-12-06 13:51:47","http://[2001:db8::7]:8080/a.sh","online","2026-12-06 13:51:47","malware_download","sh","https://urlhaus.abuse.ch/url/3700008/","geenensp"
+"3700007","2026-12-06 13:50:00","not a url","online","","malware_download","","https://urlhaus.abuse.ch/url/3700007/","test"
