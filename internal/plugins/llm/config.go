@@ -79,6 +79,10 @@ type InputConfig struct {
 	MaxLinks       int `yaml:"max_links"`
 	MaxAttachments int `yaml:"max_attachments"`
 	MaxFindings    int `yaml:"max_findings"`
+	// MaxProfileTokens is the budget for the organisation profile (the
+	// company context). What does not fit is left out, procedures first
+	// from the last; 0 sends no profile.
+	MaxProfileTokens int `yaml:"max_profile_tokens"`
 }
 
 // ScoreConfig gives the score of a verdict at confidence 1. The model's
@@ -97,7 +101,7 @@ func DefaultConfig() Config {
 		MaxConcurrent: 4,
 		QueueTimeout:  5 * time.Second,
 		Cache:         CacheConfig{Entries: 2000, TTL: 24 * time.Hour},
-		Input:         InputConfig{MaxTextTokens: 1500, MaxLinks: 25, MaxAttachments: 15, MaxFindings: 20},
+		Input:         InputConfig{MaxTextTokens: 1500, MaxLinks: 25, MaxAttachments: 15, MaxFindings: 20, MaxProfileTokens: 1500},
 		Scores:        ScoreConfig{Phishing: 8, Fraud: 8, Suspicious: 4, Injection: 8},
 	}
 }
@@ -204,7 +208,7 @@ func (c *Config) validate() error {
 		fail("cache: entries and ttl must not be negative")
 	}
 	in := c.Input
-	if in.MaxTextTokens < 1 || in.MaxLinks < 0 || in.MaxAttachments < 0 || in.MaxFindings < 0 {
+	if in.MaxTextTokens < 1 || in.MaxLinks < 0 || in.MaxAttachments < 0 || in.MaxFindings < 0 || in.MaxProfileTokens < 0 {
 		fail("input: max_text_tokens must be positive and the other limits not negative")
 	}
 	s := c.Scores
