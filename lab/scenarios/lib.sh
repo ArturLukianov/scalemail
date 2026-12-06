@@ -103,6 +103,12 @@ headers() {
         "$1" "$2" "$3" "$(date -R)" "$TOKEN" "$SCENARIO" "${4:-text/plain; charset=utf-8}"
 }
 
+# attack_sample ID SUBJECT: a message of the modern-attack set
+# (lab/attacks/samples/ID.eml, inert) with its subject replaced by SUBJECT.
+attack_sample() {
+    sed "1,/^Subject: /s/^Subject: .*/Subject: $2/" "lab/attacks/samples/$1.eml"
+}
+
 # wait_healthy SERVICE: wait up to 60 s for the container's health check.
 wait_healthy() {
     for _ in $(seq 1 60); do
