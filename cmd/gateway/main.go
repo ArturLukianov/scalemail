@@ -21,6 +21,8 @@ import (
 	"mailgate/internal/core"
 	"mailgate/internal/pluginrpc"
 	"mailgate/internal/plugins"
+	_ "mailgate/internal/plugins/extract"   // extract-mime, extract-urls, extract-qr
+	_ "mailgate/internal/plugins/normalize" // normalize-idn
 )
 
 func main() {
