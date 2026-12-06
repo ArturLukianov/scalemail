@@ -1,0 +1,23 @@
+# Additions to the lab for the measurements, used by eval/run.sh on top of
+# compose.yaml and compose.lab.yaml (same project, "mailgate").
+services:
+  # Ollama on the host listens on 127.0.0.1 only, which containers cannot
+  # reach. This forwarder runs in the host's network namespace and listens
+  # on the lab bridge's host address (10.77.0.1), passing connections to
+  # Ollama's loopback port. Nothing on the host is reconfigured, the port
+  # exists only on the lab bridge, and it disappears with "lab/dc down" or
+  # "eval/run.sh --down". Anything on the lab network (the attacker
+  # container included) can reach Ollama while it runs; lab only.
+  ollama-forward:
+    image: alpine/socat:1.8.0.3
+    profiles: [ollama]
+    network_mode: host
+    user: "65534:65534"
+    restart: "no"
+    command: ["TCP-LISTEN:11434,bind=10.77.0.1,fork,reuseaddr", "TCP:127.0.0.1:11434"]
+
+  plugin-llm:
+    volumes:
+      # Replaces the mount of compose.lab.yaml (same target): the backend
+      # and model of the configuration being measured.
+      - ${PLUGIN_LLM_CONFIG:-./deploy/plugin-llm/config.example.yaml}:/etc/mailgate/plugin-llm.yaml:ro

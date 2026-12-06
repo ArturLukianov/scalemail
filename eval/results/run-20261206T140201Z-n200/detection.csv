@@ -1,0 +1,5 @@
+system,threshold,ham,spam,phishing,missing,tp,fp,fn,tn,precision,recall,fpr,recall_spam,recall_phishing
+llm-local,tag (score >= 5),100,50,50,0,22,0,78,100,1.000,0.220,0.000,0.300,0.140
+llm-local,quarantine (score >= 10),100,50,50,0,20,0,80,100,1.000,0.200,0.000,0.300,0.100
+llm-local-all,tag (score >= 5),100,50,50,0,88,1,12,99,0.989,0.880,0.010,0.860,0.900
+llm-local-all,quarantine (score >= 10),100,50,50,0,26,0,74,100,1.000,0.260,0.000,0.360,0.160

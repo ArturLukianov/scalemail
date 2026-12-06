@@ -1,0 +1,1 @@
+every Postfix delivery between 2026-12-06T14:02:01Z and 2026-12-06T14:09:13Z went to dovecot[10.77.0.11]:24

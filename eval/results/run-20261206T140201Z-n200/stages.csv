@@ -1,0 +1,7 @@
+config,family,fired_ham,fired_spam,fired_phishing,decisive_tp,decisive_fp,flagged_tp,flagged_fp
+llm-local,EXTRACT,1,3,1,0,0,22,0
+llm-local,HEUR,24,22,17,2,0,22,0
+llm-local,LLM,0,15,7,15,0,22,0
+llm-local-all,EXTRACT,1,3,1,0,0,88,1
+llm-local-all,HEUR,24,22,17,2,0,88,1
+llm-local-all,LLM,13,49,49,81,1,88,1

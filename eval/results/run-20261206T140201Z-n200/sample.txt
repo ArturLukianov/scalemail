@@ -1,0 +1,3 @@
+sample: ham: 100 of 4150 (spamassassin/20030228_easy_ham/easy_ham 67, spamassassin/20030228_easy_ham_2/easy_ham_2 30, spamassassin/20030228_hard_ham/hard_ham 3)
+sample: spam: 50 of 1896 (spamassassin/20030228_spam/spam 15, spamassassin/20050311_spam_2/spam_2 35)
+sample: phishing: 50 of 1303 (nazario/phishing-2023.mbox 12, nazario/phishing-2024.mbox 19, nazario/phishing-2025.mbox 19)

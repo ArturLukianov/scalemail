@@ -1,0 +1,59 @@
+# plugin-llm configuration for the measurements; eval/run.sh fills in
+# @MODEL@ and mounts the result through eval/compose.eval.yaml. The backend
+# measured is chosen with PLUGIN_LLM_ORDER (local or deepseek), one at a
+# time and without fallback, so a row never mixes two models.
+order: [local]
+
+backends:
+  # Ollama on the host, through the ollama-forward container.
+  - name: local
+    type: openai
+    base_url: http://10.77.0.1:11434/v1
+    model: @MODEL@
+    timeout: 30s
+    max_tokens: 400
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    response_format: json_schema
+    extra_body:
+      reasoning_effort: none
+
+  # DeepSeek API: needs DEEPSEEK_API_KEY in the environment of eval/run.sh.
+  # Prices as in deploy/plugin-llm/config.example.yaml (checked 2026-12-06,
+  # peak-hour rates); review them before relying on the cost column.
+  - name: deepseek
+    type: openai
+    base_url: https://api.deepseek.com
+    model: deepseek-flash
+    api_key_env: DEEPSEEK_API_KEY
+    timeout: 30s
+    max_tokens: 400
+    price_input_per_mtok: 0.30
+    price_input_cached_per_mtok: 0.006
+    price_output_per_mtok: 1.20
+    response_format: json_object
+    extra_body:
+      thinking: {type: disabled}
+
+max_concurrent: 4
+queue_timeout: 30s
+
+# The cache would make repeated runs look faster than the first; the
+# container is recreated for every configuration, so each starts empty.
+cache:
+  entries: 2000
+  ttl: 24h
+
+input:
+  max_text_tokens: 1500
+  max_links: 25
+  max_attachments: 15
+  max_findings: 20
+
+scores:
+  phishing: 8
+  fraud: 8
+  suspicious: 4
+  injection: 8
+
+call_model_on_injection: false

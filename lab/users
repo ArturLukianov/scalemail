@@ -2,3 +2,5 @@
 # hashed passwords (doveadm pw -s ARGON2ID) in a file kept out of git.
 alice@corp.test:{PLAIN}labpass
 bob@corp.test:{PLAIN}labpass
+# Receives the replayed corpus mail of eval/run.sh, so the demo mailboxes stay clean.
+eval@corp.test:{PLAIN}labpass

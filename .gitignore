@@ -6,3 +6,5 @@
 *.db
 /final-project-unix-internet-applications.pdf
 /.claude/
+/eval/corpora/
+/eval/out/

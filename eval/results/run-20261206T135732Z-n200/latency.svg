@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-label="Latency per stage, configuration llm-local">
+<rect width="860" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#1f1f1f">Latency per stage, configuration llm-local</text>
+<text x="64" y="46" font-size="12" fill="#6b6b6b">Milliseconds, logarithmic scale. Plugins that ran (skipped runs excluded), the whole pipeline, and SMTP end to end.</text>
+<rect x="64.0" y="60" width="12" height="12" rx="3" fill="#257de0"/><text x="81.0" y="70.5" font-size="12" fill="#1f1f1f">p50</text>
+<rect x="124.0" y="60" width="12" height="12" rx="3" fill="#f47230"/><text x="141.0" y="70.5" font-size="12" fill="#1f1f1f">p95</text>
+<line x1="64" x2="840" y1="356.0" y2="356.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="360.0" font-size="11" text-anchor="end" fill="#6b6b6b">0.01</text>
+<line x1="64" x2="840" y1="312.0" y2="312.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="316.0" font-size="11" text-anchor="end" fill="#6b6b6b">0.1</text>
+<line x1="64" x2="840" y1="268.0" y2="268.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="272.0" font-size="11" text-anchor="end" fill="#6b6b6b">1</text>
+<line x1="64" x2="840" y1="224.0" y2="224.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="228.0" font-size="11" text-anchor="end" fill="#6b6b6b">10</text>
+<line x1="64" x2="840" y1="180.0" y2="180.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="184.0" font-size="11" text-anchor="end" fill="#6b6b6b">100</text>
+<line x1="64" x2="840" y1="136.0" y2="136.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="140.0" font-size="11" text-anchor="end" fill="#6b6b6b">1000</text>
+<line x1="64" x2="840" y1="92.0" y2="92.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="96.0" font-size="11" text-anchor="end" fill="#6b6b6b">10000</text>
+<path d="M76.9 356.0 V311.0 Q76.9 307.0 80.9 307.0 H102.1 Q106.1 307.0 106.1 311.0 V356.0 Z" fill="#257de0"><title>mime, p50: 0.13</title></path>
+<path d="M108.1 356.0 V281.1 Q108.1 277.1 112.1 277.1 H133.3 Q137.3 277.1 137.3 281.1 V356.0 Z" fill="#f47230"><title>mime, p95: 0.62</title></path>
+<text x="107.1" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">mime</text>
+<path d="M163.2 356.0 V309.6 Q163.2 305.6 167.2 305.6 H188.3 Q192.3 305.6 192.3 309.6 V356.0 Z" fill="#257de0"><title>urls, p50: 0.14</title></path>
+<path d="M194.3 356.0 V270.0 Q194.3 266.0 198.3 266.0 H219.5 Q223.5 266.0 223.5 270.0 V356.0 Z" fill="#f47230"><title>urls, p95: 1</title></path>
+<text x="193.3" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">urls</text>
+<path d="M249.4 356.0 V346.8 Q249.4 342.8 253.4 342.8 H274.6 Q278.6 342.8 278.6 346.8 V356.0 Z" fill="#257de0"><title>qr, p50: 0.02</title></path>
+<path d="M280.6 356.0 V277.5 Q280.6 273.5 284.6 273.5 H305.7 Q309.7 273.5 309.7 277.5 V356.0 Z" fill="#f47230"><title>qr, p95: 0.75</title></path>
+<text x="279.6" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">qr</text>
+<path d="M335.6 356.0 V339.0 Q335.6 335.0 339.6 335.0 H360.8 Q364.8 335.0 364.8 339.0 V356.0 Z" fill="#257de0"><title>idn, p50: 0.03</title></path>
+<path d="M366.8 356.0 V320.3 Q366.8 316.3 370.8 316.3 H392.0 Q396.0 316.3 396.0 320.3 V356.0 Z" fill="#f47230"><title>idn, p95: 0.08</title></path>
+<text x="365.8" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">idn</text>
+<path d="M421.8 356.0 V320.3 Q421.8 316.3 425.8 316.3 H447.0 Q451.0 316.3 451.0 320.3 V356.0 Z" fill="#257de0"><title>heuristics, p50: 0.08</title></path>
+<path d="M453.0 356.0 V293.2 Q453.0 289.2 457.0 289.2 H478.2 Q482.2 289.2 482.2 293.2 V356.0 Z" fill="#f47230"><title>heuristics, p95: 0.33</title></path>
+<text x="452.0" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">heuristics</text>
+<path d="M508.0 356.0 V346.8 Q508.0 342.8 512.0 342.8 H533.2 Q537.2 342.8 537.2 346.8 V356.0 Z" fill="#257de0"><title>ioc, p50: 0.02</title></path>
+<path d="M539.2 356.0 V322.8 Q539.2 318.8 543.2 318.8 H564.4 Q568.4 318.8 568.4 322.8 V356.0 Z" fill="#f47230"><title>ioc, p95: 0.07</title></path>
+<text x="538.2" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">ioc</text>
+<path d="M594.3 356.0 V117.6 Q594.3 113.6 598.3 113.6 H619.4 Q623.4 113.6 623.4 117.6 V356.0 Z" fill="#257de0"><title>llm, p50: 3228</title></path>
+<path d="M625.4 356.0 V113.7 Q625.4 109.7 629.4 109.7 H650.6 Q654.6 109.7 654.6 113.7 V356.0 Z" fill="#f47230"><title>llm, p95: 3969</title></path>
+<text x="624.4" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">llm</text>
+<path d="M680.5 356.0 V284.5 Q680.5 280.5 684.5 280.5 H705.7 Q709.7 280.5 709.7 284.5 V356.0 Z" fill="#257de0"><title>pipeline, p50: 0.52</title></path>
+<path d="M711.7 356.0 V117.4 Q711.7 113.4 715.7 113.4 H736.8 Q740.8 113.4 740.8 117.4 V356.0 Z" fill="#f47230"><title>pipeline, p95: 3271</title></path>
+<text x="710.7" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">pipeline</text>
+<path d="M766.7 356.0 V185.7 Q766.7 181.7 770.7 181.7 H791.9 Q795.9 181.7 795.9 185.7 V356.0 Z" fill="#257de0"><title>SMTP, p50: 91</title></path>
+<path d="M797.9 356.0 V116.8 Q797.9 112.8 801.9 112.8 H823.1 Q827.1 112.8 827.1 116.8 V356.0 Z" fill="#f47230"><title>SMTP, p95: 3369</title></path>
+<text x="796.9" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">SMTP</text>
+<line x1="64" x2="840" y1="356.0" y2="356.0" stroke="#6b6b6b" stroke-width="1"/>
+</svg>

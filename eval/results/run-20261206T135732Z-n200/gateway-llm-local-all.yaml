@@ -1,0 +1,83 @@
+# Gateway configuration for corpus replay; eval/run.sh fills in the @...@
+# values for each measured configuration and mounts the result as
+# GATEWAY_CONFIG.
+#
+# CORPUS PROFILE: the auth plugin (SPF, DKIM, DMARC) is NOT loaded. Old
+# corpus mail is replayed from a lab address and can never pass
+# authentication as it did when it was sent; scoring it would measure the
+# replay, not the mail. Every number from this profile excludes the auth
+# stage. The lab-only debug-header plugin and outbound signing are left out
+# as well.
+#
+# Policy (thresholds, protected names and domains) is the lab's, unchanged:
+# nothing here is tuned to the corpus.
+
+listen:
+  milter: tcp://0.0.0.0:6785
+  http: 0.0.0.0:8080
+
+database:
+  driver: sqlite
+  dsn: /var/lib/mailgate/eval-run-20261206T135732Z-n200-llm-local-all.db # one database per configuration and run
+
+quarantine:
+  dir: /var/lib/mailgate/eval-quarantine
+  reinject: postfix:10025
+
+policy:
+  thresholds:
+    tag: 5
+    quarantine: 10
+    reject: 20
+  local_domains: [corp.test]
+  header_prefix: X-Mailgate
+
+plugins:
+  - name: mime
+    type: builtin
+    builtin: extract-mime
+    phase: extract
+  - name: urls
+    type: builtin
+    builtin: extract-urls
+    phase: extract
+  - name: qr
+    type: builtin
+    builtin: extract-qr
+    phase: extract
+    timeout: 5s
+  - name: idn
+    type: builtin
+    builtin: normalize-idn
+    phase: normalize
+  - name: heuristics
+    type: builtin
+    builtin: heuristics
+    phase: cheap
+    settings:
+      protected_domains: [corp.test]
+      protected_names: ["Alice Lab", "Bob Lab"]
+
+  # Indicator feeds: the lab's local list only. Corpus runs never fetch
+  # public feeds, so no corpus-derived data leaves the machine, and old
+  # corpus URLs would hardly be on today's feeds anyway.
+  - name: ioc
+    type: builtin
+    builtin: ioc
+    phase: network
+    enabled: true
+    settings:
+      cache_dir: /var/lib/mailgate/feeds
+      refresh: 1h
+      feeds:
+        - {name: lab-evil, type: plainlist, path: /etc/mailgate/feeds/evil-test.txt, refresh: 1m}
+
+  - name: llm
+    type: grpc
+    address: plugin-llm:9000
+    phase: expensive
+    enabled: true
+    timeout: 40s
+    on_error: ignore
+    when: score < 20
+    max_score: 10
