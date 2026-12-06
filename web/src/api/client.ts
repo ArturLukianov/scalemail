@@ -13,6 +13,7 @@ export type PluginStats = Schemas["PluginStats"]
 export type Rule = Schemas["Rule"]
 export type Feed = Schemas["Feed"]
 export type PolicyView = Schemas["PolicyView"]
+export type ContextState = Schemas["ContextState"]
 export type Disposition = Schemas["Disposition"]
 export type Direction = Schemas["Direction"]
 export type Severity = Schemas["Severity"]
@@ -24,21 +25,37 @@ export const SEVERITIES: Severity[] = ["info", "notice", "warning", "error", "cr
 export const WINDOWS = ["1h", "24h", "7d", "30d"] as const
 export type Window = (typeof WINDOWS)[number]
 
+/** One field the server refused, from a 400 answer with problems. */
+export interface FieldProblem {
+  field: string
+  message: string
+}
+
 /** An API answer other than 2xx, with the server's error text. */
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number, message: string) {
+  readonly problems: FieldProblem[]
+  constructor(status: number, message: string, problems: FieldProblem[] = []) {
     super(message)
     this.name = "ApiError"
     this.status = status
+    this.problems = problems
   }
+}
+
+function problemsOf(error: unknown): FieldProblem[] {
+  if (!error || typeof error !== "object" || !("problems" in error) || !Array.isArray(error.problems)) return []
+  return error.problems.filter(
+    (p): p is FieldProblem =>
+      !!p && typeof p === "object" && typeof p.field === "string" && typeof p.message === "string"
+  )
 }
 
 export const api = createClient<paths>({
   baseUrl: "/api",
   // Looked up per request so tests can replace the global fetch.
   fetch: (req) => globalThis.fetch(req),
-  // The gateway refuses POST and DELETE without this header (CSRF guard);
+  // The gateway refuses POST, PUT and DELETE without this header (CSRF guard);
   // it is harmless on GET.
   headers: { "X-Requested-With": "mailgate-ui" },
   credentials: "same-origin",
@@ -54,7 +71,7 @@ export async function unwrap<T>(
     if (error && typeof error === "object" && "error" in error && typeof error.error === "string") {
       msg = error.error
     }
-    throw new ApiError(response.status, msg)
+    throw new ApiError(response.status, msg, problemsOf(error))
   }
   return data as T
 }

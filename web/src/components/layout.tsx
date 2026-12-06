@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router"
 import {
   ArchiveIcon,
   BlocksIcon,
+  Building2Icon,
   ChevronRightIcon,
   ChevronsLeftIcon,
   InboxIcon,
@@ -14,6 +15,7 @@ import {
   MoonIcon,
   RadarIcon,
   RssIcon,
+  ScaleIcon,
   ShieldHalfIcon,
   SlidersHorizontalIcon,
   SunIcon,
@@ -54,6 +56,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/rules/, "Rules"],
   [/^\/plugins/, "Plugins"],
   [/^\/feeds/, "Feeds"],
+  [/^\/policy\/context/, "Company context"],
   [/^\/policy/, "Policy"],
 ]
 
@@ -183,7 +186,17 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
         ],
       },
     ],
-    [{ to: "/policy", label: "Policy", icon: SlidersHorizontalIcon }],
+    [
+      {
+        id: "policy",
+        label: "Policy",
+        icon: SlidersHorizontalIcon,
+        items: [
+          { to: "/policy", label: "Verdicts & plugins", icon: ScaleIcon, end: true },
+          { to: "/policy/context", label: "Company context", icon: Building2Icon },
+        ],
+      },
+    ],
   ]
 
   const status = overview.isError

@@ -411,6 +411,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The company context in force, where it comes from, and the configuration file's value */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The company context */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContextState"];
+                    };
+                };
+            };
+        };
+        /**
+         * Replace the company context
+         * @description Validates the value and stores it in the database; it applies from the next message on, without a restart. Needs both `Content-Type: application/json` and `X-Requested-With`; the body is limited to 32 KiB and must be one JSON object without unknown fields. Text is trimmed and control characters are dropped; values that break a limit (see `limits` in GET) or are not valid domains or addresses are refused with 400 and a list of problems. When `domains` is empty the local domains are used. Every change is logged with a summary.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OrgContext"];
+                };
+            };
+            responses: {
+                /** @description The new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContextState"];
+                    };
+                };
+                400: components["responses"]["ValidationError"];
+                403: components["responses"]["Error"];
+                413: components["responses"]["Error"];
+                415: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        /**
+         * Go back to the configuration file's company context
+         * @description Needs `X-Requested-With`. The edited value stays in the history kept in the database.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The new state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ContextState"];
+                    };
+                };
+                403: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -601,6 +692,70 @@ export interface components {
                 max_score?: number;
             }[];
         };
+        /** @description What the operator says about the protected organisation. Used by the heuristics (protected domains and names, look-alikes of partner and service domains) and sent to the language model as an organisation profile. Plain text; may reach an external LLM service. */
+        OrgContext: {
+            name: string;
+            /** @description The organisation's own mail and web domains */
+            domains: string[];
+            people: {
+                name: string;
+                /** @description E-mail address */
+                address: string;
+                role: string;
+            }[];
+            partners: {
+                name: string;
+                domains: string[];
+            }[];
+            services: {
+                name: string;
+                domains: string[];
+                note: string;
+            }[];
+            procedures: {
+                topic: string;
+                text: string;
+            }[];
+            notes: string;
+        };
+        /** @description The bounds the server enforces; lengths in characters unless named bytes */
+        ContextLimits: {
+            /** @description The whole value as JSON */
+            max_bytes: number;
+            name_runes: number;
+            domains: number;
+            domain_bytes: number;
+            people: number;
+            partners: number;
+            services: number;
+            entry_name_runes: number;
+            role_runes: number;
+            address_bytes: number;
+            /** @description Domains of one partner or service */
+            entry_domains: number;
+            note_runes: number;
+            procedures: number;
+            topic_runes: number;
+            procedure_runes: number;
+            notes_runes: number;
+        };
+        ContextState: {
+            context: components["schemas"]["OrgContext"];
+            /**
+             * @description config = the configuration file; edited = stored from the console
+             * @enum {string}
+             */
+            source: "config" | "edited";
+            /**
+             * Format: date-time
+             * @description When the edited value was stored; absent for the configuration file
+             */
+            updated_at?: string;
+            /** @description Short hash of the context in force */
+            revision: string;
+            config: components["schemas"]["OrgContext"];
+            limits: components["schemas"]["ContextLimits"];
+        };
     };
     responses: {
         /** @description Error */
@@ -611,6 +766,22 @@ export interface components {
             content: {
                 "application/json": {
                     error: string;
+                };
+            };
+        };
+        /** @description The value was refused; problems says why, field by field */
+        ValidationError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    error: string;
+                    problems?: {
+                        /** @description Path of the field, e.g. people[2].address */
+                        field: string;
+                        message: string;
+                    }[];
                 };
             };
         };

@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
-import { api, unwrap, type MessageQuery, type Window } from "./client"
+import { api, unwrap, type ContextState, type MessageQuery, type Schemas, type Window } from "./client"
 
 const PAGE_SIZE = 50
 
@@ -92,5 +92,27 @@ export function useQuarantineAction() {
       void qc.invalidateQueries({ queryKey: ["messages"] })
       void qc.invalidateQueries({ queryKey: ["overview"] })
     },
+  })
+}
+
+export function useOrgContext() {
+  return useQuery({
+    queryKey: ["context"],
+    queryFn: ({ signal }) => unwrap(api.GET("/context", { signal })),
+    staleTime: 60_000,
+  })
+}
+
+/** Save or reset the company context; the answer replaces the cached state. */
+export function useContextMutation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (
+      action: { kind: "save"; value: Schemas["OrgContext"] } | { kind: "reset" }
+    ): Promise<ContextState> =>
+      action.kind === "save"
+        ? unwrap(api.PUT("/context", { body: action.value }))
+        : unwrap(api.DELETE("/context")),
+    onSuccess: (state) => qc.setQueryData(["context"], state),
   })
 }
