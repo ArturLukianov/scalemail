@@ -8,3 +8,5 @@
 /.claude/
 /eval/corpora/
 /eval/out/
+/lab/attacks/.gateway-llm-all.yaml
+/lab/attacks/.plugin-llm-local.yaml
