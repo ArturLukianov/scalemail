@@ -1,9 +1,22 @@
 # Build context is the repository root.
+
+# The web console (web/), embedded into the gateway binary by web/embed.go.
+FROM node:26-slim AS web
+WORKDIR /src/web
+RUN npm install -g pnpm@11.3.0
+COPY web/package.json web/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY web/ ./
+RUN pnpm build
+
 FROM golang:1.26 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+# Replace whatever web/dist holds in the context (only .keep is tracked)
+# with the console just built.
+COPY --from=web /src/web/dist ./web/dist
 RUN CGO_ENABLED=0 go build -trimpath -o /out/gateway ./cmd/gateway \
  && mkdir -p /out/data
 
