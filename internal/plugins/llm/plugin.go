@@ -117,6 +117,16 @@ func newPlugin(cfg Config, backends []Backend, log *slog.Logger) (*Plugin, error
 	}, nil
 }
 
+// BackendNames lists the backends in use, in fallback order, for the
+// start-up log.
+func (p *Plugin) BackendNames() []string {
+	n := make([]string, len(p.backends))
+	for i, b := range p.backends {
+		n[i] = b.Name() + "=" + b.Model()
+	}
+	return n
+}
+
 func (p *Plugin) Info() core.PluginInfo {
 	return core.PluginInfo{
 		Name:        "llm",
