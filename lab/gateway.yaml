@@ -64,11 +64,15 @@ plugins:
     type: builtin
     builtin: ioc
     phase: network
-    enabled: false
     settings:
       cache_dir: /var/lib/mailgate/feeds
       refresh: 1h
-      feeds: [urlhaus, threatfox, openphish]
+      # urlhaus and threatfox stay disabled without ABUSECH_AUTH_KEY.
+      feeds:
+        - urlhaus
+        - threatfox
+        - openphish
+        - {name: lab-evil, type: plainlist, path: /etc/mailgate/feeds/evil-test.txt, refresh: 1m}
 
   # --- expensive: only for mail the cheaper stages could not settle -----------
   - name: llm
