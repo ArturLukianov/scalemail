@@ -1,0 +1,3 @@
+config,model,messages,llm_calls,call_share,errors,cache_hits,tokens_in,tokens_out,cost_usd,tokens_in_per_1000_msgs,tokens_out_per_1000_msgs,cost_usd_per_1000_msgs,llm_latency_p50_ms,llm_latency_p95_ms
+llm-local,qwen3:8b,200,23,0.115,0,0,27549,2229,0.000000,137745.0000,11145.0000,0.0000,3226,3966
+llm-local-all,qwen3:8b,200,200,1.000,0,0,246704,15372,0.000000,1233520.0000,76860.0000,0.0000,2981,4374

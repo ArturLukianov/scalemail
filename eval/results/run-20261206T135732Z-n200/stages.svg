@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-label="Which stage decided: spam and phishing flagged because of each rule family">
+<rect width="860" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#1f1f1f">Which stage decided: spam and phishing flagged because of each rule family</text>
+<text x="64" y="46" font-size="12" fill="#6b6b6b">Messages at or above the tag threshold that would fall below it without that family&#39;s score.</text>
+<rect x="64.0" y="60" width="12" height="12" rx="3" fill="#257de0"/><text x="81.0" y="70.5" font-size="12" fill="#1f1f1f">HEUR</text>
+<rect x="131.0" y="60" width="12" height="12" rx="3" fill="#00b894"/><text x="148.0" y="70.5" font-size="12" fill="#1f1f1f">LLM</text>
+<rect x="191.0" y="60" width="12" height="12" rx="3" fill="#f2a600"/><text x="208.0" y="70.5" font-size="12" fill="#1f1f1f">EXTRACT</text>
+<line x1="64" x2="840" y1="356.0" y2="356.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="360.0" font-size="11" text-anchor="end" fill="#6b6b6b">0</text>
+<line x1="64" x2="840" y1="303.2" y2="303.2" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="307.2" font-size="11" text-anchor="end" fill="#6b6b6b">20</text>
+<line x1="64" x2="840" y1="250.4" y2="250.4" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="254.4" font-size="11" text-anchor="end" fill="#6b6b6b">40</text>
+<line x1="64" x2="840" y1="197.6" y2="197.6" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="201.6" font-size="11" text-anchor="end" fill="#6b6b6b">60</text>
+<line x1="64" x2="840" y1="144.8" y2="144.8" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="148.8" font-size="11" text-anchor="end" fill="#6b6b6b">80</text>
+<line x1="64" x2="840" y1="92.0" y2="92.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="96.0" font-size="11" text-anchor="end" fill="#6b6b6b">100</text>
+<path d="M93.1 356.0 V341.5 Q93.1 337.5 97.1 337.5 H133.0 Q137.0 337.5 137.0 341.5 V356.0 Z" fill="#257de0"><title>static, HEUR: 7</title></path>
+<path d="" fill="#00b894"><title>static, LLM: 0</title></path>
+<path d="" fill="#f2a600"><title>static, EXTRACT: 0</title></path>
+<text x="161.0" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">static</text>
+<path d="M287.1 356.0 V341.5 Q287.1 337.5 291.1 337.5 H327.0 Q331.0 337.5 331.0 341.5 V356.0 Z" fill="#257de0"><title>feeds, HEUR: 7</title></path>
+<path d="" fill="#00b894"><title>feeds, LLM: 0</title></path>
+<path d="" fill="#f2a600"><title>feeds, EXTRACT: 0</title></path>
+<text x="355.0" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">feeds</text>
+<path d="M481.1 356.0 V344.2 Q481.1 340.2 485.1 340.2 H521.0 Q525.0 340.2 525.0 344.2 V356.0 Z" fill="#257de0"><title>llm-local, HEUR: 6</title></path>
+<path d="M527.0 356.0 V320.4 Q527.0 316.4 531.0 316.4 H567.0 Q571.0 316.4 571.0 320.4 V356.0 Z" fill="#00b894"><title>llm-local, LLM: 15</title></path>
+<path d="" fill="#f2a600"><title>llm-local, EXTRACT: 0</title></path>
+<text x="549.0" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">llm-local</text>
+<path d="M675.1 356.0 V338.9 Q675.1 334.9 679.1 334.9 H715.0 Q719.0 334.9 719.0 338.9 V356.0 Z" fill="#257de0"><title>llm-local-all, HEUR: 8</title></path>
+<path d="M721.0 356.0 V167.3 Q721.0 163.3 725.0 163.3 H761.0 Q765.0 163.3 765.0 167.3 V356.0 Z" fill="#00b894"><title>llm-local-all, LLM: 73</title></path>
+<path d="" fill="#f2a600"><title>llm-local-all, EXTRACT: 0</title></path>
+<text x="743.0" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">llm-local-all</text>
+<line x1="64" x2="840" y1="356.0" y2="356.0" stroke="#6b6b6b" stroke-width="1"/>
+</svg>

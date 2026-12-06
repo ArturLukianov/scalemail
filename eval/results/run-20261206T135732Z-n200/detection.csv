@@ -1,0 +1,10 @@
+system,threshold,ham,spam,phishing,missing,tp,fp,fn,tn,precision,recall,fpr,recall_spam,recall_phishing
+static,tag (score >= 5),100,50,50,0,7,0,93,100,1.000,0.070,0.000,0.100,0.040
+static,quarantine (score >= 10),100,50,50,0,0,0,100,100,,0.000,0.000,0.000,0.000
+feeds,tag (score >= 5),100,50,50,0,7,0,93,100,1.000,0.070,0.000,0.100,0.040
+feeds,quarantine (score >= 10),100,50,50,0,0,0,100,100,,0.000,0.000,0.000,0.000
+llm-local,tag (score >= 5),100,50,50,0,22,1,78,99,0.957,0.220,0.010,0.300,0.140
+llm-local,quarantine (score >= 10),100,50,50,0,16,0,84,100,1.000,0.160,0.000,0.220,0.100
+llm-local-all,tag (score >= 5),100,50,50,0,80,24,20,76,0.769,0.800,0.240,0.700,0.900
+llm-local-all,quarantine (score >= 10),100,50,50,0,31,0,69,100,1.000,0.310,0.000,0.340,0.280
+spamassassin,required_score 5.0,100,50,50,0,41,0,59,100,1.000,0.410,0.000,0.740,0.080

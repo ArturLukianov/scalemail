@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="860" height="420" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-label="Detection at the tag threshold">
+<rect width="860" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#1f1f1f">Detection at the tag threshold</text>
+<text x="64" y="46" font-size="12" fill="#6b6b6b">Spam and phishing are positives, ham negatives. SpamAssassin at its default required_score.</text>
+<rect x="64.0" y="60" width="12" height="12" rx="3" fill="#257de0"/><text x="81.0" y="70.5" font-size="12" fill="#1f1f1f">precision</text>
+<rect x="166.0" y="60" width="12" height="12" rx="3" fill="#f47230"/><text x="183.0" y="70.5" font-size="12" fill="#1f1f1f">recall</text>
+<rect x="247.0" y="60" width="12" height="12" rx="3" fill="#00b894"/><text x="264.0" y="70.5" font-size="12" fill="#1f1f1f">false-positive rate</text>
+<line x1="64" x2="840" y1="356.0" y2="356.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="360.0" font-size="11" text-anchor="end" fill="#6b6b6b">0.00</text>
+<line x1="64" x2="840" y1="303.2" y2="303.2" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="307.2" font-size="11" text-anchor="end" fill="#6b6b6b">0.20</text>
+<line x1="64" x2="840" y1="250.4" y2="250.4" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="254.4" font-size="11" text-anchor="end" fill="#6b6b6b">0.40</text>
+<line x1="64" x2="840" y1="197.6" y2="197.6" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="201.6" font-size="11" text-anchor="end" fill="#6b6b6b">0.60</text>
+<line x1="64" x2="840" y1="144.8" y2="144.8" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="148.8" font-size="11" text-anchor="end" fill="#6b6b6b">0.80</text>
+<line x1="64" x2="840" y1="92.0" y2="92.0" stroke="#e6e6e6" stroke-width="1"/><text x="58" y="96.0" font-size="11" text-anchor="end" fill="#6b6b6b">1.00</text>
+<path d="M122.2 356.0 V96.0 Q122.2 92.0 126.2 92.0 H207.4 Q211.4 92.0 211.4 96.0 V356.0 Z" fill="#257de0"><title>llm-local, precision: 1.00</title></path>
+<path d="M213.4 356.0 V301.9 Q213.4 297.9 217.4 297.9 H298.6 Q302.6 297.9 302.6 301.9 V356.0 Z" fill="#f47230"><title>llm-local, recall: 0.22</title></path>
+<path d="" fill="#00b894"><title>llm-local, false-positive rate: 0.00</title></path>
+<text x="258.0" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">llm-local</text>
+<path d="M510.2 356.0 V98.9 Q510.2 94.9 514.2 94.9 H595.4 Q599.4 94.9 599.4 98.9 V356.0 Z" fill="#257de0"><title>llm-local-all, precision: 0.99</title></path>
+<path d="M601.4 356.0 V127.7 Q601.4 123.7 605.4 123.7 H686.6 Q690.6 123.7 690.6 127.7 V356.0 Z" fill="#f47230"><title>llm-local-all, recall: 0.88</title></path>
+<path d="M692.6 356.0 V356.0 Q692.6 353.4 695.2 353.4 H779.2 Q781.8 353.4 781.8 356.0 V356.0 Z" fill="#00b894"><title>llm-local-all, false-positive rate: 0.01</title></path>
+<text x="646.0" y="374" font-size="12" text-anchor="middle" fill="#1f1f1f">llm-local-all</text>
+<line x1="64" x2="840" y1="356.0" y2="356.0" stroke="#6b6b6b" stroke-width="1"/>
+</svg>
