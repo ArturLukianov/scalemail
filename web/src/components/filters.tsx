@@ -76,7 +76,7 @@ export function SearchInput({
 
 const facetClass = (active: boolean) =>
   cn(
-    "inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent",
+    "inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap @max-4xl:h-9 @max-4xl:gap-1.5 @max-4xl:px-2.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent",
     active
       ? "border-active/60 bg-active/10 text-foreground hover:bg-active/15"
       : "border-dashed border-nav-border text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -95,7 +95,7 @@ function FacetLabel({ label, value }: { label: string; value?: React.ReactNode }
           </span>
         </>
       )}
-      <ChevronDownIcon className="size-3.5 opacity-60" />
+      <ChevronDownIcon className="size-3.5 opacity-60 @max-4xl:hidden" />
     </>
   )
 }
@@ -241,11 +241,28 @@ export function ResetFilters({ count, onReset }: { count: number; onReset: () =>
 }
 
 /** The toolbar row itself. */
-export function FilterBar({ children, end }: { children: React.ReactNode; end?: React.ReactNode }) {
+/**
+ * Search, facets and actions. Wide: one row. Narrow (beside a side panel):
+ * search with the actions on the first row, the facets and reset below.
+ */
+export function FilterBar({
+  search,
+  children,
+  end,
+}: {
+  search: React.ReactNode
+  children?: React.ReactNode
+  end?: React.ReactNode
+}) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {children}
-      {end && <div className="ml-auto flex items-center gap-3">{end}</div>}
+    <div className="@container">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 @4xl:w-80 @4xl:flex-none">{search}</div>
+        <div className="order-last flex w-full flex-wrap items-center gap-2 empty:hidden @4xl:order-none @4xl:w-auto">
+          {children}
+        </div>
+        {end && <div className="ml-auto flex items-center gap-2">{end}</div>}
+      </div>
     </div>
   )
 }

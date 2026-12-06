@@ -76,13 +76,14 @@ export function QuarantinePage() {
         description="Mail held because its score reached the quarantine threshold. Release delivers it, delete removes the stored original."
       />
       <FilterBar
+        search={<SearchInput value={query} onCommit={commitQ} placeholder="Search sender, recipient or subject" label="Search held mail" />}
         end={
           <>
             <RefreshButton keys={[["messages"], ["overview"]]} />
           </>
         }
       >
-        <SearchInput value={query} onCommit={commitQ} placeholder="Search sender, recipient or subject" label="Search held mail" />
+
         <ResetFilters count={query ? 1 : 0} onReset={() => set({ q: undefined })} />
       </FilterBar>
       <div

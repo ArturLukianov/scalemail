@@ -69,13 +69,18 @@ export function MessagesPage() {
         title="Messages"
         description="Every message the gateway processed, newest first. Select a row to inspect it beside the list."
       />
-      <FilterBar end={<RefreshButton keys={[["messages"]]} />}>
-        <SearchInput
+      <FilterBar
+        end={<RefreshButton keys={[["messages"]]} />}
+        search={
+<SearchInput
           value={params.get("q") ?? ""}
           onCommit={commitQ}
           placeholder="Search sender, recipient or subject"
           label="Search"
         />
+        }
+      >
+
         <FacetMenu
           label="Verdict"
           value={filter.disposition}

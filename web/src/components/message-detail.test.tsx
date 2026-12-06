@@ -119,7 +119,7 @@ describe("MessageDetailView with hostile content", () => {
     expect(screen.getByTestId("display-name").textContent).toBe(`${SCRIPT} IT Support`)
     expect(screen.getByTestId("from-address").textContent).toBe("helpdesk@evil.test")
     // The envelope sender is shown next to it and the mismatch is flagged.
-    expect(screen.getByText("bounce@evil.test", { selector: "div" })).toBeInTheDocument()
+    expect(screen.getByTestId("envelope-sender").textContent).toBe("bounce@evil.test")
   })
 
   it("shows the attachment name as literal text", async () => {
@@ -127,6 +127,19 @@ describe("MessageDetailView with hostile content", () => {
     await userEvent.click(screen.getByRole("tab", { name: /attachment/ }))
     expect(screen.getByText(`invoice${SCRIPT}.pdf.exe`)).toBeInTheDocument()
     expect(screen.getByText("<b>exe</b>")).toBeInTheDocument()
+    // Long attribute values are cut in the chip; the full value stays in the tooltip, as text.
+    const hash = screen.getByText("ab".repeat(32))
+    expect(hash.parentElement).toHaveAttribute("title", "ab".repeat(32))
+  })
+
+  it("lists artifacts with secondary details only when they say something", async () => {
+    renderHostile()
+    await userEvent.click(screen.getByRole("tab", { name: /domain/ }))
+    // normalized equals the value: no "normalized" line and no placeholder.
+    expect(screen.queryByText(/normalized/)).toBeNull()
+    expect(screen.getByText("in url:a1")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("tab", { name: /text/ }))
+    expect(screen.getByText(`Hello ${IMG} see hxxps://evil[.]test/pay`)).toBeInTheDocument()
   })
 
   it("shows evidence as literal text with URLs defanged", () => {
