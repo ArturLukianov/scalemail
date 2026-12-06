@@ -129,6 +129,8 @@ function Field({
   )
 }
 
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
 function Counter({ value, max }: { value: string; max: number }) {
   const n = Array.from(value).length
   return <span className={cn("tabular-nums", n > max && "text-tone-red")}>{`${n} / ${max}`}</span>
@@ -243,7 +245,7 @@ function Editor({ state }: { state: ContextState }) {
         }
       />
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         <Callout>
           <p>
             <span className="font-medium text-foreground">Heuristics</span> treat the domains as your own (look-alikes
@@ -556,9 +558,10 @@ function Editor({ state }: { state: ContextState }) {
         destructive
         onConfirm={reset}
       >
-        The edited context is replaced by the configuration file&apos;s ({cfg.domains.length} domains,{" "}
-        {cfg.people.length} people, {cfg.partners.length} partners, {cfg.services.length} services,{" "}
-        {cfg.procedures.length} procedures) from the next message on.
+        The edited context is replaced by the configuration file&apos;s ({count(cfg.domains.length, "domain")},{" "}
+        {count(cfg.people.length, "person", "people")}, {count(cfg.partners.length, "partner")},{" "}
+        {count(cfg.services.length, "service")}, {count(cfg.procedures.length, "procedure")}) from the next
+        message on.
         {dirty && " Unsaved changes on this page are lost."} The edited value stays in the database history.
       </Confirm>
       <Confirm
