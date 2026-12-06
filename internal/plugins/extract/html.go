@@ -27,6 +27,10 @@ type htmlResult struct {
 	Links          []htmlLink
 	Forms          int
 	PasswordFields int
+	// Flat is set when the tree could not be built (the parser refuses more
+	// than 512 open elements) and the part was read token by token: links
+	// and text are complete, hidden text is not detected.
+	Flat bool
 }
 
 const (
@@ -116,7 +120,7 @@ func analyzeHTML(src string, maxText int) htmlResult {
 	var res htmlResult
 	doc, err := html.Parse(strings.NewReader(src))
 	if err != nil {
-		return res
+		return analyzeHTMLFlat(src, maxText)
 	}
 	vis := &textBuf{max: maxText}
 	hid := &textBuf{max: maxHiddenText}
@@ -218,6 +222,63 @@ func analyzeHTML(src string, maxText int) htmlResult {
 	res.Truncated = vis.full
 	res.Hidden = hid.b.String()
 	return res
+}
+
+// analyzeHTMLFlat is the fallback for HTML the tree builder refuses. Deep
+// nesting is cheap to produce, so it must not hide the links.
+func analyzeHTMLFlat(src string, maxText int) htmlResult {
+	res := htmlResult{Flat: true}
+	vis := &textBuf{max: maxText}
+	var linkText *textBuf
+	anchor := -1
+	skip := 0
+	z := html.NewTokenizer(strings.NewReader(src))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			if anchor >= 0 && linkText != nil {
+				res.Links[anchor].Text = linkText.b.String()
+			}
+			res.Text = vis.b.String()
+			res.Truncated = vis.full
+			return res
+		case html.TextToken:
+			if skip == 0 {
+				txt := string(z.Text())
+				vis.text(txt)
+				if anchor >= 0 {
+					linkText.text(txt)
+				}
+			}
+		case html.StartTagToken, html.SelfClosingTagToken:
+			tok := z.Token()
+			if skipText[tok.DataAtom] && tok.DataAtom != atom.Head {
+				skip++
+			}
+			if blockElems[tok.DataAtom] {
+				vis.block()
+			}
+			n := &html.Node{Type: html.ElementNode, Data: tok.Data, DataAtom: tok.DataAtom, Attr: tok.Attr}
+			if i := res.collect(n, false); i >= 0 {
+				if anchor >= 0 {
+					res.Links[anchor].Text = linkText.b.String()
+				}
+				anchor, linkText = i, &textBuf{max: maxLinkText}
+			}
+		case html.EndTagToken:
+			tok := z.Token()
+			if skipText[tok.DataAtom] && tok.DataAtom != atom.Head && skip > 0 {
+				skip--
+			}
+			if blockElems[tok.DataAtom] {
+				vis.block()
+			}
+			if (tok.DataAtom == atom.A || tok.DataAtom == atom.Area) && anchor >= 0 {
+				res.Links[anchor].Text = linkText.b.String()
+				anchor = -1
+			}
+		}
+	}
 }
 
 var cssURL = regexp.MustCompile(`(?i)url\(\s*['"]?([^'")\s]+)['"]?\s*\)`)

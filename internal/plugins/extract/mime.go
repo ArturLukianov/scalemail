@@ -97,6 +97,10 @@ func (p *MIME) bodyText(pt *part, probs *problems) (core.Artifact, bool) {
 		}
 		res := analyzeHTML(src, p.lim.MaxTextBytes)
 		text, truncated = res.Text, cut || res.Truncated
+		if res.Flat {
+			attrs["html_flat"] = "true"
+			probs.add(RuleLimitReached, "part %s: HTML nested too deep for the tree builder, read without structure; hidden text not detected", pt.Path)
+		}
 		if res.Hidden != "" {
 			attrs["hidden_text"] = res.Hidden
 		}

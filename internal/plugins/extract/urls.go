@@ -237,6 +237,9 @@ func (c *urlCollector) url(raw, loc string, attrs map[string]string) {
 	if raw == "" {
 		return
 	}
+	for k, v := range attrs {
+		attrs[k] = sanitize(v, maxURLLen)
+	}
 	if !c.em.add(core.Artifact{Type: core.ArtifactURL, Value: raw, Location: loc, Attrs: attrs}) {
 		return
 	}
