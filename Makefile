@@ -1,6 +1,6 @@
 LAB := ./lab/dc
 
-.PHONY: proto test lint lab-up lab-down lab-reset lab-logs lab-smoke
+.PHONY: proto test lint lab-up lab-down lab-reset lab-logs lab-smoke lab-scenarios
 
 proto: ## regenerate Go code from proto/ (needs buf, protoc-gen-go, protoc-gen-go-grpc)
 	buf lint
@@ -24,3 +24,6 @@ lab-logs:
 
 lab-smoke: ## send test mail through the lab and check the results
 	./lab/smoke.sh
+
+lab-scenarios: ## run the attack and failure scenarios against the lab (needs jq)
+	./lab/scenarios/run.sh
