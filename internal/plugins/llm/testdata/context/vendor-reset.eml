@@ -1,0 +1,16 @@
+From: Lumen ID <no-reply@lumenid.test>
+To: alice@corp.test
+Subject: Your Lumen ID password reset
+Date: Tue, 01 Dec 2026 14:03:00 +0000
+Message-ID: <pw-55c1e0@mail.lumenid.test>
+Authentication-Results: mail.corp.test; spf=pass smtp.mailfrom=mail.lumenid.test; dkim=pass header.d=lumenid.test; dmarc=pass header.from=lumenid.test
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>Hi Alice,</p>
+<p>Someone asked to reset the password for the Lumen ID account alice@corp.test.</p>
+<p><a href="https://account.lumenid.test/password/reset?t=c2f9e1">Reset password</a></p>
+<p>This link is valid for one hour. If it was not you, you can ignore this e-mail.</p>
+<p>The Lumen ID team</p>
+</body></html>

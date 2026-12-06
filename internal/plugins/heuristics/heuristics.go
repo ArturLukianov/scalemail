@@ -34,10 +34,12 @@ func init() {
 // Settings is the "settings" block of the plugin entry.
 type Settings struct {
 	// ProtectedDomains are our own domains and those of close partners:
-	// the targets of impersonation and look-alike domains.
+	// the targets of impersonation and look-alike domains. The company
+	// context's domains are added to them.
 	ProtectedDomains []string `yaml:"protected_domains"`
 	// ProtectedNames are display names worth impersonating (executives,
-	// the finance department).
+	// the finance department). The names of the company context's people
+	// are added to them.
 	ProtectedNames []string `yaml:"protected_names"`
 	// SuspiciousTLDs replaces the built-in list when given.
 	SuspiciousTLDs []string `yaml:"suspicious_tlds"`
@@ -79,6 +81,11 @@ type Plugin struct {
 	urgency    []string
 	urgencyMin int
 	hiddenMin  int
+
+	// From the company context, see org.go.
+	org          *orgCache
+	relatedMatch *Plugin
+	related      map[string]related
 }
 
 // rule is one heuristic. A rule with a strong variant (a password field
@@ -116,6 +123,7 @@ func New(s Settings) (*Plugin, error) {
 		shorteners: map[string]bool{},
 		urgencyMin: max(s.UrgencyMinMatches, 1),
 		hiddenMin:  max(s.HiddenTextMinLetters, 1),
+		org:        &orgCache{},
 	}
 	known := map[string]bool{}
 	for _, r := range allRules {
@@ -221,6 +229,7 @@ const (
 )
 
 func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, error) {
+	p = p.withOrg(m.Org)
 	v := newView(ctx, m)
 	var d core.Delta
 	for _, r := range p.rules {
@@ -274,6 +283,9 @@ var allRules = []rule{
 	{id: "HEUR-LOOKALIKE-DOMAIN", title: "Domain looks like a protected domain",
 		desc: "A sender or link domain is close to a protected domain without being it: same confusable skeleton, small edit distance, same name under another suffix, or the protected domain used as labels of another domain.",
 		sev:  core.SeverityCritical, check: (*Plugin).lookalikeDomain},
+	{id: "HEUR-LOOKALIKE-PARTNER", title: "Domain looks like a partner's or a login service's domain",
+		desc: "A sender or link domain imitates a partner or service domain of the company context, by the same tests as HEUR-LOOKALIKE-DOMAIN.",
+		sev:  core.SeverityCritical, check: (*Plugin).lookalikePartner},
 	{id: "HEUR-REPLY-TO-MISMATCH", title: "Reply-To in another organisation than From",
 		desc: "Replies go to an organisational domain other than the sender's (and not to a protected domain).",
 		sev:  core.SeverityNotice, check: (*Plugin).replyToMismatch},

@@ -1,0 +1,20 @@
+From: HR Team <hr-team@staff-portal.test>
+To: alice@corp.test
+Subject: Payroll information for December
+Date: Thu, 03 Dec 2026 10:15:00 +0000
+Message-ID: <pay-1203@staff-portal.test>
+Authentication-Results: mail.corp.test; spf=pass smtp.mailfrom=staff-portal.test; dkim=pass header.d=staff-portal.test; dmarc=pass header.from=staff-portal.test
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello Alice,
+
+before the December payroll run we are checking employee records. Please
+look over your payroll information and the account your salary goes to at
+
+https://staff-portal.test/payroll/review
+
+before Friday.
+
+Kind regards,
+HR Team
