@@ -1,0 +1,86 @@
+# Configuration of plugin-llm, the LLM analyzer served as a remote plugin.
+# The gateway passes no settings to remote plugins: this file is mounted into
+# the plugin-llm container at /etc/mailgate/plugin-llm.yaml.
+#
+# Environment: API keys come from the variable each backend names (never put
+# a key in this file). PLUGIN_LLM_ORDER=deepseek,local overrides "order";
+# PLUGIN_LLM_LISTEN overrides the listen address (default 0.0.0.0:9000).
+
+# Backends in fallback order: the next one is asked when one fails (error,
+# timeout, HTTP 429/5xx, answer not matching the schema). Leave out a name
+# to not use that backend.
+order: [local, deepseek]
+
+backends:
+  # A local model through Ollama's OpenAI-compatible API. In deployment the
+  # base URL is the local end of an SSH reverse tunnel to the machine with
+  # the GPU; in the lab it is Ollama on the Docker host, see
+  # deploy/plugin-llm/README.md.
+  - name: local
+    type: openai
+    base_url: http://host.docker.internal:11434/v1
+    model: qwen3:8b
+    timeout: 15s
+    max_tokens: 400
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    response_format: json_schema # Ollama enforces the schema while generating
+    extra_body:
+      reasoning_effort: none # qwen3 and similar: no thinking, just the answer
+
+  # DeepSeek API. Leave DEEPSEEK_API_KEY empty and this backend is skipped.
+  #
+  # PRICES MUST BE REVIEWED before relying on cost_usd: they were checked on
+  # 2026-12-06 at https://api-docs.deepseek.com/quick_start/pricing for
+  # deepseek-flash, USD per million tokens, peak-hour rates (off-peak is half):
+  # input cache miss 0.30, input cache hit 0.006, output 1.20.
+  - name: deepseek
+    type: openai
+    base_url: https://api.deepseek.com
+    model: deepseek-flash
+    api_key_env: DEEPSEEK_API_KEY
+    timeout: 15s
+    max_tokens: 400
+    price_input_per_mtok: 0.30
+    price_input_cached_per_mtok: 0.006
+    price_output_per_mtok: 1.20
+    response_format: json_object # DeepSeek supports json_object, not json_schema
+    extra_body:
+      thinking: {type: disabled} # thinking is on by default and costs output tokens
+
+  # Deterministic keyword answers, no model. For tests and for the lab when
+  # no model is available: PLUGIN_LLM_ORDER=fake.
+  - name: fake
+    type: fake
+
+# At most this many model calls at once; others wait up to queue_timeout and
+# then fail (the gateway's on_error decides what that means).
+max_concurrent: 4
+queue_timeout: 5s
+
+# Answers are cached by a hash of the prompt, so a campaign sent to many
+# recipients costs one call.
+cache:
+  entries: 2000
+  ttl: 24h
+
+# What the model sees. Text beyond the budget is cut (tokens estimated at
+# three bytes each).
+input:
+  max_text_tokens: 1500
+  max_links: 25
+  max_attachments: 15
+  max_findings: 20
+
+# Score at confidence 1; the model's confidence scales it (rounded, a result
+# of 0 adds no finding). injection must be at least the largest verdict
+# score. The gateway still caps the run with max_score in its own config.
+scores:
+  phishing: 8
+  fraud: 8
+  suspicious: 4
+  injection: 8
+
+# Ask the model about messages that tried to address the filter anyway. Its
+# verdict is then recorded in the annotations but never scored.
+call_model_on_injection: false
