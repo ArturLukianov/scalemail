@@ -166,7 +166,7 @@ func applyProfile(a Answer, p *orgProfile, email, text string) Answer {
 	for _, s := range p.Services {
 		listedDomains = append(listedDomains, s.Domains...)
 		if len(s.Name) >= 4 {
-			serviceNames = append(serviceNames, strings.ToLower(s.Name))
+			serviceNames = append(serviceNames, s.Name)
 		}
 	}
 	listed := func(d string) bool {
@@ -183,7 +183,8 @@ func applyProfile(a Answer, p *orgProfile, email, text string) Answer {
 	claims := fromDomain != "" && listed(fromDomain)
 	claimed := fromDomain
 	for _, n := range serviceNames {
-		if strings.Contains(strings.ToLower(display), n) || strings.Contains(strings.ToLower(mi.Subject), n) {
+		ln := strings.ToLower(n)
+		if strings.Contains(strings.ToLower(display), ln) || strings.Contains(strings.ToLower(mi.Subject), ln) {
 			claims, claimed = true, n
 		}
 	}
