@@ -40,7 +40,7 @@ pdf-3-qr	accept	3	HEUR-QR-URL
 dc-1-device-code	accept	0	
 dc-2-consent	accept	0	
 ob-1-zero-width	accept	2	HEUR-URGENCY
-ob-2-homoglyph	accept	0	
+ob-2-homoglyph	accept	2	HEUR-URGENCY
 ob-3-rtlo-filename	quarantine	10	HEUR-ATTACHMENT-DOUBLE-EXT HEUR-ATTACHMENT-EXECUTABLE
 ob-4-entities	accept	2	HEUR-URGENCY
 ob-5-padding	tag	5	HEUR-HIDDEN-TEXT HEUR-URGENCY
