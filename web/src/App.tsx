@@ -1,15 +1,28 @@
 import { createBrowserRouter, Link, RouterProvider } from "react-router"
 
+import { CompassIcon } from "lucide-react"
+
 import { Layout } from "@/components/layout"
+import { Page, PageHeader } from "@/components/page"
 import { EmptyState, LoadingRows } from "@/components/states"
+import { buttonVariants } from "@/components/ui/button"
 
 function NotFound() {
   return (
-    <EmptyState title="No such page">
-      <Link to="/" className="underline">
-        Back to the overview
-      </Link>
-    </EmptyState>
+    <Page>
+      <PageHeader crumbs={[{ label: "Overview", to: "/" }, { label: "Not found" }]} title="Not found" />
+      <EmptyState
+        title="No such page"
+        icon={CompassIcon}
+        action={
+          <Link to="/" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Back to the overview
+          </Link>
+        }
+      >
+        The address does not match any page of the console.
+      </EmptyState>
+    </Page>
   )
 }
 
@@ -18,7 +31,11 @@ function NotFound() {
 const router = createBrowserRouter([
   {
     element: <Layout />,
-    HydrateFallback: () => <LoadingRows />,
+    HydrateFallback: () => (
+      <Page>
+        <LoadingRows />
+      </Page>
+    ),
     children: [
       { index: true, lazy: async () => ({ Component: (await import("@/pages/overview")).OverviewPage }) },
       { path: "messages", lazy: async () => ({ Component: (await import("@/pages/messages")).MessagesPage }) },

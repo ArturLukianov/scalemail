@@ -1,7 +1,5 @@
 import * as React from "react"
-import { CircleCheckIcon, OctagonXIcon, XIcon } from "lucide-react"
-
-import { cn } from "@/lib/utils"
+import { CheckIcon, CircleXIcon, XIcon } from "lucide-react"
 
 // A small replacement for sonner: sonner injects its stylesheet with a
 // <style> element at import time, which the gateway's Content-Security-Policy
@@ -41,25 +39,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed right-4 bottom-4 z-[100] flex w-80 flex-col gap-2"
-      >
+      <div aria-live="polite" className="pointer-events-none fixed right-5 bottom-5 z-[100] flex w-[26rem] flex-col gap-2">
         {toasts.map((t) => (
           <div
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
-            className={cn(
-              "pointer-events-auto flex items-start gap-2 rounded-lg border bg-popover p-3 text-sm text-popover-foreground shadow-lg animate-in fade-in-0 slide-in-from-bottom-2",
-              t.kind === "error" && "border-destructive/50"
-            )}
+            className="pointer-events-auto flex items-start gap-3 rounded-lg border bg-popover p-4 text-popover-foreground shadow-[0_10px_30px_rgba(0,0,0,0.35)] animate-in fade-in-0 slide-in-from-bottom-2"
           >
             {t.kind === "success" ? (
-              <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-disp-accept" />
+              <CheckIcon className="size-5 shrink-0 text-tone-green" strokeWidth={2.5} />
             ) : (
-              <OctagonXIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
+              <CircleXIcon className="size-5 shrink-0 text-tone-red" strokeWidth={2.25} />
             )}
-            <span className="flex-1 break-words">{t.text}</span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-sm font-semibold">{t.kind === "success" ? "Done" : "Failed"}</span>
+              <span className="text-sm break-words text-muted-foreground">{t.text}</span>
+            </div>
             <button
               type="button"
               className="text-muted-foreground hover:text-foreground"

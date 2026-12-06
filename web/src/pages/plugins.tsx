@@ -1,4 +1,10 @@
+import { Link } from "react-router"
+import { ActivityIcon, BlocksIcon, CoinsIcon, TimerIcon, TriangleAlertIcon } from "lucide-react"
+
 import { usePluginStats, usePolicy } from "@/api/hooks"
+import { Chip, StatusDot } from "@/components/badges"
+import { RefreshButton } from "@/components/filters"
+import { Page, PageHeader, StatTile } from "@/components/page"
 import { EmptyState, ErrorState, LoadingRows } from "@/components/states"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { WindowPicker } from "@/components/window-picker"
@@ -7,16 +13,13 @@ import { fmtInt, fmtMs, fmtUsd } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 function Health({ type, enabled, healthy }: { type: string; enabled: boolean; healthy?: boolean }) {
-  if (!enabled) return <span className="text-muted-foreground">disabled</span>
-  if (type !== "grpc") return <span className="text-muted-foreground">in process</span>
-  if (healthy === undefined) return <span className="text-muted-foreground">unknown</span>
-  return (
-    <span className={cn("inline-flex items-center gap-1.5", healthy ? "text-disp-accept" : "text-disp-reject")}>
-      <span className={cn("size-2 rounded-full", healthy ? "bg-disp-accept" : "bg-disp-reject")} />
-      {healthy ? "healthy" : "failing"}
-    </span>
-  )
+  if (!enabled) return <StatusDot tone="gray">disabled</StatusDot>
+  if (type !== "grpc") return <StatusDot tone="green">in process</StatusDot>
+  if (healthy === undefined) return <StatusDot tone="gray">unknown</StatusDot>
+  return healthy ? <StatusDot tone="green">healthy</StatusDot> : <StatusDot tone="red">failing</StatusDot>
 }
+
+const PHASE_ORDER = ["extract", "normalize", "cheap", "network", "expensive"]
 
 export function PluginsPage() {
   const [win, setWin] = useWindow()
@@ -24,32 +27,66 @@ export function PluginsPage() {
   const policy = usePolicy()
   const order = new Map((policy.data?.plugins ?? []).map((p, i) => [p.name ?? "", i]))
   const rows = [...(q.data?.items ?? [])].sort(
-    (a, b) => (order.get(a.plugin) ?? 1e9) - (order.get(b.plugin) ?? 1e9)
+    (a, b) =>
+      (order.get(a.plugin) ?? 1e9) - (order.get(b.plugin) ?? 1e9) ||
+      PHASE_ORDER.indexOf(a.phase) - PHASE_ORDER.indexOf(b.phase)
   )
+  const runs = rows.reduce((s, p) => s + p.runs, 0)
+  const errors = rows.reduce((s, p) => s + p.errors, 0)
+  const cost = rows.reduce((s, p) => s + (p.metrics_sum?.cost_usd ?? 0), 0)
+  const slowest = rows.reduce((m, p) => Math.max(m, p.duration_ms_p95 ?? 0), 0)
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">Pipeline order; counts over the last {win}.</span>
-        <div className="ml-auto">
-          <WindowPicker value={win} onChange={setWin} />
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        crumbs={[{ label: "Overview", to: "/" }, { label: "Plugins" }]}
+        title="Plugins"
+        description={<>The pipeline in configuration order. Run counts, errors, latency and cost over the selected window.</>}
+        actions={
+          <>
+            <WindowPicker value={win} onChange={setWin} />
+            <RefreshButton keys={[["plugin-stats"]]} />
+          </>
+        }
+      />
       {q.isPending ? (
         <LoadingRows rows={8} />
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !rows.length ? (
-        <EmptyState title="No plugins configured">The gateway runs with an empty pipeline.</EmptyState>
+        <EmptyState title="No plugins are configured" icon={BlocksIcon}>
+          The gateway&apos;s configuration file has no entries under <code className="font-mono">plugins:</code>, so
+          every message passes with score 0. Add the built-in plugins (mime, urls, idn, heuristics, auth, ioc) to the
+          configuration and restart the gateway; their settings then show on the{" "}
+          <Link to="/policy" className="text-foreground underline underline-offset-4">
+            Policy
+          </Link>{" "}
+          page.
+        </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-lg border">
-          <Table className="text-xs">
-            <TableHeader className="bg-muted/40">
-              <TableRow>
-                <TableHead className="w-8 text-right">#</TableHead>
+        <>
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <StatTile
+              icon={BlocksIcon}
+              label="Enabled plugins"
+              value={`${rows.filter((p) => p.enabled).length} / ${rows.length}`}
+            />
+            <StatTile icon={ActivityIcon} label="Runs" value={fmtInt(runs)} sub="all plugins" />
+            <StatTile
+              icon={TriangleAlertIcon}
+              label="Errors"
+              value={fmtInt(errors)}
+              sub={runs ? `${((errors / runs) * 100).toFixed(1)}% of runs` : "no runs"}
+              tone={errors ? "text-tone-red" : undefined}
+            />
+            <StatTile icon={cost ? CoinsIcon : TimerIcon} label={cost ? "Cost" : "Slowest p95"} value={cost ? fmtUsd(cost) : fmtMs(slowest)} />
+          </div>
+          <Table>
+            <TableHeader>
+              <tr>
+                <TableHead className="w-10 text-right">#</TableHead>
                 <TableHead>Plugin</TableHead>
                 <TableHead>Phase</TableHead>
-                <TableHead>Type</TableHead>
                 <TableHead>Health</TableHead>
                 <TableHead className="text-right">Runs</TableHead>
                 <TableHead className="text-right">Skipped</TableHead>
@@ -60,7 +97,7 @@ export function PluginsPage() {
                 <TableHead className="text-right">p95</TableHead>
                 <TableHead className="text-right">Tokens in/out</TableHead>
                 <TableHead className="text-right">Cost</TableHead>
-              </TableRow>
+              </tr>
             </TableHeader>
             <TableBody>
               {rows.map((p) => {
@@ -68,36 +105,38 @@ export function PluginsPage() {
                 const errRate = p.runs ? p.errors / p.runs : 0
                 return (
                   <TableRow key={p.plugin} className={cn(!p.enabled && "text-muted-foreground")}>
-                    <TableCell className="text-right font-mono text-muted-foreground">
+                    <TableCell className="text-right font-mono text-xs text-muted-foreground">
                       {order.has(p.plugin) ? (order.get(p.plugin) ?? 0) + 1 : "—"}
                     </TableCell>
                     <TableCell>
-                      <span className="font-mono font-medium">{p.plugin}</span>
-                      {p.version && <span className="ml-1.5 font-mono text-muted-foreground">v{p.version}</span>}
+                      <span className="font-mono font-semibold">{p.plugin}</span>
+                      {p.version && <span className="ml-1.5 font-mono text-xs text-muted-foreground">v{p.version}</span>}
+                      <Chip tone="gray" className="ml-2 h-5 px-1.5 font-mono text-[11px]">
+                        {p.type}
+                      </Chip>
                     </TableCell>
                     <TableCell>{p.phase}</TableCell>
-                    <TableCell className="font-mono">{p.type}</TableCell>
                     <TableCell>
                       <Health type={p.type} enabled={p.enabled} healthy={p.healthy} />
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{fmtInt(p.runs)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{fmtInt(p.skipped)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmtInt(p.runs)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-label">{fmtInt(p.skipped)}</TableCell>
                     <TableCell
-                      className={cn("text-right font-mono tabular-nums", p.errors > 0 && "text-disp-reject")}
+                      className={cn("text-right tabular-nums", p.errors > 0 && "text-tone-red")}
                       title={p.runs ? `${(errRate * 100).toFixed(1)}% of runs` : undefined}
                     >
                       {fmtInt(p.errors)}
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{fmtInt(p.findings)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{fmtInt(p.score_total)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{fmtMs(p.duration_ms_p50)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{fmtMs(p.duration_ms_p95)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
+                    <TableCell className="text-right tabular-nums">{fmtInt(p.findings)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmtInt(p.score_total)}</TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums">{fmtMs(p.duration_ms_p50)}</TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums">{fmtMs(p.duration_ms_p95)}</TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums">
                       {m.tokens_in !== undefined || m.tokens_out !== undefined
                         ? `${fmtInt(m.tokens_in ?? 0)} / ${fmtInt(m.tokens_out ?? 0)}`
                         : "—"}
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
+                    <TableCell className="text-right font-mono text-xs tabular-nums">
                       {m.cost_usd !== undefined ? fmtUsd(m.cost_usd) : "—"}
                     </TableCell>
                   </TableRow>
@@ -105,8 +144,8 @@ export function PluginsPage() {
               })}
             </TableBody>
           </Table>
-        </div>
+        </>
       )}
-    </div>
+    </Page>
   )
 }

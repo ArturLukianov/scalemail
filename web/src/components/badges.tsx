@@ -1,49 +1,80 @@
+import type * as React from "react"
+
 import type { Disposition, QuarantineState, Severity } from "@/api/client"
+import { DISP_TONE, SEV_TONE, TONE, TONE_FILL, TONE_TEXT, type Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 
-const base =
-  "inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium whitespace-nowrap"
+// Status chips: a tinted background with saturated text, no border, 6 px
+// radius. Each status maps to one tone so that colour means the same thing
+// on every page.
 
-const DISP: Record<Disposition, string> = {
-  accept: "border-disp-accept/40 bg-disp-accept/10 text-disp-accept",
-  tag: "border-disp-tag/50 bg-disp-tag/10 text-disp-tag",
-  quarantine: "border-disp-quarantine/50 bg-disp-quarantine/10 text-disp-quarantine",
-  reject: "border-disp-reject/50 bg-disp-reject/10 text-disp-reject",
-  tempfail: "border-disp-tempfail/50 bg-disp-tempfail/10 text-disp-tempfail",
+export function Chip({
+  tone,
+  className,
+  children,
+  title,
+}: {
+  tone: Tone
+  className?: string
+  children: React.ReactNode
+  title?: string
+}) {
+  return (
+    <span
+      title={title}
+      className={cn(
+        "inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap",
+        TONE[tone],
+        className
+      )}
+    >
+      {children}
+    </span>
+  )
 }
 
 export function DispositionBadge({ value, className }: { value: Disposition; className?: string }) {
-  return <span className={cn(base, DISP[value] ?? "", className)}>{value}</span>
-}
-
-const SEV: Record<Severity, string> = {
-  info: "border-sev-info/40 text-sev-info",
-  notice: "border-sev-notice/40 text-sev-notice",
-  warning: "border-sev-warning/50 text-sev-warning",
-  error: "border-sev-error/50 text-sev-error",
-  critical: "border-sev-critical/50 bg-sev-critical/10 text-sev-critical",
+  return (
+    <Chip tone={DISP_TONE[value] ?? "gray"} className={cn("capitalize", className)}>
+      {value}
+    </Chip>
+  )
 }
 
 export function SeverityBadge({ value, className }: { value?: Severity; className?: string }) {
   if (!value) return <span className="text-muted-foreground">—</span>
-  return <span className={cn(base, "font-mono uppercase", SEV[value] ?? "", className)}>{value}</span>
+  return (
+    <Chip tone={SEV_TONE[value] ?? "gray"} className={cn("capitalize", className)}>
+      {value}
+    </Chip>
+  )
 }
 
 export function StateBadge({ value }: { value: QuarantineState }) {
   if (value === "none") return null
-  const cls =
-    value === "held"
-      ? "border-disp-quarantine/50 text-disp-quarantine"
-      : value === "released"
-        ? "border-disp-accept/40 text-disp-accept"
-        : "border-border text-muted-foreground line-through"
-  return <span className={cn(base, cls)}>{value}</span>
+  if (value === "held") return <Chip tone="amber">held</Chip>
+  if (value === "released") return <Chip tone="green">released</Chip>
+  return (
+    <Chip tone="gray" className="line-through">
+      {value}
+    </Chip>
+  )
 }
 
 export function DirectionBadge({ value }: { value: string }) {
   return (
-    <span className={cn(base, "border-border text-muted-foreground")}>
+    <Chip tone="gray" className="px-1.5 font-mono text-[11px]" title={value}>
       {value === "outbound" ? "out" : "in"}
+    </Chip>
+  )
+}
+
+/** A small coloured dot plus label, for health and run status. */
+export function StatusDot({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-2", TONE_TEXT[tone])}>
+      <span className={cn("size-2 shrink-0 rounded-full ring-2 ring-current/25", TONE_FILL[tone])} />
+      {children}
     </span>
   )
 }

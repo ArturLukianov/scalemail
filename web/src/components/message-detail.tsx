@@ -1,65 +1,347 @@
 import * as React from "react"
-import { AlertTriangleIcon, CheckCircle2Icon, CircleSlashIcon, XCircleIcon } from "lucide-react"
+import {
+  ActivityIcon,
+  AlertTriangleIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  CircleSlashIcon,
+  FileTextIcon,
+  GaugeIcon,
+  HighlighterIcon,
+  NetworkIcon,
+  PaperclipIcon,
+  ScrollTextIcon,
+  ShieldAlertIcon,
+  UserRoundIcon,
+  XCircleIcon,
+} from "lucide-react"
 
 import type { Artifact, Finding, MessageDetail, PluginRun, PolicyView, Severity } from "@/api/client"
 import { SEVERITIES } from "@/api/client"
-import { DirectionBadge, DispositionBadge, SeverityBadge, StateBadge } from "@/components/badges"
+import { Chip, DirectionBadge, DispositionBadge, SeverityBadge, StateBadge } from "@/components/badges"
 import { CopyButton } from "@/components/copy-button"
 import { DefangedDomain, DefangedText, DefangedUrl } from "@/components/defanged"
 import { EmptyState } from "@/components/states"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { defangText } from "@/lib/defang"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { containsUrl, defangText } from "@/lib/defang"
 import { domainOf, fmtBytes, fmtDateTime, fmtMs, fmtUsd, parseAddress } from "@/lib/format"
+import { defangChars, findOccurrences, segment, type Needle, type Occurrence } from "@/lib/highlight"
+import { DISP_TONE, SEV_TONE, TONE_FILL, TONE_TEXT, type Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 
 // SECURITY: every string of a MessageDetail except the gateway's own enums
 // and numbers comes from the message and is attacker-controlled. It is only
 // ever rendered as a React text child (escaped), never as markup, never as
 // an href or src. URLs are defanged. Keep it that way: no raw-HTML props,
-// no <a href={...}> with message data (a test checks the first).
+// no <a href={...}> with message data (a test checks both). Highlights cut
+// the text into plain string pieces; they never build markup.
 
 type Thresholds = PolicyView["thresholds"]
 
-function Section({
-  title,
-  count,
-  children,
-  className,
-  action,
-}: {
-  title: string
-  count?: number
-  children: React.ReactNode
-  className?: string
-  action?: React.ReactNode
-}) {
+function sevRank(s: Severity): number {
+  return SEVERITIES.indexOf(s)
+}
+
+// ---- highlight state shared by findings, headers and body ---------------------
+
+interface Highlight {
+  findings: Map<string, Finding>
+  active: string | null
+  setActive: (key: string | null) => void
+  selected: string | null
+  select: (key: string) => void
+}
+
+const HighlightContext = React.createContext<Highlight | null>(null)
+
+function useHighlight(): Highlight {
+  const ctx = React.useContext(HighlightContext)
+  if (!ctx) throw new Error("useHighlight outside MessageDetailView")
+  return ctx
+}
+
+const findingDomId = (key: string) => `finding-${key}`
+
+const MARK_TONE: Record<Tone, string> = {
+  red: "bg-tone-red-bg decoration-tone-red",
+  orange: "bg-tone-orange-bg decoration-tone-orange",
+  amber: "bg-tone-amber-bg decoration-tone-amber",
+  green: "bg-tone-green-bg decoration-tone-green",
+  blue: "bg-tone-blue-bg decoration-tone-blue",
+  purple: "bg-tone-purple-bg decoration-tone-purple",
+  gray: "bg-tone-gray-bg decoration-tone-gray",
+}
+
+const RING_TONE: Record<Tone, string> = {
+  red: "ring-tone-red",
+  orange: "ring-tone-orange",
+  amber: "ring-tone-amber",
+  green: "ring-tone-green",
+  blue: "ring-tone-blue",
+  purple: "ring-tone-purple",
+  gray: "ring-tone-gray",
+}
+
+function topFinding(keys: string[], findings: Map<string, Finding>): Finding | undefined {
+  let best: Finding | undefined
+  for (const k of keys) {
+    const f = findings.get(k)
+    if (f && (!best || sevRank(f.severity) > sevRank(best.severity))) best = f
+  }
+  return best
+}
+
+function FindingsTip({ keys }: { keys: string[] }) {
+  const { findings } = useHighlight()
   return (
-    <Card size="sm" className={cn("gap-2", className)}>
-      <CardHeader className="flex flex-row items-center gap-2">
-        <CardTitle className="text-sm">{title}</CardTitle>
-        {count !== undefined && <span className="font-mono text-xs text-muted-foreground">{count}</span>}
-        {action && <div className="ml-auto">{action}</div>}
-      </CardHeader>
-      <CardContent className="min-w-0">{children}</CardContent>
-    </Card>
+    <div className="flex flex-col gap-2">
+      {keys.map((k) => {
+        const f = findings.get(k)
+        if (!f) return null
+        return (
+          <div key={k} className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              <span className={cn("font-mono font-semibold", TONE_TEXT[SEV_TONE[f.severity]])}>{f.rule_id}</span>
+              <span className="capitalize opacity-80">{f.severity}</span>
+              <span className="font-mono tabular-nums">+{f.score}</span>
+            </div>
+            <span className="break-words opacity-90">{f.title}</span>
+          </div>
+        )
+      })}
+      <span className="text-[11px] opacity-60">Click to show the finding</span>
+    </div>
   )
 }
 
-function KV({ k, children, mono }: { k: string; children: React.ReactNode; mono?: boolean }) {
+/** One highlighted piece of text: a <mark> holding a plain string. */
+function Mark({ keys, children }: { keys: string[]; children: string }) {
+  const { findings, active, setActive, select } = useHighlight()
+  const f = topFinding(keys, findings)
+  const tone = f ? SEV_TONE[f.severity] : "gray"
+  const on = active !== null && keys.includes(active)
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          // A <mark> and not a <button>: a button cannot wrap across lines
+          // inside the body text. The text inside it is its label.
+          // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+          <mark
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role
+            role="button"
+            tabIndex={0}
+            data-finding={keys.join(" ")}
+            data-active={on || undefined}
+            className={cn(
+              "cursor-pointer rounded-[3px] text-inherit underline decoration-2 underline-offset-2 outline-none focus-visible:ring-2",
+              MARK_TONE[tone],
+              RING_TONE[tone],
+              on && "ring-2"
+            )}
+            onMouseEnter={() => setActive(keys[0])}
+            onMouseLeave={() => setActive(null)}
+            onFocus={() => setActive(keys[0])}
+            onBlur={() => setActive(null)}
+            onClick={() => select(keys[0])}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                e.stopPropagation()
+                select(keys[0])
+              }
+            }}
+          />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-xs">
+        <FindingsTip keys={keys} />
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** Text with finding occurrences marked; URLs shown defanged, matched on the original. */
+function HighlightedText({ text, occ }: { text: string; occ: Occurrence[] }) {
+  const chars = React.useMemo(() => defangChars(text), [text])
+  const segs = React.useMemo(() => segment(text, occ), [text, occ])
   return (
     <>
-      <dt className="text-muted-foreground">{k}</dt>
-      <dd className={cn("min-w-0 break-words", mono && "font-mono")}>{children}</dd>
+      {segs.map((s) => {
+        const display = chars.slice(s.start, s.end).join("")
+        return s.keys.length ? (
+          <Mark key={s.start} keys={s.keys}>
+            {display}
+          </Mark>
+        ) : (
+          <React.Fragment key={s.start}>{display}</React.Fragment>
+        )
+      })}
     </>
   )
 }
 
-// ---- sender ------------------------------------------------------------------
+/** Needles (artifact values) per finding, and the header names findings point at. */
+function useFindingTargets(m: MessageDetail) {
+  return React.useMemo(() => {
+    const byId = new Map(m.artifacts.map((a) => [a.id, a]))
+    const needles: Needle[] = []
+    const headerKeys = new Map<string, string[]>()
+    m.findings.forEach((f, i) => {
+      const key = String(i)
+      for (const id of f.artifact_ids ?? []) {
+        const a = byId.get(id)
+        if (!a) continue
+        needles.push({ key, text: a.value })
+        if (a.normalized && a.normalized !== a.value) needles.push({ key, text: a.normalized })
+        const loc = /^header\.(.+)$/i.exec(a.location ?? "")
+        if (loc) {
+          const name = loc[1].toLowerCase()
+          headerKeys.set(name, [...new Set([...(headerKeys.get(name) ?? []), key])])
+        }
+      }
+    })
+    return { needles, headerKeys }
+  }, [m.artifacts, m.findings])
+}
+
+// ---- small building blocks -----------------------------------------------------
+
+function Label({ children }: { children: React.ReactNode }) {
+  return <div className="mb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{children}</div>
+}
+
+function KV({ k, children, mono }: { k: string; children: React.ReactNode; mono?: boolean }) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-1.5">
+      <dt className="shrink-0 text-muted-foreground">{k}</dt>
+      <dd className={cn("min-w-0 text-right break-words", mono && "font-mono text-xs leading-5")}>{children}</dd>
+    </div>
+  )
+}
+
+/** A secondary section, collapsed by default; its content stays in the DOM while hidden. */
+function Collapsible({
+  title,
+  icon: Icon,
+  summary,
+  children,
+  defaultOpen = false,
+}: {
+  title: string
+  icon: React.ComponentType<{ className?: string }>
+  summary?: React.ReactNode
+  children: React.ReactNode
+  defaultOpen?: boolean
+}) {
+  const [open, setOpen] = React.useState(defaultOpen)
+  const id = React.useId()
+  return (
+    <Card>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-12 w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-2.5 text-left outline-none hover:bg-row-hover focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ChevronRightIcon className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-90")} />
+        <Icon className="size-5 text-brand" />
+        <span className="text-[15px] font-medium text-subtle">{title}</span>
+        {summary && <span className="ml-auto text-xs text-muted-foreground">{summary}</span>}
+      </button>
+      <div id={id} hidden={!open} className="px-4 pb-4">
+        {children}
+      </div>
+    </Card>
+  )
+}
 
 function header(m: MessageDetail, name: string): string | undefined {
   const lower = name.toLowerCase()
   return m.headers.find((h) => h.name.toLowerCase() === lower)?.value
+}
+
+// ---- verdict --------------------------------------------------------------------
+
+export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Thresholds }) {
+  const tag = thresholds?.tag
+  const quar = thresholds?.quarantine
+  const rej = thresholds?.reject
+  const known = tag !== undefined && quar !== undefined && rej !== undefined
+  const max = Math.max(known ? rej * 1.25 : 25, m.score + 2)
+  const pct = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`
+  const tone = DISP_TONE[m.disposition] ?? "gray"
+  // Widths and positions go through React's style prop (CSSOM), which the
+  // Content-Security-Policy allows; style="" attributes in HTML would not be.
+  return (
+    <Card className="flex flex-col">
+      <CardHeader title="Verdict" icon={GaugeIcon} />
+      <CardContent className="flex flex-1 flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <div className="flex items-baseline gap-1.5">
+            <span className={cn("text-5xl leading-none font-normal tabular-nums", TONE_TEXT[tone])}>{m.score}</span>
+            <span className="text-sm text-muted-foreground">score</span>
+          </div>
+          <div className="flex flex-col gap-1 pb-0.5">
+            <div className="flex items-center gap-2">
+              <DispositionBadge value={m.disposition} />
+              <StateBadge value={m.state} />
+            </div>
+            {m.reason && <span className="font-mono text-xs break-all text-muted-foreground">{m.reason}</span>}
+          </div>
+        </div>
+        {known ? (
+          <div className="flex flex-col gap-1.5">
+            <div className="relative h-2.5 w-full rounded-full bg-muted" aria-hidden>
+              <div className="absolute inset-y-0 left-0 rounded-l-full bg-disp-accept/60" style={{ width: pct(tag) }} />
+              <div
+                className="absolute inset-y-0 bg-disp-tag/60"
+                style={{ left: pct(tag), width: `calc(${pct(quar)} - ${pct(tag)})` }}
+              />
+              <div
+                className="absolute inset-y-0 bg-disp-quarantine/60"
+                style={{ left: pct(quar), width: `calc(${pct(rej)} - ${pct(quar)})` }}
+              />
+              <div className="absolute inset-y-0 right-0 rounded-r-full bg-disp-reject/60" style={{ left: pct(rej) }} />
+              <div
+                className="absolute -inset-y-1 w-1 -translate-x-1/2 rounded bg-foreground ring-2 ring-background"
+                style={{ left: pct(m.score) }}
+              />
+            </div>
+            <div className="relative h-4 font-mono text-[10px] text-muted-foreground">
+              <span className="absolute -translate-x-1/2" style={{ left: pct(tag) }}>
+                tag {tag}
+              </span>
+              <span className="absolute -translate-x-1/2" style={{ left: pct(quar) }}>
+                quarantine {quar}
+              </span>
+              <span className="absolute -translate-x-1/2" style={{ left: pct(rej) }}>
+                reject {rej}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="text-sm text-muted-foreground">Thresholds unavailable.</div>
+        )}
+        <dl className="mt-auto grid grid-cols-2 gap-3 border-t pt-3 text-sm">
+          <div>
+            <Label>Findings</Label>
+            <div className="text-lg tabular-nums">{m.findings_count}</div>
+          </div>
+          <div>
+            <Label>Top severity</Label>
+            <SeverityBadge value={m.top_severity} />
+          </div>
+        </dl>
+      </CardContent>
+    </Card>
+  )
 }
 
 export function SenderCard({ m }: { m: MessageDetail }) {
@@ -87,335 +369,269 @@ export function SenderCard({ m }: { m: MessageDetail }) {
     .filter(([, v]) => v)
 
   return (
-    <Section title="Sender">
-      <div className="flex flex-col gap-3 text-xs">
+    <Card className="flex flex-col">
+      <CardHeader title="Sender" icon={UserRoundIcon} />
+      <CardContent className="flex flex-col gap-4 text-sm">
         <div>
-          <div className="mb-1 text-[11px] tracking-wide text-muted-foreground uppercase">As the recipient sees it</div>
+          <Label>As the recipient sees it</Label>
           <div className="text-base leading-snug font-medium break-words" data-testid="display-name">
-            {shown.name || <span className="text-muted-foreground italic">(no display name)</span>}
+            {shown.name || <span className="font-normal text-muted-foreground italic">(no display name)</span>}
           </div>
-          <div className="font-mono break-all" data-testid="from-address">
+          <div className="font-mono text-xs break-all text-label" data-testid="from-address">
             {shown.address || "—"}
           </div>
         </div>
-        <div>
-          <div className="mb-1 text-[11px] tracking-wide text-muted-foreground uppercase">Envelope sender (MAIL FROM)</div>
-          <div className="font-mono break-all">{envelope || "<>"}</div>
-        </div>
-        {replyTo && (
-          <div>
-            <div className="mb-1 text-[11px] tracking-wide text-muted-foreground uppercase">Reply-To</div>
-            <div className="font-mono break-all">{replyTo}</div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="min-w-0">
+            <Label>Envelope sender (MAIL FROM)</Label>
+            <div className="font-mono text-xs break-all">{envelope || "<>"}</div>
           </div>
-        )}
+          {replyTo && (
+            <div className="min-w-0">
+              <Label>Reply-To</Label>
+              <div className="font-mono text-xs break-all">{replyTo}</div>
+            </div>
+          )}
+        </div>
         {auth.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {auth.map(([k, v]) => (
-              <span
-                key={k}
-                className={cn(
-                  "rounded border px-1.5 py-0.5 font-mono text-[11px]",
-                  v === "pass" ? "border-disp-accept/40 text-disp-accept" : "border-disp-reject/40 text-disp-reject"
-                )}
-              >
+              <Chip key={k} tone={v === "pass" ? "green" : v === "none" ? "gray" : "red"} className="font-mono">
                 {k}={v}
-              </span>
+              </Chip>
             ))}
           </div>
         )}
-        {warnings.map((w) => (
-          <div key={w} className="flex items-start gap-1.5 text-disp-quarantine">
-            <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
-            <span className="break-words">{w}</span>
-          </div>
-        ))}
-      </div>
-    </Section>
-  )
-}
-
-// ---- score -------------------------------------------------------------------
-
-export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Thresholds }) {
-  const tag = thresholds?.tag
-  const quar = thresholds?.quarantine
-  const rej = thresholds?.reject
-  const known = tag !== undefined && quar !== undefined && rej !== undefined
-  const max = Math.max(known ? rej * 1.25 : 25, m.score + 2)
-  const pct = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`
-  // Widths and positions go through React's style prop (CSSOM), which the
-  // Content-Security-Policy allows; style="" attributes in HTML would not be.
-  return (
-    <Section title="Score">
-      <div className="flex flex-col gap-3 text-xs">
-        <div className="flex items-baseline gap-2">
-          <span className="font-mono text-3xl font-semibold tabular-nums">{m.score}</span>
-          <DispositionBadge value={m.disposition} />
-          {m.reason && <span className="truncate font-mono text-muted-foreground">{m.reason}</span>}
-        </div>
-        {known ? (
-          <div className="flex flex-col gap-1">
-            <div className="relative h-3 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-              <div className="absolute inset-y-0 left-0 bg-disp-accept/50" style={{ width: pct(tag) }} />
-              <div
-                className="absolute inset-y-0 bg-disp-tag/50"
-                style={{ left: pct(tag), width: `calc(${pct(quar)} - ${pct(tag)})` }}
-              />
-              <div
-                className="absolute inset-y-0 bg-disp-quarantine/50"
-                style={{ left: pct(quar), width: `calc(${pct(rej)} - ${pct(quar)})` }}
-              />
-              <div className="absolute inset-y-0 right-0 bg-disp-reject/50" style={{ left: pct(rej) }} />
-              <div className="absolute inset-y-[-2px] w-1 rounded bg-foreground" style={{ left: pct(m.score) }} />
-            </div>
-            <div className="relative h-4 font-mono text-[10px] text-muted-foreground">
-              <span className="absolute -translate-x-1/2" style={{ left: pct(tag) }}>
-                tag {tag}
-              </span>
-              <span className="absolute -translate-x-1/2" style={{ left: pct(quar) }}>
-                quar {quar}
-              </span>
-              <span className="absolute -translate-x-1/2" style={{ left: pct(rej) }}>
-                reject {rej}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="text-muted-foreground">Thresholds unavailable.</div>
+        {warnings.length > 0 && (
+          <ul className="flex flex-col gap-1.5 rounded-md bg-tone-orange-bg px-3 py-2 text-tone-orange">
+            {warnings.map((w) => (
+              <li key={w} className="flex items-start gap-2">
+                <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
+                <span className="break-words">{w}</span>
+              </li>
+            ))}
+          </ul>
         )}
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <KV k="Findings">{m.findings_count}</KV>
-          <KV k="Top severity">
-            <SeverityBadge value={m.top_severity} />
-          </KV>
-          {m.state !== "none" && (
-            <KV k="Quarantine">
-              <StateBadge value={m.state} />
-            </KV>
-          )}
-        </dl>
-      </div>
-    </Section>
-  )
-}
-
-// ---- envelope ----------------------------------------------------------------
-
-export function EnvelopeCard({ m }: { m: MessageDetail }) {
-  const e = m.envelope
-  return (
-    <Section title="Connection">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-        <KV k="Received">{fmtDateTime(m.received_at)}</KV>
-        <KV k="Direction">
-          <DirectionBadge value={m.direction} /> {m.direction}
-        </KV>
-        <KV k="Client" mono>
-          {e.client_ip || m.client_ip || "—"}
-          {e.client_hostname ? ` (${e.client_hostname})` : ""}
-        </KV>
-        <KV k="HELO" mono>
-          {e.helo || "—"}
-        </KV>
-        <KV k="TLS" mono>
-          {e.tls ? `${e.tls_version ?? "yes"} ${e.tls_cipher ?? ""}` : "no"}
-        </KV>
-        {e.auth_user && (
-          <KV k="SASL user" mono>
-            {e.auth_user}
-          </KV>
-        )}
-        <KV k="Recipients" mono>
-          {(e.rcpt_to ?? m.rcpt_to).join(", ")}
-        </KV>
-        <KV k="Size">{fmtBytes(m.size)}</KV>
-        <KV k="Queue ID" mono>
-          {m.queue_id || "—"}
-        </KV>
-      </dl>
-    </Section>
+      </CardContent>
+    </Card>
   )
 }
 
 // ---- findings (audit-log style) -----------------------------------------------
 
-const SEV_TEXT: Record<Severity, string> = {
-  info: "text-sev-info",
-  notice: "text-sev-notice",
-  warning: "text-sev-warning",
-  error: "text-sev-error",
-  critical: "text-sev-critical",
-}
-
-function sevRank(s: Severity): number {
-  return SEVERITIES.indexOf(s)
-}
-
-export function FindingsSection({ m }: { m: MessageDetail }) {
+export function FindingsSection({ m, counts }: { m: MessageDetail; counts: Map<string, number> }) {
+  const { active, setActive, selected, select } = useHighlight()
   const byId = React.useMemo(() => new Map(m.artifacts.map((a) => [a.id, a])), [m.artifacts])
   const groups = React.useMemo(() => {
-    const g = new Map<string, Finding[]>()
-    for (const f of m.findings) g.set(f.plugin, [...(g.get(f.plugin) ?? []), f])
-    for (const list of g.values()) list.sort((a, b) => sevRank(b.severity) - sevRank(a.severity) || b.score - a.score)
+    const g = new Map<string, { f: Finding; key: string }[]>()
+    m.findings.forEach((f, i) => g.set(f.plugin, [...(g.get(f.plugin) ?? []), { f, key: String(i) }]))
+    for (const list of g.values())
+      list.sort((a, b) => sevRank(b.f.severity) - sevRank(a.f.severity) || b.f.score - a.f.score)
     // Plugins in pipeline order where known.
     const order = m.runs.map((r) => r.plugin)
-    return [...g.entries()].sort(
-      ([a], [b]) => (order.indexOf(a) + 1 || 1e9) - (order.indexOf(b) + 1 || 1e9)
-    )
+    return [...g.entries()].sort(([a], [b]) => (order.indexOf(a) + 1 || 1e9) - (order.indexOf(b) + 1 || 1e9))
   }, [m.findings, m.runs])
 
   if (!m.findings.length) {
     return (
-      <Section title="Findings" count={0}>
-        <EmptyState title="No findings" icon={CheckCircle2Icon}>
-          No plugin reported anything about this message.
-        </EmptyState>
-      </Section>
+      <Card>
+        <CardHeader title="Findings" icon={ShieldAlertIcon} count={0} />
+        <CardContent>
+          <EmptyState title="No findings" icon={CheckCircle2Icon} className="py-8">
+            No plugin reported anything about this message.
+          </EmptyState>
+        </CardContent>
+      </Card>
     )
   }
 
   return (
-    <Section title="Findings" count={m.findings.length}>
-      <div className="flex flex-col gap-3 font-mono text-xs" data-testid="findings">
+    <Card>
+      <CardHeader
+        title="Findings"
+        icon={ShieldAlertIcon}
+        count={m.findings.length}
+        action={
+          <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+            <HighlighterIcon className="size-3.5" /> marked in headers and body
+          </span>
+        }
+      />
+      <CardContent className="flex flex-col gap-3" data-testid="findings">
         {groups.map(([plugin, list]) => {
-          const total = list.reduce((s, f) => s + f.score, 0)
+          const total = list.reduce((s, x) => s + x.f.score, 0)
           return (
-            <div key={plugin} className="overflow-hidden rounded-md border">
-              <div className="flex items-center gap-2 border-b bg-muted/50 px-2 py-1">
-                <span className="text-muted-foreground">--- plugin</span>
-                <span className="font-semibold">{plugin}</span>
+            <div key={plugin} className="overflow-hidden rounded-lg border">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-head px-3 py-2 text-xs">
+                <span className="font-mono font-semibold">{plugin}</span>
                 <span className="text-muted-foreground">
-                  {list.length} finding{list.length === 1 ? "" : "s"}, score +{total} ---
+                  {list.length} finding{list.length === 1 ? "" : "s"}
                 </span>
+                <span className="ml-auto font-mono text-muted-foreground tabular-nums">score +{total}</span>
               </div>
-              <ol className="divide-y">
-                {list.map((f, i) => (
-                  <li key={`${f.rule_id}-${i}`} className="flex flex-col gap-0.5 px-2 py-1.5">
-                    <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className={cn("uppercase", SEV_TEXT[f.severity])}>[{f.severity}]</span>
-                      <span className="font-semibold">{f.rule_id}</span>
-                      <span className="tabular-nums">+{f.score}</span>
-                      {f.action && f.action !== "none" && (
-                        <span className="text-disp-reject">action={f.action}</span>
+              <ol className="divide-y bg-row">
+                {list.map(({ f, key }) => {
+                  const tone = SEV_TONE[f.severity]
+                  const n = counts.get(key) ?? 0
+                  return (
+                    // Hover only adds emphasis; the "in text" button is the keyboard path.
+                    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+                    <li
+                      key={key}
+                      id={findingDomId(key)}
+                      tabIndex={-1}
+                      onMouseEnter={() => setActive(key)}
+                      onMouseLeave={() => setActive(null)}
+                      className={cn(
+                        "relative flex flex-col gap-1 py-2.5 pr-3 pl-4 text-sm outline-none transition-colors",
+                        (active === key || selected === key) && "bg-row-hover",
+                        selected === key && "ring-2 ring-active ring-inset"
                       )}
-                      <span className="font-sans break-words">{f.title}</span>
-                    </div>
-                    {f.evidence && (
-                      <div className="flex gap-2 pl-4">
-                        <span className="shrink-0 text-muted-foreground">evidence:</span>
-                        <DefangedText value={f.evidence} className="min-w-0" />
+                    >
+                      <span className={cn("absolute inset-y-0 left-0 w-1", TONE_FILL[tone])} aria-hidden />
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <SeverityBadge value={f.severity} />
+                        <span className="font-mono text-[13px] font-semibold">{f.rule_id}</span>
+                        <span className="font-mono text-xs text-muted-foreground tabular-nums">+{f.score}</span>
+                        {f.action && f.action !== "none" && (
+                          <Chip tone="red" className="font-mono">
+                            action={f.action}
+                          </Chip>
+                        )}
+                        {n > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => select(key)}
+                            className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                            title="Occurrences marked in headers and body"
+                          >
+                            <HighlighterIcon className="size-3.5" />
+                            {n} in text
+                          </button>
+                        )}
                       </div>
-                    )}
-                    {f.artifact_ids && f.artifact_ids.length > 0 && (
-                      <div className="flex flex-wrap gap-x-3 pl-4 text-muted-foreground">
-                        <span>artifacts:</span>
-                        {f.artifact_ids.map((id) => {
-                          const a = byId.get(id)
-                          return (
-                            <span key={id} title={a ? defangText(a.value) : undefined}>
-                              {id}
-                              {a ? ` (${a.type})` : ""}
-                            </span>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </li>
-                ))}
+                      <div className="break-words">{f.title}</div>
+                      {f.evidence && (
+                        <div className="flex gap-2 font-mono text-xs">
+                          <span className="shrink-0 text-muted-foreground">evidence</span>
+                          <DefangedText value={f.evidence} className="min-w-0" />
+                        </div>
+                      )}
+                      {f.artifact_ids && f.artifact_ids.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 font-mono text-[11px] text-muted-foreground">
+                          {f.artifact_ids.map((id) => {
+                            const a = byId.get(id)
+                            return (
+                              <span key={id} className="max-w-full truncate rounded bg-secondary px-1.5 py-0.5">
+                                {a ? `${id} ${a.type}: ${defangText(a.value)}` : id}
+                              </span>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
               </ol>
             </div>
           )
         })}
-      </div>
-    </Section>
+      </CardContent>
+    </Card>
   )
 }
 
-// ---- plugin timeline -----------------------------------------------------------
+// ---- headers and body -----------------------------------------------------------
 
-function metricText(k: string, v: number): string {
-  if (k === "cost_usd") return `cost ${fmtUsd(v)}`
-  if (k === "latency_ms") return `latency ${fmtMs(v)}`
-  if (k === "cache_hit") return v ? "cache hit" : "cache miss"
-  return `${k}=${Number.isInteger(v) ? v : v.toFixed(3)}`
-}
-
-function RunStatus({ r }: { r: PluginRun }) {
-  if (r.error)
-    return (
-      <span className="inline-flex items-center gap-1 text-disp-reject">
-        <XCircleIcon className="size-3.5" /> error
-      </span>
-    )
-  if (r.skipped)
-    return (
-      <span className="inline-flex items-center gap-1 text-muted-foreground">
-        <CircleSlashIcon className="size-3.5" /> skipped
-      </span>
-    )
+export function HeadersSection({
+  headers,
+  needles,
+  headerKeys,
+}: {
+  headers: MessageDetail["headers"]
+  needles: Needle[]
+  headerKeys: Map<string, string[]>
+}) {
+  const { findings, setActive, select } = useHighlight()
   return (
-    <span className="inline-flex items-center gap-1 text-disp-accept">
-      <CheckCircle2Icon className="size-3.5" /> ran
-    </span>
-  )
-}
-
-export function TimelineSection({ runs }: { runs: PluginRun[] }) {
-  if (!runs.length) {
-    return (
-      <Section title="Plugin timeline" count={0}>
-        <EmptyState title="No plugin runs recorded" />
-      </Section>
-    )
-  }
-  const maxMs = Math.max(...runs.map((r) => r.duration_ms), 1)
-  const total = runs.reduce((s, r) => s + r.duration_ms, 0)
-  const cost = runs.reduce((s, r) => s + (r.metrics?.cost_usd ?? 0), 0)
-  return (
-    <Section
-      title="Plugin timeline"
-      count={runs.length}
-      action={
-        <span className="font-mono text-xs text-muted-foreground">
-          {fmtMs(total)} total{cost ? ` · ${fmtUsd(cost)}` : ""}
-        </span>
-      }
-    >
-      <div className="flex flex-col divide-y text-xs">
-        {runs.map((r, i) => (
-          <div key={`${r.plugin}-${i}`} className="grid grid-cols-[1.5rem_8rem_5rem_6rem_1fr] items-start gap-2 py-1.5">
-            <span className="font-mono text-muted-foreground tabular-nums">{i + 1}</span>
-            <span className="truncate font-mono font-medium">{r.plugin}</span>
-            <span className="text-muted-foreground">{r.phase}</span>
-            <RunStatus r={r} />
-            <div className="flex min-w-0 flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                  {/* Width via the style prop (CSSOM): allowed by the CSP. */}
-                  <div
-                    className={cn("h-full rounded-full", r.error ? "bg-disp-reject" : r.skipped ? "bg-muted-foreground/30" : "bg-primary/60")}
-                    style={{ width: `${Math.max(1, (r.duration_ms / maxMs) * 100)}%` }}
-                  />
-                </div>
-                <span className="w-16 shrink-0 text-right font-mono tabular-nums">{fmtMs(r.duration_ms)}</span>
-              </div>
-              <div className="flex flex-wrap gap-x-3 font-mono text-[11px] text-muted-foreground">
-                {!r.skipped && !r.error && (
-                  <span>
-                    findings {r.findings ?? 0}, score +{r.score ?? 0}
-                  </span>
-                )}
-                {Object.entries(r.metrics ?? {}).map(([k, v]) => (
-                  <span key={k}>{metricText(k, v)}</span>
-                ))}
-              </div>
-              {r.skipped && <div className="break-words text-muted-foreground">why: {r.skipped}</div>}
-              {r.error && <div className="font-mono break-words text-disp-reject">{r.error}</div>}
-            </div>
+    <Card>
+      <CardHeader title="Headers" icon={ScrollTextIcon} count={headers.length} />
+      <CardContent>
+        {headers.length ? (
+          <div className="max-h-[28rem] overflow-auto rounded-lg border bg-row">
+            <table className="w-full font-mono text-xs">
+              <tbody className="divide-y align-top">
+                {headers.map((h, i) => {
+                  const keys = headerKeys.get(h.name.toLowerCase()) ?? []
+                  const top = topFinding(keys, findings)
+                  return (
+                    <tr key={i} className={cn(top && "bg-row-hover")} data-header-finding={keys.join(" ") || undefined}>
+                      <td className="relative w-44 py-1.5 pr-3 pl-3 font-medium break-all text-muted-foreground">
+                        {top && (
+                          <span className={cn("absolute inset-y-0 left-0 w-1", TONE_FILL[SEV_TONE[top.severity]])} />
+                        )}
+                        {h.name}
+                        {top && (
+                          <button
+                            type="button"
+                            onClick={() => select(keys[0])}
+                            onMouseEnter={() => setActive(keys[0])}
+                            onMouseLeave={() => setActive(null)}
+                            className={cn(
+                              "mt-1 block text-left text-[10px] font-semibold hover:underline",
+                              TONE_TEXT[SEV_TONE[top.severity]]
+                            )}
+                          >
+                            {keys.map((k) => findings.get(k)?.rule_id).join(", ")}
+                          </button>
+                        )}
+                      </td>
+                      <td className="py-1.5 pr-3">
+                        <span className="inline-flex min-w-0 items-start gap-1">
+                          <span className="break-all whitespace-pre-wrap">
+                            <HighlightedText text={h.value} occ={findOccurrences(h.value, needles)} />
+                          </span>
+                          {containsUrl(h.value) && <CopyButton value={h.value} />}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
-        ))}
-      </div>
-    </Section>
+        ) : (
+          <EmptyState title="No headers recorded" className="py-8" />
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+export function BodySection({ body, needles }: { body?: string; needles: Needle[] }) {
+  const occ = React.useMemo(() => (body ? findOccurrences(body, needles) : []), [body, needles])
+  return (
+    <Card>
+      <CardHeader
+        title="Body text"
+        icon={FileTextIcon}
+        action={body ? <CopyButton value={body} label="Copy original body text" /> : undefined}
+      />
+      <CardContent>
+        {body ? (
+          <pre
+            className="max-h-[36rem] overflow-auto rounded-lg border bg-row p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap"
+            data-testid="body-text"
+          >
+            <HighlightedText text={body} occ={occ} />
+          </pre>
+        ) : (
+          <EmptyState title="No body text" className="py-8">
+            The message had no text part, or it was not kept.
+          </EmptyState>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -433,7 +649,7 @@ function ArtifactValue({ a }: { a: Artifact }) {
       return <DefangedText value={a.value} className="font-mono" />
     case "text":
       return (
-        <pre className="max-h-48 overflow-auto rounded bg-muted/50 p-2 font-mono text-[11px] break-words whitespace-pre-wrap">
+        <pre className="max-h-48 overflow-auto rounded bg-head p-2 font-mono text-[11px] break-words whitespace-pre-wrap">
           {defangText(a.value)}
         </pre>
       )
@@ -463,135 +679,232 @@ export function ArtifactsSection({ artifacts }: { artifacts: Artifact[] }) {
     for (const a of artifacts) g.set(a.type, [...(g.get(a.type) ?? []), a])
     return [...g.entries()].sort(([a], [b]) => TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b))
   }, [artifacts])
-  if (!artifacts.length) {
-    return (
-      <Section title="Artifacts" count={0}>
-        <EmptyState title="No artifacts" />
-      </Section>
-    )
-  }
   return (
-    <Section title="Artifacts" count={artifacts.length}>
-      <Tabs defaultValue={groups[0][0]}>
-        <TabsList>
-          {groups.map(([type, list]) => (
-            <TabsTrigger key={type} value={type} className="text-xs">
-              {type} <span className="font-mono text-muted-foreground">{list.length}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {groups.map(([type, list]) => (
-          <TabsContent key={type} value={type}>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="text-left text-muted-foreground">
-                  <tr className="border-b">
-                    <th className="w-10 py-1 pr-2 font-medium">ID</th>
-                    <th className="py-1 pr-2 font-medium">Value</th>
-                    {type !== "text" && <th className="py-1 pr-2 font-medium">Normalized</th>}
-                    <th className="w-36 py-1 pr-2 font-medium">Location</th>
-                    <th className="w-20 py-1 pr-2 font-medium">Source</th>
-                    <th className="w-56 py-1 font-medium">Attributes</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y align-top">
-                  {list.map((a) => (
-                    <tr key={a.id}>
-                      <td className="py-1 pr-2 font-mono text-muted-foreground">{a.id}</td>
-                      <td className="max-w-md py-1 pr-2">
-                        <ArtifactValue a={a} />
-                      </td>
-                      {type !== "text" && (
-                        <td className="max-w-xs py-1 pr-2 font-mono break-all">
-                          {a.normalized && a.normalized !== a.value ? (
-                            defangText(a.type === "domain" ? a.normalized.replace(/\./g, "[.]") : a.normalized)
-                          ) : (
-                            <span className="text-muted-foreground">=</span>
-                          )}
-                        </td>
-                      )}
-                      <td className="py-1 pr-2 font-mono break-all">{a.location || "—"}</td>
-                      <td className="py-1 pr-2 font-mono">{a.source || "—"}</td>
-                      <td className="py-1">
-                        <Attrs attrs={a.attrs} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </TabsContent>
-        ))}
-      </Tabs>
-    </Section>
-  )
-}
-
-// ---- headers, body, annotations ------------------------------------------------
-
-export function HeadersSection({ headers }: { headers: MessageDetail["headers"] }) {
-  return (
-    <Section title="Headers" count={headers.length}>
-      {headers.length ? (
-        <div className="max-h-96 overflow-auto">
-          <table className="w-full font-mono text-[11px]">
-            <tbody className="divide-y align-top">
-              {headers.map((h, i) => (
-                <tr key={i}>
-                  <td className="w-48 py-0.5 pr-3 font-medium break-all text-muted-foreground">{h.name}</td>
-                  <td className="py-0.5">
-                    <DefangedText value={h.value} />
-                  </td>
-                </tr>
+    <Card>
+      <CardHeader title="Artifacts" icon={PaperclipIcon} count={artifacts.length} />
+      <CardContent>
+        {!artifacts.length ? (
+          <EmptyState title="No artifacts" className="py-8">
+            The extract plugins found no URLs, addresses, attachments or other indicators.
+          </EmptyState>
+        ) : (
+          <Tabs defaultValue={groups[0][0]}>
+            <TabsList>
+              {groups.map(([type, list]) => (
+                <TabsTrigger key={type} value={type}>
+                  {type} <span className="font-mono text-xs font-normal text-muted-foreground">{list.length}</span>
+                </TabsTrigger>
               ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <EmptyState title="No headers recorded" />
-      )}
-    </Section>
+            </TabsList>
+            {groups.map(([type, list]) => (
+              <TabsContent key={type} value={type}>
+                <Table className="text-xs">
+                  <TableHeader>
+                    <tr>
+                      <TableHead className="w-12">ID</TableHead>
+                      <TableHead>Value</TableHead>
+                      {type !== "text" && <TableHead>Normalized</TableHead>}
+                      <TableHead className="w-32">Location</TableHead>
+                      <TableHead className="w-20">Source</TableHead>
+                      <TableHead className="w-48">Attributes</TableHead>
+                    </tr>
+                  </TableHeader>
+                  <TableBody>
+                    {list.map((a) => (
+                      <TableRow key={a.id} className="align-top">
+                        <TableCell className="h-auto py-2 font-mono text-muted-foreground">{a.id}</TableCell>
+                        <TableCell className="h-auto max-w-md py-2">
+                          <ArtifactValue a={a} />
+                        </TableCell>
+                        {type !== "text" && (
+                          <TableCell className="h-auto max-w-xs py-2 font-mono break-all">
+                            {a.normalized && a.normalized !== a.value ? (
+                              defangText(a.type === "domain" ? a.normalized.replace(/\./g, "[.]") : a.normalized)
+                            ) : (
+                              <span className="text-muted-foreground">=</span>
+                            )}
+                          </TableCell>
+                        )}
+                        <TableCell className="h-auto py-2 font-mono break-all">{a.location || "—"}</TableCell>
+                        <TableCell className="h-auto py-2 font-mono">{a.source || "—"}</TableCell>
+                        <TableCell className="h-auto py-2">
+                          <Attrs attrs={a.attrs} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TabsContent>
+            ))}
+          </Tabs>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
-export function BodySection({ body }: { body?: string }) {
+// ---- secondary: processing and connection ---------------------------------------
+
+function metricText(k: string, v: number): string {
+  if (k === "cost_usd") return `cost ${fmtUsd(v)}`
+  if (k === "latency_ms") return `latency ${fmtMs(v)}`
+  if (k === "cache_hit") return v ? "cache hit" : "cache miss"
+  return `${k}=${Number.isInteger(v) ? v : v.toFixed(3)}`
+}
+
+function RunStatus({ r }: { r: PluginRun }) {
+  if (r.error)
+    return (
+      <span className="inline-flex items-center gap-1 text-tone-red">
+        <XCircleIcon className="size-3.5" /> error
+      </span>
+    )
+  if (r.skipped)
+    return (
+      <span className="inline-flex items-center gap-1 text-muted-foreground">
+        <CircleSlashIcon className="size-3.5" /> skipped
+      </span>
+    )
   return (
-    <Section
-      title="Body text"
-      action={body ? <CopyButton value={body} label="Copy original body text" /> : undefined}
+    <span className="inline-flex items-center gap-1 text-tone-green">
+      <CheckCircle2Icon className="size-3.5" /> ran
+    </span>
+  )
+}
+
+export function TimelineSection({ runs }: { runs: PluginRun[] }) {
+  const maxMs = Math.max(...runs.map((r) => r.duration_ms), 1)
+  const total = runs.reduce((s, r) => s + r.duration_ms, 0)
+  const cost = runs.reduce((s, r) => s + (r.metrics?.cost_usd ?? 0), 0)
+  const errors = runs.filter((r) => r.error).length
+  const skipped = runs.filter((r) => r.skipped).length
+  const summary = runs.length ? (
+    <>
+      {runs.length} plugin{runs.length === 1 ? "" : "s"} · {fmtMs(total)}
+      {cost ? ` · ${fmtUsd(cost)}` : ""}
+      {skipped ? ` · ${skipped} skipped` : ""}
+      {errors ? <span className="text-tone-red"> · {errors} error{errors === 1 ? "" : "s"}</span> : null}
+    </>
+  ) : (
+    "no runs recorded"
+  )
+  return (
+    <Collapsible title="Processing" icon={ActivityIcon} summary={summary}>
+      {!runs.length ? (
+        <EmptyState title="No plugin runs recorded" className="py-6" />
+      ) : (
+        <ol className="flex flex-col divide-y rounded-lg border bg-row text-xs">
+          {runs.map((r, i) => (
+            <li
+              key={`${r.plugin}-${i}`}
+              className="grid grid-cols-[1.25rem_7rem_5.5rem_4.5rem_1fr] items-start gap-2 px-3 py-2"
+            >
+              <span className="font-mono text-muted-foreground tabular-nums">{i + 1}</span>
+              <span className="truncate font-mono font-medium">{r.plugin}</span>
+              <span className="text-muted-foreground">{r.phase}</span>
+              <RunStatus r={r} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                    {/* Width via the style prop (CSSOM): allowed by the CSP. */}
+                    <div
+                      className={cn(
+                        "h-full rounded-full",
+                        r.error ? "bg-tone-red" : r.skipped ? "bg-muted-foreground/30" : "bg-brand"
+                      )}
+                      style={{ width: `${Math.max(1, (r.duration_ms / maxMs) * 100)}%` }}
+                    />
+                  </div>
+                  <span className="w-16 shrink-0 text-right font-mono tabular-nums">{fmtMs(r.duration_ms)}</span>
+                </div>
+                <div className="flex flex-wrap gap-x-3 font-mono text-[11px] text-muted-foreground">
+                  {!r.skipped && !r.error && (
+                    <span>
+                      findings {r.findings ?? 0}, score +{r.score ?? 0}
+                    </span>
+                  )}
+                  {Object.entries(r.metrics ?? {}).map(([k, v]) => (
+                    <span key={k}>{metricText(k, v)}</span>
+                  ))}
+                </div>
+                {r.skipped && <div className="break-words text-muted-foreground">why: {r.skipped}</div>}
+                {r.error && <div className="font-mono break-words text-tone-red">{r.error}</div>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Collapsible>
+  )
+}
+
+export function ConnectionSection({ m }: { m: MessageDetail }) {
+  const e = m.envelope
+  const ann = Object.entries(m.annotations).sort(([a], [b]) => a.localeCompare(b))
+  return (
+    <Collapsible
+      title="Connection and annotations"
+      icon={NetworkIcon}
+      summary={`${e.client_ip || m.client_ip || "unknown client"} · ${e.tls ? "TLS" : "no TLS"} · ${fmtBytes(m.size)}`}
     >
-      {body ? (
-        <pre
-          className="max-h-[32rem] overflow-auto rounded bg-muted/40 p-3 font-mono text-xs break-words whitespace-pre-wrap"
-          data-testid="body-text"
-        >
-          {defangText(body)}
-        </pre>
-      ) : (
-        <EmptyState title="No body text">The message had no text part, or it was not kept.</EmptyState>
-      )}
-    </Section>
-  )
-}
-
-export function AnnotationsSection({ annotations }: { annotations: Record<string, string> }) {
-  const e = Object.entries(annotations).sort(([a], [b]) => a.localeCompare(b))
-  if (!e.length) return null
-  return (
-    <Section title="Annotations" count={e.length}>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-[11px]">
-        {e.map(([k, v]) => (
-          <KV key={k} k={k}>
-            <DefangedText value={v} />
+      <div className="grid gap-x-8 gap-y-2 lg:grid-cols-2">
+        <dl className="divide-y text-sm">
+          <KV k="Received">{fmtDateTime(m.received_at)}</KV>
+          <KV k="Direction">
+            <DirectionBadge value={m.direction} /> {m.direction}
           </KV>
-        ))}
-      </dl>
-    </Section>
+          <KV k="Client" mono>
+            {e.client_ip || m.client_ip || "—"}
+            {e.client_hostname ? ` (${e.client_hostname})` : ""}
+          </KV>
+          <KV k="HELO" mono>
+            {e.helo || "—"}
+          </KV>
+          <KV k="TLS" mono>
+            {e.tls ? `${e.tls_version ?? "yes"} ${e.tls_cipher ?? ""}` : "no"}
+          </KV>
+          {e.auth_user && (
+            <KV k="SASL user" mono>
+              {e.auth_user}
+            </KV>
+          )}
+          <KV k="Recipients" mono>
+            {(e.rcpt_to ?? m.rcpt_to).join(", ")}
+          </KV>
+          <KV k="Size">{fmtBytes(m.size)}</KV>
+          <KV k="Queue ID" mono>
+            {m.queue_id || "—"}
+          </KV>
+        </dl>
+        <div>
+          <Label>Annotations</Label>
+          {ann.length ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
+              {ann.map(([k, v]) => (
+                <React.Fragment key={k}>
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="min-w-0 break-words">
+                    <DefangedText value={v} />
+                  </dd>
+                </React.Fragment>
+              ))}
+            </dl>
+          ) : (
+            <span className="text-sm text-muted-foreground">none</span>
+          )}
+        </div>
+      </div>
+    </Collapsible>
   )
 }
 
 // ---- the whole view ------------------------------------------------------------
 
+/**
+ * The message, most important first: what was decided and why (score,
+ * sender, findings), then the evidence (headers, body, artifacts), then the
+ * processing details, collapsed.
+ */
 export function MessageDetailView({
   message: m,
   thresholds,
@@ -601,35 +914,67 @@ export function MessageDetailView({
   thresholds?: Thresholds
   actions?: React.ReactNode
 }) {
+  const findings = React.useMemo(() => new Map(m.findings.map((f, i) => [String(i), f])), [m.findings])
+  const [active, setActive] = React.useState<string | null>(null)
+  const [selected, setSelected] = React.useState<string | null>(null)
+  const { needles, headerKeys } = useFindingTargets(m)
+
+  const select = React.useCallback((key: string) => {
+    setSelected(key)
+    const el = document.getElementById(findingDomId(key))
+    el?.scrollIntoView?.({ block: "center", behavior: "smooth" })
+    el?.focus({ preventScroll: true })
+  }, [])
+
+  // How often each finding is marked in headers and body.
+  const counts = React.useMemo(() => {
+    const c = new Map<string, number>()
+    const add = (text: string) => {
+      for (const o of findOccurrences(text, needles)) c.set(o.key, (c.get(o.key) ?? 0) + 1)
+    }
+    if (m.body_text) add(m.body_text)
+    for (const h of m.headers) add(h.value)
+    for (const keys of headerKeys.values()) for (const k of keys) c.set(k, (c.get(k) ?? 0) + 1)
+    return c
+  }, [m.body_text, m.headers, needles, headerKeys])
+
+  const ctx = React.useMemo<Highlight>(
+    () => ({ findings, active, setActive, selected, select }),
+    [findings, active, selected, select]
+  )
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg leading-snug font-semibold break-words" data-testid="subject">
-            {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
-          </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <DispositionBadge value={m.disposition} />
-            <StateBadge value={m.state} />
-            <span className="font-mono">{m.id}</span>
-            <span>{fmtDateTime(m.received_at)}</span>
+    <HighlightContext.Provider value={ctx}>
+      <div className="@container flex flex-col gap-5">
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl leading-snug font-medium break-words" data-testid="subject">
+              {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+            </h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <DispositionBadge value={m.disposition} />
+              <StateBadge value={m.state} />
+              <DirectionBadge value={m.direction} />
+              <span className="font-mono">{m.id}</span>
+              <span>·</span>
+              <span>{fmtDateTime(m.received_at)}</span>
+              <span>·</span>
+              <span className="font-mono">{m.rcpt_to.join(", ")}</span>
+            </div>
           </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        <div className="grid gap-5 @3xl:grid-cols-2">
+          <ScoreCard m={m} thresholds={thresholds} />
+          <SenderCard m={m} />
+        </div>
+        <FindingsSection m={m} counts={counts} />
+        <HeadersSection headers={m.headers} needles={needles} headerKeys={headerKeys} />
+        <BodySection body={m.body_text} needles={needles} />
+        <ArtifactsSection artifacts={m.artifacts} />
+        <TimelineSection runs={m.runs} />
+        <ConnectionSection m={m} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <SenderCard m={m} />
-        <ScoreCard m={m} thresholds={thresholds} />
-        <EnvelopeCard m={m} />
-      </div>
-      <FindingsSection m={m} />
-      <TimelineSection runs={m.runs} />
-      <ArtifactsSection artifacts={m.artifacts} />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <HeadersSection headers={m.headers} />
-        <BodySection body={m.body_text} />
-      </div>
-      <AnnotationsSection annotations={m.annotations} />
-    </div>
+    </HighlightContext.Provider>
   )
 }

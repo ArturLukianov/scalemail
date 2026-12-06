@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import type { MessageDetail } from "@/api/client"
 import { MessageDetailView } from "@/components/message-detail"
+import { defangText } from "@/lib/defang"
 
 const SCRIPT = "<script>window.__pwned = true</script>"
 const IMG = '<img src=x onerror="window.__pwned=true">'
@@ -151,7 +152,11 @@ describe("MessageDetailView with hostile content", () => {
     const body = screen.getByTestId("body-text")
     expect(body.textContent).toContain("hxxps://evil[.]test/pay?id=1")
     expect(body.textContent).toContain(SCRIPT)
-    expect(body.children).toHaveLength(0)
+    // Only highlight marks of our own, each holding plain text.
+    for (const el of body.querySelectorAll("*")) {
+      expect(el.tagName).toBe("MARK")
+      expect(el.children).toHaveLength(0)
+    }
   })
 
   it("offers the original URL through a copy button", async () => {
@@ -168,6 +173,80 @@ describe("MessageDetailView with hostile content", () => {
     renderHostile()
     expect(screen.getByText("why: when: score >= 3 && score < 10 is false")).toBeInTheDocument()
     expect(screen.getByText(`feed down ${SCRIPT}`)).toBeInTheDocument()
+  })
+})
+
+// Findings marked where their artifacts occur in the body and the headers.
+const META_URL = "https://evil.test/a?b=(1)+[2]*$"
+const marked: MessageDetail = {
+  ...hostile,
+  id: "01marked",
+  findings: [
+    { rule_id: "IOC-URL-LISTED", plugin: "ioc", severity: "critical", score: 8, title: `Listed ${SCRIPT}`, artifact_ids: ["u1"] },
+    { rule_id: "HEUR-LOOKALIKE", plugin: "heuristics", severity: "warning", score: 2, title: "Look-alike domain", artifact_ids: ["d1"] },
+    { rule_id: "HEUR-REPLY-TO", plugin: "heuristics", severity: "notice", score: 1, title: "Reply-To elsewhere", artifact_ids: ["e1"] },
+    { rule_id: "LLM-PHISH", plugin: "llm", severity: "error", score: 4, title: "Reads like phishing" },
+  ],
+  artifacts: [
+    { id: "u1", type: "url", value: META_URL, source: "urls", location: "body.text" },
+    { id: "d1", type: "domain", value: "evil.test", normalized: "evil.test", source: "urls", location: "url:u1" },
+    { id: "e1", type: "email", value: "pay@<b>evil</b>.example", source: "urls", location: "header.Reply-To" },
+  ],
+  headers: [
+    { name: "From", value: "IT <it@corp.test>" },
+    { name: "Reply-To", value: "pay@<b>evil</b>.example" },
+  ],
+  body_text: `Hi ${SCRIPT}\nopen ${META_URL} now\nor EVIL.TEST/<img src=x>\n`,
+}
+
+describe("finding highlights", () => {
+  const renderMarked = () => render(<MessageDetailView message={marked} thresholds={thresholds} />)
+
+  it("marks artifact values in the body as text, URLs still defanged", () => {
+    renderMarked()
+    const body = screen.getByTestId("body-text")
+    expect(body.textContent).toBe(defangText(marked.body_text!))
+    expect(body.querySelector("script, img")).toBeNull()
+    const marks = [...body.querySelectorAll("mark")] as HTMLElement[]
+    // The domain inside the URL carries both findings; the rest of the URL only the URL's.
+    expect(marks.find((m) => m.dataset.finding === "0 1")?.textContent).toBe("evil[.]test")
+    expect(marks.filter((m) => m.dataset.finding === "0").map((m) => m.textContent).join("|")).toBe(
+      "hxxps://|/a?b=(1)+[2]*$"
+    )
+    // Case-insensitive match of the domain outside the URL.
+    expect(marks.some((m) => m.dataset.finding === "1" && m.textContent === "EVIL.TEST")).toBe(true)
+    // A finding without artifacts has no highlight.
+    expect(document.querySelector('mark[data-finding~="3"]')).toBeNull()
+  })
+
+  it("marks the header a finding points at and the value inside it", () => {
+    renderMarked()
+    const row = document.querySelector('tr[data-header-finding="2"]') as HTMLElement
+    expect(row).not.toBeNull()
+    expect(within(row).getByText("HEUR-REPLY-TO")).toBeInTheDocument()
+    expect(row.querySelector("b")).toBeNull()
+    expect(row.querySelector("mark")?.textContent).toBe("pay@<b>evil</b>.example")
+  })
+
+  it("lights up a finding's marks while the finding is hovered", () => {
+    renderMarked()
+    const item = document.getElementById("finding-1")!
+    const mark = document.querySelector('mark[data-finding="1"]')!
+    expect(mark).not.toHaveAttribute("data-active")
+    fireEvent.mouseEnter(item)
+    expect(mark).toHaveAttribute("data-active")
+    fireEvent.mouseLeave(item)
+    expect(mark).not.toHaveAttribute("data-active")
+  })
+
+  it("selects the finding when a mark is clicked and explains it on hover", async () => {
+    const user = userEvent.setup()
+    renderMarked()
+    const mark = document.querySelector('mark[data-finding="0"]') as HTMLElement
+    await user.hover(mark)
+    expect(await screen.findByText("Click to show the finding")).toBeInTheDocument()
+    await user.click(mark)
+    expect(document.getElementById("finding-0")!.className).toMatch(/ring-active/)
   })
 })
 

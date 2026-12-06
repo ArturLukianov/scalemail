@@ -1,7 +1,4 @@
 import * as React from "react"
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
 
 // public/theme.js applies the stored theme before the first paint; it is a
 // separate file because the Content-Security-Policy forbids inline scripts.
@@ -68,22 +65,4 @@ export function useTheme(): ThemeState {
   const ctx = React.useContext(ThemeContext)
   if (!ctx) throw new Error("useTheme outside ThemeProvider")
   return ctx
-}
-
-const NEXT: Record<Theme, Theme> = { light: "dark", dark: "system", system: "light" }
-
-export function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-  const Icon = theme === "light" ? SunIcon : theme === "dark" ? MoonIcon : MonitorIcon
-  return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      onClick={() => setTheme(NEXT[theme])}
-      title={`Theme: ${theme} (click for ${NEXT[theme]})`}
-      aria-label={`Theme: ${theme}`}
-    >
-      <Icon />
-    </Button>
-  )
 }

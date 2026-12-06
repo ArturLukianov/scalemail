@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Link, useNavigate } from "react-router"
+import { ChevronLeftIcon, ChevronRightIcon, InboxIcon, ListFilterIcon } from "lucide-react"
 
 import type { MessageQuery, MessageSummary } from "@/api/client"
 import { useMessages } from "@/api/hooks"
@@ -12,64 +12,123 @@ import { useHotkeys } from "@/hooks/use-hotkeys"
 import { fmtDateTime, fmtRelative, parseAddress } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
+type Filter = Omit<MessageQuery, "cursor" | "limit">
+
 interface Props {
-  filter: Omit<MessageQuery, "cursor" | "limit">
+  filter: Filter
+  /** The message open in the side panel, if any. */
+  openId?: string
+  onOpen: (id: string) => void
+  /** Narrow layout while the side panel takes part of the width. */
+  compact?: boolean
   selectable?: boolean
   selected?: Set<string>
   onSelectedChange?: (s: Set<string>) => void
   emptyTitle?: string
   emptyText?: React.ReactNode
+  emptyAction?: React.ReactNode
+  /** Filters that are set, to mark their column headers. */
+  filtered?: Partial<Record<"disposition" | "direction" | "score", boolean>>
 }
 
-/** What the recipient sees as the sender, falling back to the envelope. */
+/** What the recipient sees as the sender, with the envelope sender under it. */
 function SenderCell({ m }: { m: MessageSummary }) {
   const shown = parseAddress(m.header_from)
   const name = shown.name || shown.address || m.mail_from || "<>"
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="truncate">{name}</span>
+      <span className="truncate font-medium">{name}</span>
       <span className="truncate font-mono text-[11px] text-muted-foreground">{m.mail_from || "<>"}</span>
     </div>
   )
 }
 
+/** Narrow layout beside an open panel: sender and time over the subject. */
+function CompactCell({ m }: { m: MessageSummary }) {
+  const shown = parseAddress(m.header_from)
+  const name = shown.name || shown.address || m.mail_from || "<>"
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 items-baseline gap-2">
+        <span className="truncate font-medium">{name}</span>
+        <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground" title={fmtDateTime(m.received_at)}>
+          {fmtRelative(m.received_at)}
+        </span>
+      </div>
+      <span className="truncate text-label">
+        {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+      </span>
+    </div>
+  )
+}
+
+function HeadLabel({ children, on }: { children: React.ReactNode; on?: boolean }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1", on && "text-active")}>
+      {children}
+      {on && <ListFilterIcon className="size-3" aria-label="filtered" />}
+    </span>
+  )
+}
+
 export function MessagesTable({
   filter,
+  openId,
+  onOpen,
+  compact,
   selectable,
   selected,
   onSelectedChange,
   emptyTitle = "No messages",
   emptyText = "Nothing matches these filters.",
+  emptyAction,
+  filtered = {},
 }: Props) {
   const q = useMessages(filter)
-  const navigate = useNavigate()
-  const rows = React.useMemo(() => q.data?.pages.flatMap((p) => p.items) ?? [], [q.data])
-  const rowRefs = React.useRef<(HTMLTableRowElement | null)[]>([])
-  // The keyboard cursor belongs to one filter: a new filter starts unselected.
+  const pages = React.useMemo(() => q.data?.pages ?? [], [q.data])
+  // Paging belongs to one filter: a new filter starts on the first page.
   const filterKey = JSON.stringify(filter)
-  const [sel, setSel] = React.useState({ key: filterKey, i: -1 })
-  const cursor = sel.key === filterKey ? sel.i : -1
-  const setCursor = (i: number) => setSel({ key: filterKey, i })
+  const [pageState, setPageState] = React.useState({ key: filterKey, i: 0 })
+  const pageIndex = pageState.key === filterKey ? Math.min(pageState.i, Math.max(0, pages.length - 1)) : 0
+  const setPage = (i: number) => setPageState({ key: filterKey, i })
+  const rows = React.useMemo(() => pages[pageIndex]?.items ?? [], [pages, pageIndex])
+  const rowRefs = React.useRef<(HTMLTableRowElement | null)[]>([])
+
+  const [local, setLocal] = React.useState({ key: filterKey, i: -1 })
+  const openIdx = openId ? rows.findIndex((r) => r.id === openId) : -1
+  const cursor = openId ? openIdx : local.key === filterKey ? local.i : -1
+
+  const scrollTo = (i: number) => rowRefs.current[i]?.scrollIntoView({ block: "nearest" })
+
+  React.useEffect(() => {
+    if (openIdx >= 0) rowRefs.current[openIdx]?.scrollIntoView({ block: "nearest" })
+  }, [openIdx])
 
   const move = (d: number) => {
     if (!rows.length) return
     const next = Math.max(0, Math.min(rows.length - 1, cursor + d))
-    setCursor(next)
-    rowRefs.current[next]?.scrollIntoView({ block: "nearest" })
+    // With the panel open, the panel follows the keyboard.
+    if (openId) onOpen(rows[next].id)
+    else setLocal({ key: filterKey, i: next })
+    scrollTo(next)
   }
-  const open = (m: MessageSummary) => navigate(`/messages/${encodeURIComponent(m.id)}`)
 
   useHotkeys({
     j: () => move(1),
     k: () => move(-1),
     Enter: () => {
-      if (cursor >= 0 && rows[cursor]) open(rows[cursor])
+      if (cursor >= 0 && rows[cursor]) onOpen(rows[cursor].id)
     },
   })
 
   if (q.isPending) return <LoadingRows rows={12} />
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-  if (!rows.length) return <EmptyState title={emptyTitle}>{emptyText}</EmptyState>
+  if (!rows.length)
+    return (
+      <EmptyState title={emptyTitle} icon={InboxIcon} action={emptyAction}>
+        {emptyText}
+      </EmptyState>
+    )
 
   const toggle = (id: string, on: boolean) => {
     if (!selected || !onSelectedChange) return
@@ -78,47 +137,81 @@ export function MessagesTable({
     else s.delete(id)
     onSelectedChange(s)
   }
-  const allOn = selectable && selected ? rows.length > 0 && rows.every((r) => selected.has(r.id)) : false
+  const allOn = selectable && selected ? rows.every((r) => selected.has(r.id)) : false
+  const someOn = selectable && selected ? rows.some((r) => selected.has(r.id)) : false
+  const hasNext = pageIndex + 1 < pages.length || q.hasNextPage
+  const first = pages.slice(0, pageIndex).reduce((n, p) => n + p.items.length, 0)
+
+  const next = async () => {
+    if (pageIndex + 1 < pages.length) setPage(pageIndex + 1)
+    else if (q.hasNextPage) {
+      await q.fetchNextPage()
+      setPage(pageIndex + 1)
+    }
+  }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-lg border">
-        <Table className="text-xs">
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              {selectable && (
-                <TableHead className="w-8">
-                  <Checkbox
-                    aria-label="Select all loaded"
-                    checked={allOn}
-                    onCheckedChange={(on) =>
-                      onSelectedChange?.(on ? new Set(rows.map((r) => r.id)) : new Set())
+    <div className="flex flex-col gap-4">
+      <Table>
+        <TableHeader>
+          <tr>
+            {selectable && (
+              <TableHead className="w-10">
+                <Checkbox
+                  aria-label="Select all on this page"
+                  checked={allOn}
+                  indeterminate={someOn && !allOn}
+                  onCheckedChange={(on) => {
+                    const s = new Set(selected)
+                    for (const r of rows) {
+                      if (on) s.add(r.id)
+                      else s.delete(r.id)
                     }
-                  />
+                    onSelectedChange?.(s)
+                  }}
+                />
+              </TableHead>
+            )}
+            {compact ? (
+              <TableHead>Message</TableHead>
+            ) : (
+              <>
+                <TableHead className="w-36">Received</TableHead>
+                <TableHead className="w-12">
+                  <HeadLabel on={filtered.direction}>Dir</HeadLabel>
                 </TableHead>
-              )}
-              <TableHead className="w-36">Received</TableHead>
-              <TableHead className="w-10">Dir</TableHead>
-              <TableHead className="w-56">From</TableHead>
-              <TableHead className="w-44">To</TableHead>
-              <TableHead>Subject</TableHead>
-              <TableHead className="w-14 text-right">Score</TableHead>
-              <TableHead className="w-24">Verdict</TableHead>
-              <TableHead className="w-20">Top</TableHead>
-              <TableHead className="w-12 text-right">Hits</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((m, i) => (
+                <TableHead className="w-52">From</TableHead>
+                <TableHead className="w-40">To</TableHead>
+                <TableHead>Subject</TableHead>
+              </>
+            )}
+            <TableHead className="w-16 text-right">
+              <HeadLabel on={filtered.score}>Score</HeadLabel>
+            </TableHead>
+            <TableHead className="w-36">
+              <HeadLabel on={filtered.disposition}>Verdict</HeadLabel>
+            </TableHead>
+            {!compact && <TableHead className="w-24">Top</TableHead>}
+            {!compact && <TableHead className="w-14 text-right">Hits</TableHead>}
+          </tr>
+        </TableHeader>
+        <TableBody>
+          {rows.map((m, i) => {
+            const open = m.id === openId
+            return (
               <TableRow
                 key={m.id}
                 ref={(el) => {
                   rowRefs.current[i] = el
                 }}
-                data-state={cursor === i ? "selected" : undefined}
+                data-state={cursor === i || open ? "selected" : undefined}
                 aria-selected={cursor === i}
-                className={cn("cursor-pointer", cursor === i && "outline-2 -outline-offset-2 outline-ring")}
-                onClick={() => open(m)}
+                className={cn(
+                  "cursor-pointer",
+                  cursor === i && "[&>td]:border-y-nav-border [&>td:first-child]:shadow-[inset_3px_0_0_var(--active)]",
+                  open && "[&>td]:bg-active/[0.07]"
+                )}
+                onClick={() => onOpen(m.id)}
               >
                 {selectable && (
                   <TableCell onClick={(e) => e.stopPropagation()}>
@@ -129,27 +222,27 @@ export function MessagesTable({
                     />
                   </TableCell>
                 )}
-                <TableCell className="font-mono whitespace-nowrap" title={fmtRelative(m.received_at)}>
-                  {fmtDateTime(m.received_at)}
-                </TableCell>
-                <TableCell>
-                  <DirectionBadge value={m.direction} />
-                </TableCell>
-                <TableCell className="max-w-56">
-                  <SenderCell m={m} />
-                </TableCell>
-                <TableCell className="max-w-44 truncate font-mono text-[11px]">
-                  {m.rcpt_to.join(", ")}
-                </TableCell>
-                <TableCell className="max-w-0 truncate">
-                  <Link
-                    to={`/messages/${encodeURIComponent(m.id)}`}
-                    className="hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
-                  </Link>
-                </TableCell>
+                {compact ? (
+                  <TableCell className="h-14 max-w-0">
+                    <CompactCell m={m} />
+                  </TableCell>
+                ) : (
+                  <>
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-label" title={fmtRelative(m.received_at)}>
+                      {fmtDateTime(m.received_at)}
+                    </TableCell>
+                    <TableCell>
+                      <DirectionBadge value={m.direction} />
+                    </TableCell>
+                    <TableCell className="max-w-52">
+                      <SenderCell m={m} />
+                    </TableCell>
+                    <TableCell className="max-w-40 truncate font-mono text-xs text-label">{m.rcpt_to.join(", ")}</TableCell>
+                    <TableCell className="max-w-0 truncate">
+                      {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+                    </TableCell>
+                  </>
+                )}
                 <TableCell className="text-right font-mono tabular-nums">{m.score}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
@@ -157,30 +250,36 @@ export function MessagesTable({
                     <StateBadge value={m.state} />
                   </div>
                 </TableCell>
-                <TableCell>
-                  <SeverityBadge value={m.top_severity} />
-                </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{m.findings_count}</TableCell>
+                {!compact && (
+                  <TableCell>
+                    <SeverityBadge value={m.top_severity} />
+                  </TableCell>
+                )}
+                {!compact && (
+                  <TableCell className="text-right font-mono tabular-nums text-label">{m.findings_count}</TableCell>
+                )}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
+            )
+          })}
+        </TableBody>
+      </Table>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <span>
-          {rows.length} loaded{q.hasNextPage ? ", more available" : ", end of list"}
+          Showing {first + 1}–{first + rows.length}
+          {hasNext ? "" : ` of ${first + rows.length}`}
           {q.isFetching && !q.isFetchingNextPage ? " · refreshing" : ""}
         </span>
-        {q.hasNextPage && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={q.isFetchingNextPage}
-            onClick={() => void q.fetchNextPage()}
-          >
-            {q.isFetchingNextPage ? "Loading…" : "Load next page"}
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
+            <ChevronLeftIcon /> Previous
           </Button>
-        )}
+          <span className="flex h-9 min-w-9 items-center justify-center rounded-md border bg-secondary px-2 font-medium text-foreground tabular-nums">
+            {pageIndex + 1}
+          </span>
+          <Button variant="outline" size="sm" disabled={!hasNext || q.isFetchingNextPage} onClick={() => void next()}>
+            {q.isFetchingNextPage ? "Loading…" : "Next"} <ChevronRightIcon />
+          </Button>
+        </div>
       </div>
     </div>
   )

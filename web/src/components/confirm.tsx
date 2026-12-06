@@ -1,4 +1,5 @@
 import type * as React from "react"
+import { ArchiveRestoreIcon, TriangleAlertIcon } from "lucide-react"
 
 import {
   AlertDialog,
@@ -10,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { cn } from "@/lib/utils"
 
 /** A confirmation step before an action that cannot be undone. */
 export function Confirm({
@@ -29,12 +31,23 @@ export function Confirm({
   destructive?: boolean
   onConfirm: () => void
 }) {
+  const Icon = destructive ? TriangleAlertIcon : ArchiveRestoreIcon
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription render={<div />}>{children}</AlertDialogDescription>
+          <div
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-md",
+              destructive ? "bg-tone-red-bg text-tone-red" : "bg-tone-green-bg text-tone-green"
+            )}
+          >
+            <Icon className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <AlertDialogTitle>{title}</AlertDialogTitle>
+            <AlertDialogDescription render={<div />}>{children}</AlertDialogDescription>
+          </div>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
