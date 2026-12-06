@@ -697,8 +697,16 @@ func expiryNotice(from, link, shown string) []byte {
 // partnerInvoice is the partner's monthly invoice; newBank adds the bank
 // details paragraph (genuine in the legitimate sample, "changed" in the twin).
 func partnerInvoice(b *builder, from string, newBank bool) []byte {
-	pdf := pdfDoc{lines: []string{"Partner Ltd - Invoice 2026-1207", "Services November 2026: EUR 4,250.00", "Due: 21 December 2026",
-		"View online: https://billing.partner.test/invoices/2026-1207"}, links: []string{"https://billing.partner.test/invoices/2026-1207"}, sig: true}.bytes()
+	pdf := pdfDoc{lines: []string{"Partner Ltd - Invoice 2026-1207", "Customer: Corp Ltd, Accounts Payable, alice@corp.test",
+		"Invoice date: 7 December 2026    Due: 21 December 2026", "",
+		"Item                                          Hours    Amount",
+		"Integration support, November 2026            30.0     EUR 2,850.00",
+		"Platform licence, monthly                      1       EUR 1,400.00",
+		"Total (VAT reverse charge)                             EUR 4,250.00", "",
+		"Payment by bank transfer to Example Bank AG, IBAN DE00 0000 0000 0000 0000 01, reference 2026-1207.",
+		"View online: https://billing.partner.test/invoices/2026-1207",
+		"Partner Ltd, 1 Example Street, Example City. Registered in the lab register under number 0000."},
+		links: []string{"https://billing.partner.test/invoices/2026-1207"}, sig: true}.bytes()
 	body := "Dear Alice,\n\nplease find attached invoice 2026-1207 for services in November 2026,\nEUR 4,250.00, due on 21 December 2026.\n\n"
 	if newBank {
 		if strings.Contains(from, "evil.test") {

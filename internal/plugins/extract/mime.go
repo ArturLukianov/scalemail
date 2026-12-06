@@ -48,11 +48,14 @@ func (p *MIME) Process(ctx context.Context, m *core.Message) (core.Delta, error)
 			}
 			return nil
 		}
-		att, hash := p.attachment(pt, &probs)
+		att, hash, extra := p.attachment(pt, &probs)
 		if em.add(att) {
 			nAttach++
 			if hash.Value != "" {
 				em.add(hash)
+			}
+			for _, a := range extra {
+				em.add(a)
 			}
 		}
 		return nil
@@ -110,6 +113,7 @@ func (p *MIME) bodyText(pt *part, probs *problems) (core.Artifact, bool) {
 		if res.PasswordFields > 0 {
 			attrs["password_fields"] = strconv.Itoa(res.PasswordFields)
 		}
+		analyzeActive(src).attrs(attrs)
 		if strings.TrimSpace(text) == "" && len(attrs) == 1 {
 			return core.Artifact{}, false
 		}
@@ -129,10 +133,15 @@ func (p *MIME) bodyText(pt *part, probs *problems) (core.Artifact, bool) {
 
 // attachment hashes the decoded content as it streams by, so that a large
 // file is never held in memory, and keeps the first bytes for detection.
-func (p *MIME) attachment(pt *part, probs *problems) (att, hash core.Artifact) {
+// HTML, SVG, ZIP, PDF and calendar files are also kept up to max_scan_bytes
+// for static inspection, which can add attributes and further artifacts
+// (archive members, the readable text of the file).
+func (p *MIME) attachment(pt *part, probs *problems) (att, hash core.Artifact, extra []core.Artifact) {
 	name := pt.name()
 	h := sha256.New()
 	head := make([]byte, 0, detectHead)
+	kind := scanKindOf(pt, nil)
+	var keep []byte
 	var size int64
 	buf := make([]byte, 32<<10)
 	for {
@@ -140,6 +149,12 @@ func (p *MIME) attachment(pt *part, probs *problems) (att, hash core.Artifact) {
 		if n > 0 {
 			if len(head) < detectHead {
 				head = append(head, buf[:min(n, detectHead-len(head))]...)
+			}
+			if kind == kindNone && size == 0 {
+				kind = scanKindOf(pt, head)
+			}
+			if kind != kindNone && len(keep) < p.lim.MaxScanBytes {
+				keep = append(keep, buf[:min(n, p.lim.MaxScanBytes-len(keep))]...)
 			}
 			if size < p.lim.MaxAttachmentBytes {
 				h.Write(buf[:min(int64(n), p.lim.MaxAttachmentBytes-size)])
@@ -173,17 +188,24 @@ func (p *MIME) attachment(pt *part, probs *problems) (att, hash core.Artifact) {
 	if pt.Embedded {
 		attrs["embedded"] = "true"
 	}
+	if kind != kindNone {
+		if int64(len(keep)) < size {
+			attrs["scan_truncated"] = "true"
+			probs.add(RuleLimitReached, "part %s: only the first max_scan_bytes=%d bytes inspected", pt.Path, p.lim.MaxScanBytes)
+		}
+		extra = p.inspect(kind, pt, name, keep, detectedType, attrs)
+	}
 	if size > p.lim.MaxAttachmentBytes {
 		attrs["hash_skipped"] = "too_large"
 		probs.add(RuleLimitReached, "part %s: %d bytes, larger than max_attachment_bytes=%d, not hashed",
 			pt.Path, size, p.lim.MaxAttachmentBytes)
-		return core.Artifact{Type: core.ArtifactAttachment, Value: name, Location: "attachment", Attrs: attrs}, core.Artifact{}
+		return core.Artifact{Type: core.ArtifactAttachment, Value: name, Location: "attachment", Attrs: attrs}, core.Artifact{}, extra
 	}
 	sum := hex.EncodeToString(h.Sum(nil))
 	attrs["sha256"] = sum
 	att = core.Artifact{Type: core.ArtifactAttachment, Value: name, Location: "attachment", Attrs: attrs}
 	hash = core.Artifact{Type: core.ArtifactHash, Value: "sha256:" + sum, Location: "attachment:" + name}
-	return att, hash
+	return att, hash, extra
 }
 
 var looseAddr = regexp.MustCompile(`[^\s<>()",;:@\[\]]{1,64}@[^\s<>()",;:@\[\]]{1,253}`)

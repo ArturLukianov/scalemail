@@ -30,13 +30,13 @@ ct-2-vhd	tag	6	HEUR-ATTACHMENT-EXECUTABLE
 ct-3-lnk	quarantine	10	HEUR-ATTACHMENT-DOUBLE-EXT HEUR-ATTACHMENT-EXECUTABLE
 ct-4-onenote	accept	0	
 ct-5-chm	tag	6	HEUR-ATTACHMENT-EXECUTABLE
-ct-6-zip-script	accept	0	
-ct-7-zip-lnk	accept	0	
+ct-6-zip-script	quarantine	10	HEUR-ATTACHMENT-DOUBLE-EXT HEUR-ATTACHMENT-EXECUTABLE
+ct-7-zip-lnk	tag	6	HEUR-ATTACHMENT-EXECUTABLE
 ct-8-zip-password	accept	4	HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE
-cal-1-ics-link	accept	0	
+cal-1-ics-link	accept	2	HEUR-URGENCY
 pdf-1-link-only	accept	0	
 pdf-2-link-objstm	accept	0	
-pdf-3-qr	accept	0	
+pdf-3-qr	accept	3	HEUR-QR-URL
 dc-1-device-code	accept	0	
 dc-2-consent	accept	0	
 ob-1-zero-width	accept	2	HEUR-URGENCY
