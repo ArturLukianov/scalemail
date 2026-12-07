@@ -7,6 +7,8 @@ import (
 
 	"golang.org/x/net/idna"
 	"golang.org/x/net/publicsuffix"
+
+	"scalemail/internal/mailaddr"
 )
 
 type fromInfo struct {
@@ -33,7 +35,7 @@ func parseFrom(h mail.Header) fromInfo {
 	seen := map[string]bool{}
 	count := 0
 	for _, f := range fields {
-		addrs, err := mail.ParseAddressList(f)
+		addrs, err := mailaddr.ParseList(f)
 		if err != nil {
 			if out.malformed == "" {
 				out.malformed = "From header does not parse: " + err.Error()

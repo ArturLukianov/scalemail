@@ -1,7 +1,6 @@
 package llm
 
 import (
-	netmail "net/mail"
 	"slices"
 	"strings"
 
@@ -9,6 +8,7 @@ import (
 	"golang.org/x/net/publicsuffix"
 
 	"scalemail/internal/core"
+	"scalemail/internal/mailaddr"
 	"scalemail/internal/orgctx"
 )
 
@@ -88,7 +88,7 @@ func linkRelation(host, senderOrg string, o *core.OrgContext) []string {
 // fromDomain is the domain of the single From address, lower case, or ""
 // for none, several or an unparsable header.
 func fromDomain(m *core.Message) string {
-	list, err := netmail.ParseAddressList(m.Header().Get("From"))
+	list, err := mailaddr.ParseList(m.Header().Get("From"))
 	if err != nil || len(list) != 1 {
 		return ""
 	}

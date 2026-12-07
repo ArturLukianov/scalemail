@@ -22,6 +22,7 @@ import (
 	"github.com/emersion/go-msgauth/dkim"
 
 	"scalemail/internal/core"
+	"scalemail/internal/mailaddr"
 	"scalemail/internal/plugins"
 )
 
@@ -198,7 +199,7 @@ func (p *Plugin) ownsFrom(h mail.Header) bool {
 	if len(froms) != 1 {
 		return false
 	}
-	addrs, err := mail.ParseAddressList(froms[0])
+	addrs, err := mailaddr.ParseList(froms[0])
 	if err != nil || len(addrs) != 1 {
 		return false
 	}
