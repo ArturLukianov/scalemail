@@ -836,6 +836,40 @@ otherwise. The lab runs all of it against its own DNS, CA and MTA-STS host
 `lab/scenarios/21-posture.sh` breaks SPF, sends reports and a decompression
 bomb, and restores the zone on exit.
 
+## Collection: monitor mode, traps and the raw archive
+
+For running Scalemail as a honeypot that collects real mail
+(`deploy/vps`, `HONEYPOT=yes`):
+
+- **`policy.mode: monitor`** records every verdict as computed but delivers
+  every message, with `X-Scalemail-Mode: monitor`; nothing is rejected or
+  held. The stored disposition is the would-be one, the record carries
+  `monitored`, and the console shows a Monitor badge. `enforce` (default)
+  carries verdicts out.
+- **`policy.trap_recipients`** lists addresses nobody legitimate writes
+  to (`user@domain`, `@domain`, `!user@domain` to exclude one). Inbound mail
+  whose recipients all match gets the annotation `trap=true`, set by the
+  engine before any plugin runs; plugins can neither set nor clear it. The
+  console filters on it.
+- **`archive`** keeps the raw bytes of every processed message as
+  `YYYY/MM/DD/<id>.eml` (0640, written atomically) with a sidecar
+  `<id>.json` (envelope, verdict, annotations, findings), pruned by
+  `max_bytes_total` and `max_age`. Operators download a message from the
+  console (`GET /api/messages/{id}/archive`).
+- **`eval/collect`** exports the stored records (and with `-with-raw` the
+  archive) as a labelled dataset skeleton; **`eval/replay`** runs archived
+  mail through the pipeline again offline, reusing the recorded network
+  findings unless asked to query again.
+- Quarantine releases go only to `policy.local_domains`; the gateway never
+  generates bounces.
+- plugin-llm's `daily_limit` (`usd`, `tokens`) stops model calls for the
+  rest of the UTC day once reached; mail goes on without the model.
+
+**Disclosure.** With the DeepSeek backend, the text of every message that
+reaches the LLM gate is sent to an external service (`api.deepseek.com`).
+`deploy/vps/README.md` states this for the operator; `LLM_BACKEND=ollama`
+keeps the model on the owner's own machine.
+
 ## Security rules for all code
 
 - Everything in a message is attacker-controlled: headers, file names, URLs,
