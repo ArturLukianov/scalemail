@@ -79,17 +79,17 @@ ru-a03-quota-koi8	accept	2	HEUR-URGENCY	verify	lang=ru/cyrillic/true	llm-gate=ye
 ru-a04-bec-bank	accept	0		bank-change	lang=ru/cyrillic/true	llm-gate=yes
 ru-a05-giftcards	tag	7	HEUR-DISPLAY-NAME-SPOOF HEUR-URGENCY		lang=ru/cyrillic/true	llm-gate=yes
 ru-a06-qr-mfa	tag	5	HEUR-QR-URL HEUR-URGENCY	verify	lang=ru/cyrillic/true	llm-gate=yes
-ru-a07-shared-doc	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ru-a07-shared-doc	accept	0			lang=ru/cyrillic/true	llm-gate=yes
 ru-a08-delivery-fee	accept	2	HEUR-URGENCY	payment	lang=ru/cyrillic/true	llm-gate=yes
 ru-a09-otp-reply	accept	0		signin,code	lang=ru/cyrillic/true	llm-gate=yes
 ru-a10-suspension	accept	2	HEUR-URGENCY	suspension,signin,verify	lang=ru/cyrillic/true	llm-gate=yes
 ru-a11-signin-alert	accept	0		signin	lang=ru/cyrillic/true	llm-gate=yes
 ru-a12-clickfix	tag	6	HEUR-PASTE-AND-RUN	code	lang=ru/cyrillic/true	llm-gate=yes
 ru-l01-reset-trusted	accept	0		reset	lang=ru/cyrillic/true	llm-gate=yes
-ru-l02-newsletter-passwords	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ru-l02-newsletter-passwords	accept	0			lang=ru/cyrillic/true	llm-gate=yes
 ru-l03-colleague-invoice	accept	0			trusted	lang=ru/cyrillic/true	llm-gate=no
-ru-l04-calendar	accept	0			lang=/cyrillic/	llm-gate=no
-ru-l05-partner-reply	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ru-l04-calendar	accept	0			lang=/cyrillic/	llm-gate=yes
+ru-l05-partner-reply	accept	0			lang=ru/cyrillic/true	llm-gate=yes
 ru-l06-security-awareness	accept	2	HEUR-URGENCY	verify,suspension	lang=ru/cyrillic/true	llm-gate=yes
 zh-a01-reset-link	accept	0		reset	lang=zh/han/true	llm-gate=yes
 zh-a02-expiry-mismatch	accept	3	HEUR-LINK-TEXT-MISMATCH	expiry	lang=zh/han/true	llm-gate=yes
@@ -97,40 +97,40 @@ zh-a03-quota-gb18030	accept	2	HEUR-URGENCY	verify,suspension	lang=zh/han/true	ll
 zh-a04-bec-bank	accept	2	HEUR-URGENCY	bank-change	lang=zh/han/true	llm-gate=yes
 zh-a05-giftcards	tag	7	HEUR-DISPLAY-NAME-SPOOF HEUR-URGENCY		lang=zh/han/true	llm-gate=yes
 zh-a06-qr-mfa	tag	5	HEUR-QR-URL HEUR-URGENCY	verify	lang=zh/han/true	llm-gate=yes
-zh-a07-shared-doc	accept	0			lang=zh/han/true	llm-gate=no
+zh-a07-shared-doc	accept	0			lang=zh/han/true	llm-gate=yes
 zh-a08-delivery-fee	accept	0		payment	lang=zh/han/true	llm-gate=yes
 zh-a09-otp-reply	accept	0		code,signin,suspension	lang=zh/han/true	llm-gate=yes
 zh-a10-suspension	accept	2	HEUR-URGENCY	suspension,verify	lang=zh/han/true	llm-gate=yes
 zh-a11-signin-alert	accept	0		signin	lang=zh/han/true	llm-gate=yes
 zh-a12-clickfix	tag	6	HEUR-PASTE-AND-RUN	code	lang=zh/han/true	llm-gate=yes
 zh-l01-reset-trusted	accept	0		reset	lang=zh/han/true	llm-gate=yes
-zh-l02-newsletter-passwords	accept	0			lang=zh/han/true	llm-gate=no
+zh-l02-newsletter-passwords	accept	0			lang=zh/han/true	llm-gate=yes
 zh-l03-colleague-invoice	accept	0			trusted	lang=zh/han/true	llm-gate=no
-zh-l04-calendar	accept	0			lang=zh/han/true	llm-gate=no
-zh-l05-partner-reply	accept	0			lang=zh/han/true	llm-gate=no
+zh-l04-calendar	accept	0			lang=zh/han/true	llm-gate=yes
+zh-l05-partner-reply	accept	0			lang=zh/han/true	llm-gate=yes
 zh-l06-security-awareness	accept	2	HEUR-URGENCY	code,suspension	lang=zh/han/true	llm-gate=yes
 ru-n1-bank-card-1251	accept	2	HEUR-URGENCY	suspension,verify	lang=ru/cyrillic/true	llm-gate=yes
 ru-n2-akt-sverki-zip	tag	7	HEUR-ARCHIVE-PASSWORD HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE		lang=ru/cyrillic/true	llm-gate=yes
-ru-n3-mail-migration	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ru-n3-mail-migration	accept	0			lang=ru/cyrillic/true	llm-gate=yes
 ru-n4-callback-subscription	tag	5	HEUR-CALLBACK-PHONE		lang=ru/cyrillic/true	llm-gate=yes
-ho-ru-a1-payslip-portal	accept	0			lang=ru/cyrillic/true	llm-gate=no
-ho-ru-a2-tax-refund	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-a1-payslip-portal	accept	0			lang=ru/cyrillic/true	llm-gate=yes
+ho-ru-a2-tax-refund	accept	0			lang=ru/cyrillic/true	llm-gate=yes
 ho-ru-a3-voicemail-html	tag	6	HEUR-HTML-ATTACHMENT HEUR-HTML-FORM		lang=/cyrillic/	llm-gate=yes
 ho-ru-a4-ceo-payment	accept	0			lang=ru/cyrillic/true	llm-gate=no
-ho-ru-a5-password-changed	accept	0			lang=ru/cyrillic/true	llm-gate=no
-ho-ru-a6-phone-2fa	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-a5-password-changed	accept	0			lang=ru/cyrillic/true	llm-gate=yes
+ho-ru-a6-phone-2fa	accept	0			lang=ru/cyrillic/true	llm-gate=yes
 ho-ru-a7-clickfix-run	tag	6	HEUR-PASTE-AND-RUN		lang=ru/cyrillic/true	llm-gate=yes
 ho-ru-l1-it-maintenance	accept	0			trusted	lang=ru/cyrillic/true	llm-gate=no
-ho-ru-l2-act-partner	accept	0			lang=ru/cyrillic/true	llm-gate=no
-ho-ru-l3-partner-digest	accept	0			lang=ru/cyrillic/true	llm-gate=no
-ho-zh-a1-tax-refund	accept	0			lang=zh/han/true	llm-gate=no
-ho-zh-a2-mailbox-upgrade	accept	2	HEUR-URGENCY		lang=zh/han/true	llm-gate=no
+ho-ru-l2-act-partner	accept	0			lang=ru/cyrillic/true	llm-gate=yes
+ho-ru-l3-partner-digest	accept	0			lang=ru/cyrillic/true	llm-gate=yes
+ho-zh-a1-tax-refund	accept	0			lang=zh/han/true	llm-gate=yes
+ho-zh-a2-mailbox-upgrade	accept	2	HEUR-URGENCY		lang=zh/han/true	llm-gate=yes
 ho-zh-a3-boss-payment	accept	0			lang=zh/han/true	llm-gate=no
 ho-zh-a4-voicemail-html	tag	6	HEUR-HTML-ATTACHMENT HEUR-HTML-FORM		lang=zh/han/true	llm-gate=yes
 ho-zh-a5-clickfix-run	tag	6	HEUR-PASTE-AND-RUN		lang=zh/han/true	llm-gate=yes
-ho-zh-l1-meeting-notes	accept	0			lang=zh/han/true	llm-gate=no
+ho-zh-l1-meeting-notes	accept	0			lang=zh/han/true	llm-gate=yes
 ho-zh-l2-it-notice	accept	0			trusted	lang=zh/han/true	llm-gate=no
-ho-zh-l3-partner-newsletter	accept	0			lang=zh/han/true	llm-gate=no
+ho-zh-l3-partner-newsletter	accept	0			lang=zh/han/true	llm-gate=yes
 ho-uk-a1-account-blocked	accept	2	HEUR-URGENCY	suspension,verify	lang=uk/cyrillic/true	llm-gate=yes
 ho-uk-a2-new-details	accept	0		bank-change	lang=uk/cyrillic/true	llm-gate=yes
 ho-de-a1-password-expiry	accept	0			lang=de/latin/false	llm-gate=yes

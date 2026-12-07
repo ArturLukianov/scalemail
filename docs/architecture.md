@@ -594,7 +594,7 @@ gate for the LLM (and the example configuration's) is
 
 ```
 (score >= 3 || annotations["topic.account"] != ""
-  || (annotations["lang.covered"] == "false" && direction == "inbound"
+  || (direction == "inbound"
       && (has("url") || has("qr") || has("attachment"))))
 && score < 20 && annotations["trust.sender"] != "true"
 ```
@@ -668,11 +668,13 @@ lures that contain a negated clause. The LLM plugin's injection patterns
 have Russian, Ukrainian and Chinese versions, and the page check's paste
 and run and captcha wording has Russian and Chinese alternatives.
 
-**The model as the fallback.** Mail in a language without a pack is not
-covered by any wording rule, so the gate sends inbound mail with
-`lang.covered == "false"` to the model when it carries a link, a QR code or
-an attachment, even at score 0 (still never for a trusted sender or a
-message rejected anyway). The prompt says that the mail may be in any
+**The model as the fallback.** Wording rules only know the phrases in
+their packs: on held-out Russian and Chinese samples the packs alone caught
+4 of 12 attacks (`eval/results/multilingual-static.md`). So the gate sends
+every inbound message that carries a link, a QR code or an attachment to
+the model, whatever its language and even at score 0 (still never for a
+trusted sender or a message rejected anyway). `lang.covered` stays as an
+annotation for narrower gates where model calls are costly. The prompt says that the mail may be in any
 language and that the answer stays English: keys, verdict and categories
 as written, details in English. The answer parser refuses a translated
 verdict.

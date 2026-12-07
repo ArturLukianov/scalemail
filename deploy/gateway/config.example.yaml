@@ -258,9 +258,8 @@ plugins:
     on_error: ignore # model down or slow: keep the verdict of the other stages
     # Asked when the static stages found something (score 3 or more) or the
     # mail is about an account (password reset, sign-in, code, bank details:
-    # topic.account from heuristics), or it is inbound mail in a language
-    # without a phrase pack (lang.covered=false) that carries a link, a QR
-    # code or an attachment; never for a trusted sender (trust plugin) and
+    # topic.account from heuristics), or it is inbound mail that carries a
+    # link, a QR code or an attachment, in any language; never for a trusted sender (trust plugin) and
     # never once the message is rejected anyway.
-    when: (score >= 3 || annotations["topic.account"] != "" || (annotations["lang.covered"] == "false" && direction == "inbound" && (has("url") || has("qr") || has("attachment")))) && score < 20 && annotations["trust.sender"] != "true"
+    when: (score >= 3 || annotations["topic.account"] != "" || (direction == "inbound" && (has("url") || has("qr") || has("attachment")))) && score < 20 && annotations["trust.sender"] != "true"
     max_score: 10

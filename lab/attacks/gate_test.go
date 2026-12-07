@@ -57,10 +57,12 @@ func TestLLMGate(t *testing.T) {
 		{"uncovered, trusted sender", msg{0, core.Inbound, with(uncovered, "trust.sender", "true"), []core.ArtifactType{core.ArtifactURL}}, false},
 		{"uncovered, rejected anyway", msg{20, core.Inbound, uncovered, []core.ArtifactType{core.ArtifactURL}}, false},
 		{"uncovered, outbound", msg{0, core.Outbound, uncovered, []core.ArtifactType{core.ArtifactURL}}, false},
-		{"covered, score 0, link", msg{0, core.Inbound, covered, []core.ArtifactType{core.ArtifactURL}}, false},
+		{"covered, score 0, link", msg{0, core.Inbound, covered, []core.ArtifactType{core.ArtifactURL}}, true},
+		{"covered, score 0, nothing to act on", msg{0, core.Inbound, covered, nil}, false},
+		{"covered, trusted sender, link", msg{0, core.Inbound, with(covered, "trust.sender", "true"), []core.ArtifactType{core.ArtifactURL}}, false},
 		{"covered, score 3", msg{3, core.Inbound, covered, nil}, true},
 		{"covered, account topic", msg{0, core.Inbound, with(covered, "topic.account", "reset"), nil}, true},
-		{"unknown language (short text), link", msg{0, core.Inbound, map[string]string{}, []core.ArtifactType{core.ArtifactURL}}, false},
+		{"unknown language (short text), link", msg{0, core.Inbound, map[string]string{}, []core.ArtifactType{core.ArtifactURL}}, true},
 	}
 	for _, c := range cases {
 		m := &core.Message{Score: c.m.score, Direction: c.m.dir, Annotations: c.m.ann}
