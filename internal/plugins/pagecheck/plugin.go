@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"scalemail/internal/core"
+	"scalemail/internal/plugins/llm"
 )
 
 const Version = "1.0.0"
@@ -69,7 +70,10 @@ func New(cfg Config, resolver Resolver, log *slog.Logger) (*Plugin, error) {
 		case "fake":
 			p.backend = fakeBackend{model: cfg.LLM.Model}
 		case "openai":
-			p.backend = &openAIBackend{cfg: cfg.LLM, client: &http.Client{}}
+			p.backend = llm.NewOpenAIBackend(llm.BackendConfig{
+				Name: "pagecheck", Type: "openai", BaseURL: cfg.LLM.BaseURL, Model: cfg.LLM.Model,
+				Timeout: cfg.LLM.Timeout, MaxTokens: cfg.LLM.MaxTokens,
+			}, "", &http.Client{})
 		}
 	}
 	return p, nil
