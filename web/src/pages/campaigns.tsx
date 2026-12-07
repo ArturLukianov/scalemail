@@ -36,8 +36,7 @@ const FILTER_KEYS = ["q", "technique", "got"] as const
 type Row = Campaign & { rank: number }
 
 const SORTS = {
-  risk: (a: Row, b: Row) => b.rank - a.rank,
-  sender: (a: Row, b: Row) => (a.senders[0] ?? "").localeCompare(b.senders[0] ?? ""),
+  risk: (a: Row, b: Row) => a.rank - b.rank,
   messages: (a: Row, b: Row) => a.messages - b.messages,
   got: (a: Row, b: Row) => a.got_through - b.got_through,
   blocked: (a: Row, b: Row) => blocked(a) - blocked(b),
@@ -324,7 +323,7 @@ export function CampaignsPage() {
   const dir = sortParam.startsWith("-") ? -1 : 1
   const sortKey = sortParam.replace(/^-/, "")
   const sort: SortKey = sortKey in SORTS ? (sortKey as SortKey) : "risk"
-  const sortBy = (k: SortKey) => set({ sort: sort === k ? (dir === 1 ? `-${k}` : k) : k === "sender" ? k : `-${k}` })
+  const sortBy = (k: SortKey) => set({ sort: sort === k ? (dir === 1 ? `-${k}` : k) : `-${k}` })
   const active = FILTER_KEYS.filter((k) => params.get(k)).length
   const reset = () => set(Object.fromEntries(FILTER_KEYS.map((k) => [k, undefined])))
   const commitQ = React.useCallback((v: string) => set({ q: v.trim() || undefined }), [set])
@@ -405,7 +404,7 @@ export function CampaignsPage() {
         <Table>
           <TableHeader>
             <tr>
-              <SortHead k="sender" sort={sort} dir={dir} onSort={sortBy} className="w-full">
+              <SortHead k="risk" sort={sort} dir={dir} onSort={sortBy} className="w-full">
                 Campaign
               </SortHead>
               {wide && <TableHead className="w-64">Techniques</TableHead>}

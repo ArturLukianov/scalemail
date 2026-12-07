@@ -111,6 +111,9 @@ describe("campaigns page", () => {
     expect(await screen.findByText(base.description)).toBeInTheDocument()
     expect(screen.getByText(other.description)).toBeInTheDocument()
     expect(calls).toContain("/api/campaigns?since=7d")
+    // The server's ranking is the default order.
+    const rows = () => screen.getAllByRole("row").slice(1).map((r) => r.textContent ?? "")
+    expect(rows()[0]).toContain(base.description)
 
     await user.click(screen.getByRole("button", { name: /Got through/ }))
     expect(router.state.location.search).toContain("got=1")
