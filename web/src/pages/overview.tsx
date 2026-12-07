@@ -18,7 +18,7 @@ import {
 import { DISPOSITIONS, type Disposition, type Overview, type Window } from "@/api/client"
 import { useOverview } from "@/api/hooks"
 import { Page, PageHeader, StatTile } from "@/components/page"
-import { SummaryCard } from "@/components/summary-card"
+import { ProblemsCard, TopCampaignsCard } from "@/components/overview-cards"
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/states"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
@@ -198,7 +198,8 @@ export function OverviewPage() {
   return (
     <Page>
       {header}
-      <SummaryCard key={win} win={win} />
+      <ProblemsCard />
+      <TopCampaignsCard win={win} />
       <div className="grid gap-6 xl:grid-cols-3">
         <section className="flex flex-col gap-3">
           <SectionTitle>Traffic</SectionTitle>

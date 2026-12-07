@@ -44,6 +44,7 @@ const router = createBrowserRouter([
       { path: "messages", lazy: async () => ({ Component: (await import("@/pages/messages")).MessagesPage }) },
       { path: "messages/:id", lazy: async () => ({ Component: (await import("@/pages/message")).MessagePage }) },
       { path: "quarantine", lazy: async () => ({ Component: (await import("@/pages/quarantine")).QuarantinePage }) },
+      { path: "campaigns", lazy: async () => ({ Component: (await import("@/pages/campaigns")).CampaignsPage }) },
       { path: "rules", lazy: async () => ({ Component: (await import("@/pages/rules")).RulesPage }) },
       { path: "plugins", lazy: async () => ({ Component: (await import("@/pages/plugins")).PluginsPage }) },
       { path: "feeds", lazy: async () => ({ Component: (await import("@/pages/feeds")).FeedsPage }) },

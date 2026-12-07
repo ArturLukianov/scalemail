@@ -316,6 +316,37 @@ describe("sidebar", () => {
     expect(screen.queryByRole("link", { name: "Audit log" })).toBeNull()
   })
 
+  const problemsApi: Handler = (c) =>
+    c.path === "/api/stats/problems"
+      ? json({
+          plugins: [{ plugin: "llm", runs: 5, errors: 2, slow: false, p95_ms: 1, timeout_ms: 20000, unhealthy: false }],
+          feeds: [{ name: "a", last_error: "x" }, { name: "b", last_error: "y" }],
+        })
+      : undefined
+
+  it("marks Plugins and Feeds when they have problems", async () => {
+    mockApi(meAs("observer"), problemsApi)
+    layout()
+    expect(await screen.findByText("2")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Plugins/ })).toHaveTextContent("Plugins1")
+    expect(screen.getByRole("link", { name: /Feeds/ })).toHaveTextContent("Feeds2")
+    expect(screen.getByRole("link", { name: "Campaigns" })).toHaveAttribute("href", "/campaigns")
+  })
+
+  it("shows the problem dots in the collapsed sidebar too", async () => {
+    localStorage.setItem("scalemail-sidebar", "collapsed")
+    try {
+      mockApi(meAs("observer"), problemsApi)
+      layout()
+      const plugins = await screen.findByRole("link", { name: "Plugins" })
+      await waitFor(() => expect(plugins.querySelector(".bg-tone-red")).not.toBeNull())
+      expect(screen.getByRole("link", { name: "Feeds" }).querySelector(".bg-tone-red")).not.toBeNull()
+      expect(screen.getByRole("link", { name: "Rules" }).querySelector(".bg-tone-red")).toBeNull()
+    } finally {
+      localStorage.removeItem("scalemail-sidebar")
+    }
+  })
+
   it("has no user menu without login", async () => {
     mockApi((c) => (c.path === "/api/auth/me" ? json({ name: "anonymous", role: "admin", auth_mode: "none" }) : undefined))
     layout()

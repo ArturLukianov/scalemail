@@ -33,6 +33,7 @@ for (const c of candidates) {
   }
 }
 const topRule = (await api("/api/stats/overview?since=30d")).top_rules[0]?.rule_id ?? "HEUR-DISPLAY-NAME-SPOOF"
+const topCampaign = (await api("/api/campaigns?since=7d")).items[0]?.id
 
 const pages = [
   ["overview", "/"],
@@ -42,6 +43,8 @@ const pages = [
   ["message-hostile", `/messages/${hostile.id}`],
   ["message-held", `/messages/${held.id}`],
   ["quarantine", "/quarantine"],
+  ["campaigns", "/campaigns?since=7d"],
+  ...(topCampaign ? [["campaigns-panel", `/campaigns?since=7d&campaign=${topCampaign}`]] : []),
   ["rules", "/rules"],
   ["rules-panel", `/rules?rule=${encodeURIComponent(topRule)}`],
   ["plugins", "/plugins"],
@@ -83,7 +86,7 @@ for (const theme of ["light", "dark"]) {
   for (const [name, url] of pages) {
     await page.goto(base + url, { waitUntil: "networkidle" })
     await page.waitForTimeout(400)
-    if (name === "message-hostile" || name === "messages-panel") {
+    if (name === "message-hostile" || name === "messages-panel" || name === "campaigns-panel") {
       const scripts = await page.locator("main script, main img, main iframe").count()
       if (scripts) problems.push(`[${theme}] ${name}: message produced ${scripts} script/img/iframe elements`)
       if (await page.evaluate(() => window.__pwned)) problems.push(`[${theme}] hostile markup executed`)
@@ -102,17 +105,6 @@ for (const theme of ["light", "dark"]) {
     await shot("highlight")
   } else {
     problems.push(`[${theme}] no highlighted finding in message ${marked.id}`)
-  }
-
-  // The summary worded by the model, when the gateway has a summary: block
-  // (point it at a fake endpoint; never a paid API from this script).
-  await page.goto(base + "/", { waitUntil: "networkidle" })
-  const writeUp = page.getByRole("button", { name: "Write up" })
-  if (await writeUp.count()) {
-    await writeUp.click()
-    await page.locator("figure blockquote").waitFor()
-    await page.waitForTimeout(200)
-    await shot("overview-summary")
   }
 
   // The filter menu open.

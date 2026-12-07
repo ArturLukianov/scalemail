@@ -852,7 +852,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/stats/summary": {
+    "/stats/problems": {
         parameters: {
             query?: never;
             header?: never;
@@ -860,8 +860,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A digest of the window against the previous window of the same length
-         * @description Computed from stored data only: message counts now and in the previous window, the most frequent rules, rules not seen in the previous window, the sender domains most often quarantined or rejected (only valid host names, in ASCII form), enabled plugins with errors or a p95 of at least half their timeout, feeds whose last refresh failed, and the messages held now.
+         * What needs a look about the gateway itself
+         * @description Enabled plugins with errors in the window, a p95 duration of at least half their timeout, or a failed health check, and feeds whose last refresh failed. Error texts are clipped to 200 characters. Empty lists when all is well.
          */
         get: {
             parameters: {
@@ -875,13 +875,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The digest */
+                /** @description The problems */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Summary"];
+                        "application/json": components["schemas"]["Problems"];
                     };
                 };
                 400: components["responses"]["Error"];
@@ -897,20 +897,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/stats/summary/rewrite": {
+    "/campaigns": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Word the digest with the configured language model
-         * @description Sends only the digest's counts, durations, rule IDs and plugin, feed and sender domain names to the model configured under `summary:` and returns its 2 to 4 sentences as plain text. Answers are cached per window and data hash. 404 when no model is configured, 502 when the model fails or answers in the wrong form.
+         * Campaigns of related flagged mail in the window
+         * @description Messages of the window that were tagged, quarantined or rejected, and accepted ones with a scoring finding, grouped by shared sender address, link domain or normalised subject (internal/campaigns). Only groups with at least one tagged, quarantined or rejected message are listed, most urgent first: mail that got through, then size. Computed from stored data on every request; at most the 2000 newest messages are read. Senders and subjects are attacker-written text.
          */
-        post: {
+        get: {
             parameters: {
                 query?: {
                     /** @description Window: 1h, 24h, 7d or 30d */
@@ -922,23 +920,78 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description The model's wording */
+                /** @description Campaigns */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["SummaryRewrite"];
+                        "application/json": {
+                            items: components["schemas"]["Campaign"][];
+                            /** @description Messages clustered */
+                            scanned: number;
+                            /** @description The window had more messages than were read */
+                            truncated: boolean;
+                        };
                     };
                 };
                 400: components["responses"]["Error"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Error"];
-                404: components["responses"]["Error"];
-                502: components["responses"]["Error"];
-                503: components["responses"]["Error"];
+                403: components["responses"]["Forbidden"];
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * One campaign with its messages
+         * @description The campaign as in the list, with up to 200 of its messages, newest first. 404 when no campaign of the window has this ID.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Window: 1h, 24h, 7d or 30d */
+                    since?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The campaign */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CampaignDetail"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1329,65 +1382,87 @@ export interface components {
                 count: number;
             }[];
         };
-        Summary: {
-            window: string;
-            /**
-             * Format: date-time
-             * @description Start of the window; the previous window ends here
-             */
-            from: string;
-            /** Format: date-time */
-            to: string;
-            total: number;
-            previous_total: number;
-            by_disposition: {
-                [key: string]: number;
-            };
-            previous_by_disposition: {
-                [key: string]: number;
-            };
-            /** @description Held now */
-            held: number;
-            /** @description At most 3, most frequent first */
-            top_rules: components["schemas"]["SummaryRule"][];
-            /** @description At most 5 rules that fired in the window and not in the previous one */
-            new_rules: components["schemas"]["SummaryRule"][];
-            /** @description At most 3 envelope sender domains of quarantined or rejected mail */
-            sender_domains: {
-                domain: string;
-                count: number;
-            }[];
-            /** @description Enabled plugins with errors or a p95 of at least half their timeout */
+        Problems: {
             plugins: {
                 plugin: string;
                 runs: number;
+                /** @description Failed runs in the window */
                 errors: number;
+                /** @description The latest error text, clipped */
+                last_error?: string;
+                /**
+                 * Format: date-time
+                 * @description When the latest error happened
+                 */
+                last_seen?: string;
+                /** @description p95 is at least half the timeout */
+                slow: boolean;
                 p95_ms: number;
                 timeout_ms: number;
-                slow: boolean;
+                /** @description The last health check of a remote plugin failed */
+                unhealthy: boolean;
             }[];
-            /** @description Names of feeds whose last refresh failed */
-            feeds_failing: string[];
-            /** @description Identifies the data the model would see */
-            hash: string;
-            /** @description Whether POST /stats/summary/rewrite is configured */
-            rewrite_available: boolean;
+            feeds: {
+                name: string;
+                last_error: string;
+                /**
+                 * Format: date-time
+                 * @description Failing since; absent if it never loaded
+                 */
+                last_success?: string;
+            }[];
         };
-        SummaryRule: {
-            rule_id: string;
-            count: number;
-            /** @description Count in the previous window */
-            previous: number;
-        };
-        SummaryRewrite: {
-            /** @description Plain text written by the model; never HTML */
-            text: string;
-            model: string;
-            /** @description hash of the digest it was written from */
-            hash: string;
+        Campaign: {
+            /** @description Stable while the campaign's oldest message stays in the window */
+            id: string;
+            /** @description One sentence built from the facts; contains sender addresses */
+            description: string;
+            messages: number;
+            /** @description Distinct envelope recipients */
+            recipients: number;
             /** Format: date-time */
-            generated_at: string;
-            cached: boolean;
+            first_seen: string;
+            /** Format: date-time */
+            last_seen: string;
+            counts: {
+                rejected: number;
+                quarantined: number;
+                tagged: number;
+                /** @description Accepted */
+                delivered: number;
+            };
+            /** @description Tagged plus delivered */
+            got_through: number;
+            /** @description Held in quarantine now */
+            held: number;
+            /** @description Up to 5 From addresses, most frequent first */
+            senders: string[];
+            senders_total: number;
+            /** @description Organisational domains of the senders */
+            sender_domains: string[];
+            /** @description Up to 5 link host names */
+            link_domains: string[];
+            link_domains_total: number;
+            techniques: ("qr_code" | "pdf_link" | "html_attachment" | "archive" | "executable" | "paste_and_run" | "device_code" | "oauth_consent" | "callback_phone" | "calendar_lure" | "html_form" | "redirect" | "lookalike" | "display_name_spoof" | "new_domain" | "dmarc_fail" | "spf_fail" | "ioc_feed" | "page_check" | "prompt_injection")[];
+            lookalikes: {
+                domain: string;
+                imitates: string;
+            }[];
+            newest_domain?: {
+                domain: string;
+                age_days: number;
+            };
+            rules: {
+                rule_id: string;
+                count: number;
+            }[];
+            account_topics: string[];
+            /** @description Up to 3, cleaned to one line; attacker-written */
+            subjects: string[];
+            grouped_by: ("sender" | "link_domain" | "subject" | "rules")[];
+        };
+        CampaignDetail: components["schemas"]["Campaign"] & {
+            message_list: components["schemas"]["MessageSummary"][];
         };
         PluginStats: {
             plugin: string;
