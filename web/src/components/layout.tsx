@@ -218,7 +218,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
           <>
             <NavLink to="/" className="flex items-center gap-2.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Logo className="size-6" />
-              <span className="text-lg font-semibold tracking-tight text-brand">Scalemail</span>
+              <span className="text-lg font-semibold tracking-tight text-[#15803d] dark:text-[#4ade80]">Scalemail</span>
             </NavLink>
             <button
               type="button"
@@ -325,14 +325,25 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
 
 /** Six armour scales in the shape of an envelope flap. */
 export function Logo({ className }: { className?: string }) {
-  const scale = (x: number, y: number) => `M${x} ${y}h8v5a4 4 0 0 1 -8 0z`
+  const scale = (x: number, y: number, w = 7.2) => `M${x} ${y}h${w}v5a${w / 2} ${w / 2} 0 0 1 -${w} 0z`
+  const row = (y: number, xs: number[], w?: number) => xs.map((x) => scale(w ? x : x + 0.4, y, w)).join("")
+  const id = React.useId()
+  const cut = { fill: "#000", stroke: "#000", strokeWidth: 1.6, strokeLinejoin: "round" as const }
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <g stroke="var(--background)" strokeWidth="1.6" strokeLinejoin="round">
-        <path d={scale(12, 19.5)} fill="#15803d" />
-        <path d={scale(8, 13) + scale(16, 13)} fill="#22a34a" />
-        <path d={scale(4, 6.5) + scale(12, 6.5) + scale(20, 6.5)} fill="#4ade80" />
-      </g>
+      <defs>
+        <mask id={`${id}a`}>
+          <rect width="32" height="32" fill="#fff" />
+          <path d={row(6.5, [4, 12, 20], 8)} {...cut} />
+        </mask>
+        <mask id={`${id}b`}>
+          <rect width="32" height="32" fill="#fff" />
+          <path d={row(13, [8, 16], 8)} {...cut} />
+        </mask>
+      </defs>
+      <path d={row(6.5, [4, 12, 20])} fill="#4ade80" />
+      <path d={row(13, [8, 16])} fill="#22a34a" mask={`url(#${id}a)`} />
+      <path d={row(19.5, [12])} fill="#15803d" mask={`url(#${id}b)`} />
     </svg>
   )
 }

@@ -132,6 +132,7 @@ describe("company context page", () => {
         { status: 400, headers: { "Content-Type": "application/json" } }
       )
     )
+    await user.click(await screen.findByRole("tab", { name: /People/ }))
     const address = await screen.findByLabelText("Address")
     await user.clear(address)
     await user.type(address, "Alice <alice@corp.test>")
@@ -147,6 +148,7 @@ describe("company context page", () => {
   it("edits the trusted domains and checks them", async () => {
     const user = userEvent.setup()
     const { calls } = setup(edited)
+    await user.click(await screen.findByRole("tab", { name: /Trusted domains/ }))
     const input = await screen.findByLabelText("Trusted domains", { selector: "input" })
     await user.type(input, "https://payroll.test/{Enter}")
     expect(screen.getByText(/not a domain name/)).toBeInTheDocument()
