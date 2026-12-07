@@ -25,6 +25,7 @@ const (
 	ActionBlocklistAdd    = "blocklist.add"
 	ActionBlocklistUpdate = "blocklist.update"
 	ActionBlocklistDelete = "blocklist.delete"
+	ActionPostureCheck    = "posture.check"
 )
 
 // AuditActions lists every action, for the API's filter.
@@ -32,7 +33,7 @@ var AuditActions = []string{
 	ActionLogin, ActionLogout, ActionPasswordChange, ActionRelease, ActionDelete,
 	ActionContextUpdate, ActionContextReset, ActionUserCreate, ActionUserRole,
 	ActionUserDisable, ActionUserEnable, ActionUserPassword, ActionUserDelete,
-	ActionBlocklistAdd, ActionBlocklistUpdate, ActionBlocklistDelete,
+	ActionBlocklistAdd, ActionBlocklistUpdate, ActionBlocklistDelete, ActionPostureCheck,
 }
 
 // Audit results.

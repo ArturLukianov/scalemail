@@ -3,11 +3,14 @@ package api
 import (
 	"net/http"
 	"time"
+
+	"scalemail/internal/posture"
 )
 
 // Problems are what needs the operator's attention about the gateway
 // itself: enabled plugins that failed or ran slow in the window, remote
-// plugins whose health check failed, and feeds whose last refresh failed.
+// plugins whose health check failed, feeds whose last refresh failed, and
+// own-domain posture checks in warn or fail.
 // The console polls it for the overview card and the navigation dots.
 
 // slowShare: a plugin is slow when its p95 reaches this share of its
@@ -33,8 +36,9 @@ type feedProblem struct {
 }
 
 type problems struct {
-	Plugins []pluginProblem `json:"plugins"`
-	Feeds   []feedProblem   `json:"feeds"`
+	Plugins []pluginProblem   `json:"plugins"`
+	Feeds   []feedProblem     `json:"feeds"`
+	Posture []posture.Problem `json:"posture"`
 }
 
 func (s *server) problems(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +48,7 @@ func (s *server) problems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	since := time.Now().Add(-win)
-	out := problems{Plugins: []pluginProblem{}, Feeds: []feedProblem{}}
+	out := problems{Plugins: []pluginProblem{}, Feeds: []feedProblem{}, Posture: []posture.Problem{}}
 	if c := s.opts.Config; c != nil {
 		aggs, err := s.opts.Store.PluginStats(r.Context(), since)
 		if err != nil {
@@ -94,6 +98,16 @@ func (s *server) problems(w http.ResponseWriter, r *http.Request) {
 			}
 			out.Feeds = append(out.Feeds, fp)
 		}
+	}
+	// Posture problems are the current state of the own domains, not
+	// events of the window.
+	if s.opts.Posture != nil {
+		pp, err := s.opts.Posture.Problems(r.Context())
+		if err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+		out.Posture = pp
 	}
 	writeJSON(w, http.StatusOK, out)
 }

@@ -456,8 +456,9 @@ paths:
       description: >
         Enabled plugins with errors in the window, a p95 duration of at least
         half their timeout, or a failed health check, and feeds whose last
-        refresh failed. Error texts are clipped to 200 characters. Empty
-        lists when all is well.
+        refresh failed, and own-domain posture checks now in warn or fail.
+        Error texts are clipped to 200 characters. Empty lists when all is
+        well.
       parameters:
         - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
       responses:
@@ -809,6 +810,135 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
 
+  /posture:
+    get:
+      summary: Own domains with the status of their mail security records
+      x-min-role: observer
+      description: >
+        Each own domain (policy.local_domains and the company context's
+        domains) with its overall status and one entry per check family
+        (spf, dkim, dmarc, mx, tls, mta_sts, tls_rpt, dnssec, ptr, dnsbl):
+        the family's worst check. Codes and parameters are translated by the
+        console. 404 when posture checks are off.
+      responses:
+        '200':
+          description: The domains
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PostureOverview'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+  /posture/check:
+    post:
+      summary: Run the checks now
+      x-min-role: operator
+      description: >
+        Runs the checks of one own domain (or all without a body) and waits
+        up to 20 s: 200 when the run finished, 202 when it goes on in the
+        background or another run is in progress. At most one manual run
+        every 15 s (429 with Retry-After). Audited.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                domain: {type: string, description: 'An own domain; empty or absent: all'}
+      responses:
+        '200':
+          description: The run finished
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PostureCheckResult'}
+        '202':
+          description: The run goes on
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PostureCheckResult'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '429':
+          description: A manual run was started moments ago; wait for Retry-After seconds
+          headers:
+            Retry-After: {schema: {type: integer}}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: {type: string}
+  /posture/{domain}:
+    parameters:
+      - {name: domain, in: path, required: true, schema: {type: string}}
+    get:
+      summary: One own domain's checks, status changes and timeline
+      x-min-role: observer
+      description: >
+        Every sub-check with its status, result code and parameters, the
+        remediation hint (code, parameters, and the record to publish when
+        it can be computed), the raw records seen and certificate details.
+        Record contents come from DNS and remote servers: show them as text.
+        Changes cover 90 days; the timeline has the worst run status per day
+        of the last 30 days.
+      responses:
+        '200':
+          description: The domain
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PostureDomain'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+  /posture/{domain}/reports:
+    parameters:
+      - {name: domain, in: path, required: true, schema: {type: string}}
+    get:
+      summary: DMARC aggregate and TLS reports received about an own domain
+      x-min-role: observer
+      description: >
+        Aggregations of the reports whose period ends in the window: pass
+        rate (aligned SPF or DKIM), a daily pass and fail series, sending
+        sources with their reverse name (looked up lazily, may be missing on
+        the first call), reporters, dispositions, and TLS-RPT success and
+        failure types. Reporter names, report IDs, host names and record
+        contents are written by whoever sent the report: anybody can send
+        one; `authenticated` says whether the report mail passed DMARC.
+      parameters:
+        - {name: since, in: query, description: 'Window: 7d, 30d or 90d', schema: {type: string, default: 30d}}
+        - {name: source, in: query, description: Add the records of this source address, schema: {type: string}}
+      responses:
+        '200':
+          description: The aggregations
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PostureReports'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+  /posture/{domain}/reports/{id}:
+    parameters:
+      - {name: domain, in: path, required: true, schema: {type: string}}
+      - {name: id, in: path, required: true, description: '"dmarc-N" or "tls-N"', schema: {type: string}}
+    get:
+      summary: One report with its records
+      x-min-role: observer
+      responses:
+        '200':
+          description: The report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PostureReport'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+
 components:
   securitySchemes:
     session:
@@ -915,7 +1045,7 @@ components:
       type: string
       enum: [login, logout, password.change, message.release, message.delete, context.update, context.reset,
              user.create, user.role, user.disable, user.enable, user.password, user.delete,
-             blocklist.add, blocklist.update, blocklist.delete]
+             blocklist.add, blocklist.update, blocklist.delete, posture.check]
     AuditEntry:
       type: object
       required: [id, time, user, action, result]
@@ -1116,8 +1246,12 @@ components:
 
     Problems:
       type: object
-      required: [plugins, feeds]
+      required: [plugins, feeds, posture]
       properties:
+        posture:
+          type: array
+          description: Own-domain posture checks in warn or fail now (not limited to the window), failures first, at most 50
+          items: {$ref: '#/components/schemas/PostureProblem'}
         plugins:
           type: array
           items:
@@ -1365,3 +1499,321 @@ components:
         revision: {type: string, description: Short hash of the context in force}
         config: {$ref: '#/components/schemas/OrgContext'}
         limits: {$ref: '#/components/schemas/ContextLimits'}
+
+    PostureStatus:
+      type: string
+      enum: [ok, info, warn, fail, unknown]
+    PostureFamily:
+      type: string
+      enum: [spf, dkim, dmarc, mx, tls, mta_sts, tls_rpt, dnssec, ptr, dnsbl]
+    PostureParams:
+      type: object
+      additionalProperties: {type: string}
+    PostureState:
+      type: object
+      required: [enabled, running, interval]
+      properties:
+        enabled: {type: boolean}
+        running: {type: boolean, description: A run is in progress}
+        interval: {type: string, description: Go duration, e.g. 1h0m0s}
+        last_run: {type: string, format: date-time}
+        next_run: {type: string, format: date-time}
+    PostureFamilyTile:
+      type: object
+      required: [family, status, code, target, since, checks, bad]
+      properties:
+        family: {$ref: '#/components/schemas/PostureFamily'}
+        status: {$ref: '#/components/schemas/PostureStatus'}
+        code: {type: string, description: Result code of the worst check}
+        params: {$ref: '#/components/schemas/PostureParams'}
+        target: {type: string}
+        since: {type: string, format: date-time, description: Since when the family has this status}
+        checks: {type: integer}
+        bad: {type: integer, description: Checks in warn or fail}
+    PostureDomainSummary:
+      type: object
+      required: [domain, status, families]
+      properties:
+        domain: {type: string}
+        status: {$ref: '#/components/schemas/PostureStatus'}
+        checked_at: {type: string, format: date-time}
+        families:
+          type: array
+          items: {$ref: '#/components/schemas/PostureFamilyTile'}
+    PostureOverview:
+      allOf:
+        - {$ref: '#/components/schemas/PostureState'}
+        - type: object
+          required: [domains]
+          properties:
+            domains:
+              type: array
+              items: {$ref: '#/components/schemas/PostureDomainSummary'}
+    PostureCert:
+      type: object
+      required: [subject, issuer, not_before, not_after, days_left, key_type, sig_alg, chain_valid, name_match, sha256]
+      properties:
+        subject: {type: string}
+        issuer: {type: string}
+        sans: {type: array, items: {type: string}}
+        not_before: {type: string, format: date-time}
+        not_after: {type: string, format: date-time}
+        days_left: {type: integer, description: Negative when expired}
+        key_type: {type: string}
+        key_bits: {type: integer}
+        sig_alg: {type: string}
+        tls_version: {type: string}
+        cipher: {type: string}
+        chain_valid: {type: boolean}
+        chain_error: {type: string}
+        name_match: {type: boolean}
+        sha256: {type: string, description: SHA-256 of the leaf certificate}
+    PostureCheck:
+      type: object
+      required: [family, name, target, status, code, since, checked_at]
+      properties:
+        family: {$ref: '#/components/schemas/PostureFamily'}
+        name: {type: string, description: 'Sub-check, e.g. all, lookups, expiry'}
+        target: {type: string, description: 'Domain, record name, host:port or address'}
+        status: {$ref: '#/components/schemas/PostureStatus'}
+        code: {type: string, description: 'Result code, e.g. spf.all_softfail'}
+        params: {$ref: '#/components/schemas/PostureParams'}
+        hint: {type: string, description: 'Remediation code, e.g. spf.strict_all'}
+        hint_params: {$ref: '#/components/schemas/PostureParams'}
+        fix:
+          type: object
+          required: [name, type, value]
+          description: The record to publish
+          properties:
+            name: {type: string}
+            type: {type: string}
+            value: {type: string}
+        records: {type: array, items: {type: string}, description: Raw records or policy lines seen}
+        cert: {$ref: '#/components/schemas/PostureCert'}
+        since: {type: string, format: date-time, description: When the status last changed}
+        checked_at: {type: string, format: date-time}
+    PostureDomain:
+      allOf:
+        - {$ref: '#/components/schemas/PostureState'}
+        - {$ref: '#/components/schemas/PostureDomainSummary'}
+        - type: object
+          required: [checks, changes, timeline]
+          properties:
+            checks:
+              type: array
+              items: {$ref: '#/components/schemas/PostureCheck'}
+            changes:
+              type: array
+              items:
+                type: object
+                required: [at, key, family, from, to, code]
+                properties:
+                  at: {type: string, format: date-time}
+                  key: {type: string, description: family/name/target}
+                  family: {type: string}
+                  from: {type: string, description: Empty for a new check}
+                  to: {type: string, description: Empty for a check that went away}
+                  code: {type: string}
+            timeline:
+              type: array
+              items:
+                type: object
+                required: [day, status, runs]
+                properties:
+                  day: {type: string, format: date}
+                  status: {$ref: '#/components/schemas/PostureStatus'}
+                  runs: {type: integer}
+    PostureCheckResult:
+      type: object
+      required: [done, running]
+      properties:
+        done: {type: boolean}
+        running: {type: boolean}
+    PostureCount:
+      type: object
+      required: [label, count]
+      properties:
+        label: {type: string}
+        count: {type: integer}
+    PostureDMARCReport:
+      type: object
+      required: [id, org, report_id, begin, end, messages, pass, records, authenticated, dmarc_result, mail_from, message_id, policy, truncated]
+      properties:
+        id: {type: string}
+        org: {type: string, description: Reporter organisation as written in the report}
+        report_id: {type: string}
+        begin: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        messages: {type: integer}
+        pass: {type: integer}
+        records: {type: integer}
+        authenticated: {type: boolean, description: The report mail passed DMARC}
+        dmarc_result: {type: string}
+        mail_from: {type: string, description: From domain of the report mail}
+        message_id: {type: string, description: Gateway message ID of the report mail}
+        policy: {type: string}
+        truncated: {type: boolean}
+    PostureRecord:
+      type: object
+      required: [authenticated, source_ip, count, disposition, dkim_aligned, spf_aligned, dkim_result, spf_result, dkim_domains, spf_domain, header_from, envelope_from]
+      properties:
+        report_id: {type: string}
+        org: {type: string}
+        report_key: {type: string}
+        begin: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        authenticated: {type: boolean}
+        source_ip: {type: string}
+        count: {type: integer}
+        disposition: {type: string}
+        dkim_aligned: {type: string}
+        spf_aligned: {type: string}
+        dkim_result: {type: string}
+        spf_result: {type: string}
+        dkim_domains: {type: string}
+        spf_domain: {type: string}
+        header_from: {type: string}
+        envelope_from: {type: string}
+        reason: {type: string}
+    PostureTLSReport:
+      type: object
+      required: [id, org, report_id, begin, end, success, failure, authenticated, dmarc_result, mail_from, message_id, truncated]
+      properties:
+        id: {type: string}
+        org: {type: string}
+        report_id: {type: string}
+        begin: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        success: {type: integer}
+        failure: {type: integer}
+        authenticated: {type: boolean}
+        dmarc_result: {type: string}
+        mail_from: {type: string}
+        message_id: {type: string}
+        truncated: {type: boolean}
+    PostureTLSFailure:
+      type: object
+      required: [result_type, receiving_mx, sending_ip, receiving_ip, count]
+      properties:
+        result_type: {type: string}
+        receiving_mx: {type: string}
+        sending_ip: {type: string}
+        receiving_ip: {type: string}
+        count: {type: integer}
+        reporters: {type: integer}
+    PostureReports:
+      type: object
+      required: [domain, since, dmarc, tls]
+      properties:
+        domain: {type: string}
+        since: {type: string, format: date-time}
+        dmarc:
+          type: object
+          required: [reports, messages, pass, fail, authenticated, series, sources, reporters, dispositions, list]
+          properties:
+            reports: {type: integer}
+            messages: {type: integer}
+            pass: {type: integer, description: Messages with aligned SPF or DKIM}
+            fail: {type: integer}
+            authenticated: {type: integer, description: Reports whose mail passed DMARC}
+            series:
+              type: array
+              items:
+                type: object
+                required: [day, pass, fail]
+                properties:
+                  day: {type: string, format: date}
+                  pass: {type: integer}
+                  fail: {type: integer}
+            sources:
+              type: array
+              items:
+                type: object
+                required: [ip, messages, pass, fail, dkim_pass, spf_pass, reporters, ours]
+                properties:
+                  ip: {type: string}
+                  ptr: {type: string, description: Reverse name; written by whoever controls the address}
+                  messages: {type: integer}
+                  pass: {type: integer}
+                  fail: {type: integer}
+                  dkim_pass: {type: integer}
+                  spf_pass: {type: integer}
+                  reporters: {type: integer}
+                  header_from: {type: string}
+                  disposition: {type: string}
+                  ours: {type: boolean, description: One of posture.outbound_ips}
+            reporters:
+              type: array
+              items:
+                type: object
+                required: [org, reports, messages, pass, authenticated]
+                properties:
+                  org: {type: string}
+                  reports: {type: integer}
+                  messages: {type: integer}
+                  pass: {type: integer}
+                  authenticated: {type: integer}
+            dispositions:
+              type: array
+              items: {$ref: '#/components/schemas/PostureCount'}
+            list:
+              type: array
+              items: {$ref: '#/components/schemas/PostureDMARCReport'}
+            source_records:
+              type: array
+              items: {$ref: '#/components/schemas/PostureRecord'}
+        tls:
+          type: object
+          required: [reports, success, failure, failure_types, failures, list]
+          properties:
+            reports: {type: integer}
+            success: {type: integer}
+            failure: {type: integer}
+            failure_types:
+              type: array
+              items: {$ref: '#/components/schemas/PostureCount'}
+            failures:
+              type: array
+              items: {$ref: '#/components/schemas/PostureTLSFailure'}
+            list:
+              type: array
+              items: {$ref: '#/components/schemas/PostureTLSReport'}
+    PostureReport:
+      type: object
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [dmarc, tls]}
+        dmarc: {$ref: '#/components/schemas/PostureDMARCReport'}
+        email: {type: string}
+        records:
+          type: array
+          items: {$ref: '#/components/schemas/PostureRecord'}
+        tls: {$ref: '#/components/schemas/PostureTLSReport'}
+        contact: {type: string}
+        policies:
+          type: array
+          items:
+            type: object
+            required: [type, domain, mx_hosts, policy, success, failure]
+            properties:
+              type: {type: string}
+              domain: {type: string}
+              mx_hosts: {type: string}
+              policy: {type: string}
+              success: {type: integer}
+              failure: {type: integer}
+        failures:
+          type: array
+          items: {$ref: '#/components/schemas/PostureTLSFailure'}
+    PostureProblem:
+      type: object
+      required: [domain, family, name, target, status, code, since]
+      properties:
+        domain: {type: string}
+        family: {$ref: '#/components/schemas/PostureFamily'}
+        name: {type: string}
+        target: {type: string}
+        status: {$ref: '#/components/schemas/PostureStatus'}
+        code: {type: string}
+        params: {$ref: '#/components/schemas/PostureParams'}
+        since: {type: string, format: date-time}
