@@ -1,0 +1,20 @@
+From: Partner Cloud Billing <billing@partner.test>
+To: alice@corp.test
+Subject: Your payment card expires at the end of the month
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <your-payment-card-expires-at-the-end-of-@partner.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello Alice,
+
+the card ending in 4242 that pays for your Partner Cloud subscription
+(Team plan, invoice account CORP-0042) expires on 31 December 2026.
+
+To keep the subscription running, add a new card in the billing settings:
+https://billing.partner.test/settings/payment
+
+If your company pays by bank transfer instead, no action is needed.
+
+Partner Cloud Billing

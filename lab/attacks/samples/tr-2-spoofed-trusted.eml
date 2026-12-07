@@ -1,0 +1,14 @@
+From: Lumen ID <no-reply@lumenid.test>
+To: alice@corp.test
+Subject: Your Lumen ID password expires today
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <your-lumen-id-password-expires-today@lumenid.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hello Alice,</p>
+<p>The password of your Lumen ID expires today. To keep access to the HR and payroll portal, confirm your current password now:</p>
+<p><a href="https://lumenid.account-check.evil.test/keep">Keep my password</a></p>
+<p>Lumen ID</p></body></html>

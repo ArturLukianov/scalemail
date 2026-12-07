@@ -72,6 +72,8 @@ func envelope(s Sample) core.Envelope {
 	switch s.Sender {
 	case "partner":
 		return core.Envelope{ClientIP: "10.77.0.30", MailFrom: "carol@partner.test"}
+	case "trusted":
+		return core.Envelope{ClientIP: "10.77.0.30", MailFrom: "no-reply@lumenid.test"}
 	case "internal":
 		return core.Envelope{ClientIP: "10.77.0.30", MailFrom: "bob@corp.test", AuthUser: "bob@corp.test"}
 	}

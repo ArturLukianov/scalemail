@@ -89,6 +89,9 @@ send() {
     partner)
         lab/dc exec -T partner swaks --server "$MX" --tls-ca-path /certs/ca.pem --tls-verify --tls \
             --from carol@partner.test --to alice@corp.test --no-data-fixup --data - < "$1" 2>&1 ;;
+    trusted)
+        lab/dc exec -T partner swaks --server "$MX" --tls-ca-path /certs/ca.pem --tls-verify --tls \
+            --from "$from" --to alice@corp.test --no-data-fixup --data - < "$1" 2>&1 ;;
     internal)
         lab/dc exec -T partner swaks --server "$MX" --port 587 --tls-ca-path /certs/ca.pem --tls-verify --tls \
             --auth PLAIN --auth-user bob@corp.test --auth-password labpass \

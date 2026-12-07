@@ -67,3 +67,8 @@ lg-11-reset-vendor	accept	0
 lg-12-signin-alert	accept	0	
 lg-13-expiry-internal	accept	0	
 lg-14-invoice-bank	accept	0	
+lg-15-verify-email-vendor	accept	0	
+lg-16-card-expiry-vendor	accept	0	
+tr-1-trusted-signin	accept	0	
+tr-2-spoofed-trusted	accept	2	HEUR-URGENCY
+tr-3-trusted-smuggling	quarantine	16	HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT HEUR-HTML-SMUGGLING
