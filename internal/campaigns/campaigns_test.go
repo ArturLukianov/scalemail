@@ -148,10 +148,12 @@ func TestClusterMergesSharedKeys(t *testing.T) {
 		// and m4 share a subject: one campaign.
 		msg{id: "m1", from: "IT <it@evil.test>", subject: "Invoice 1", disp: "quarantine", links: []string{"https://a.other.test/x"}},
 		msg{id: "m2", from: "it@evil.test", subject: "Invoice 2", disp: "reject", links: []string{"https://login.phish.test/p"}},
-		msg{id: "m3", from: "x@phish2.test", subject: "Your mailbox storage is full", disp: "tag", links: []string{"https://cdn.phish.test/q"}},
+		msg{id: "m3", from: "x@phish2.test", subject: "Your mailbox storage is full", disp: "tag", links: []string{"https://login.phish.test/q"}},
 		msg{id: "m4", from: "y@phish3.test", subject: "RE: your mailbox storage is full!", disp: "quarantine"},
-		// Same organisational domain as m1, nothing else shared: separate.
-		msg{id: "m5", from: "billing@evil.test", subject: "Renewal", disp: "quarantine", rules: []string{"HEUR-CALLBACK-PHONE"}},
+		// Same organisational domains as m1 (sender) and m2 (link), nothing
+		// else shared: separate.
+		msg{id: "m5", from: "billing@evil.test", subject: "Renewal", disp: "quarantine", rules: []string{"HEUR-CALLBACK-PHONE"},
+			links: []string{"https://pay.phish.test/r"}},
 	)
 	c := byID(cs, "m1")
 	if c == nil || c.Messages != 4 || byID(cs, "m4") != c {

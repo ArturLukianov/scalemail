@@ -25,7 +25,7 @@ import (
 // Campaign clustering: related messages of a window, grouped and described
 // from stored data only, without a model.
 //
-// Messages are linked when they share a sender address, a link domain or a
+// Messages are linked when they share a sender address, a link host or a
 // normalised subject; linked messages form one campaign (connected
 // components). Two kinds of key are deliberately weaker:
 //
@@ -416,9 +416,12 @@ func newRow(m *store.Message, listed []string) row {
 		}
 		seen[h] = true
 		r.links = append(r.links, h)
-		org := OrgDomain(h)
-		if !underAny(h, listed) && !underAny(org, sharedPlatforms) && !slices.Contains(r.linkKeys, org) {
-			r.linkKeys = append(r.linkKeys, org)
+		// The full host, not its organisation: one attacker domain often
+		// serves unrelated lures from different subdomains.
+		if !underAny(h, listed) && !underAny(OrgDomain(h), sharedPlatforms) {
+			if k := strings.TrimPrefix(h, "www."); !slices.Contains(r.linkKeys, k) {
+				r.linkKeys = append(r.linkKeys, k)
+			}
 		}
 	}
 	if r.flagged {
