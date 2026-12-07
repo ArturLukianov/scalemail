@@ -347,5 +347,26 @@ check "blocklist: API deletes the entry" test \
 out=$(send attacker --tls --from "$bl_addr" --to alice@corp.test --header "Subject: $TOKEN unblocked")
 expect "blocklist: mail from the address is accepted after the deletion" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
 # --- end task 19 ---
+# --- task 21: domain posture of corp.test (lab DNS, lab CA, corp-www) ------
+# The first run starts 5 to 10 s after the gateway; wait for its results.
+# info is not a problem (DMARC strict alignment is reported as info).
+posture_ready() {
+    for _ in $(seq 1 90); do
+        curl -s "$API/posture/corp.test" | grep -q '"checked_at"' && return 0
+        sleep 1
+    done
+    return 1
+}
+check "posture: the first run of corp.test finished" posture_ready
+posture=$(curl -s "$API/posture/corp.test")
+for fam in spf dkim dmarc mx tls mta_sts tls_rpt ptr; do
+    check "posture: $fam is ok" sh -c 'printf "%s" "$1" | grep -Eq "\"family\":\"$2\",\"status\":\"(ok|info)\""' _ "$posture" "$fam"
+done
+check "posture: the published DKIM key is the signing key" sh -c 'printf "%s" "$1" | grep -q "\"code\":\"dkim.match\""' _ "$posture"
+check "posture: STARTTLS on the MX with a valid certificate" sh -c 'printf "%s" "$1" | grep -q "\"target\":\"mail.corp.test:25\",\"status\":\"ok\",\"code\":\"tls.chain_ok\""' _ "$posture"
+check "posture: the MTA-STS policy is fetched and in enforce mode" sh -c 'printf "%s" "$1" | grep -q "\"code\":\"mta_sts.mode_enforce\""' _ "$posture"
+check "posture: the DANE record matches the MX certificate" sh -c 'printf "%s" "$1" | grep -q "\"code\":\"dane.match\""' _ "$posture"
+check "posture: no posture problem is listed" sh -c "curl -s '$API/stats/problems?since=1h' | grep -q '\"posture\":\[\]'"
+# --- end task 21 ---
 
 exit $failed

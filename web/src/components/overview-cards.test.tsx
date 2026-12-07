@@ -72,8 +72,27 @@ describe("problems card", () => {
     expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined()
   })
 
+  it("lists posture problems with the domain and the translated result", async () => {
+    setup(<ProblemsCard />, {
+      "/api/stats/problems": {
+        plugins: [],
+        feeds: [],
+        posture: [
+          { domain: "corp.test", family: "dmarc", name: "policy", target: "corp.test", status: "warn", code: "dmarc.policy_none", params: { p: "none" }, since: new Date().toISOString() },
+          { domain: "corp.test", family: "ptr", name: "ptr", target: "192.0.2.10", status: "fail", code: "ptr.missing", params: { ip: hostile }, since: new Date().toISOString() },
+        ],
+      },
+    })
+    const dmarc = await screen.findByRole("link", { name: /Policy none/ })
+    expect(dmarc).toHaveAttribute("href", "/policy/posture?check=dmarc%2Fpolicy%2Fcorp.test&domain=corp.test")
+    expect(dmarc).toHaveTextContent("corp.test")
+    expect(dmarc).toHaveTextContent("DMARC")
+    expect(screen.getByText(`${hostile} has no reverse name`)).toBeInTheDocument()
+    expect(document.querySelector("img, b")).toBeNull()
+  })
+
   it("renders nothing when all is well", async () => {
-    setup(<ProblemsCard />, { "/api/stats/problems": { plugins: [], feeds: [] } })
+    setup(<ProblemsCard />, { "/api/stats/problems": { plugins: [], feeds: [], posture: [] } })
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.getByTestId("root")).toBeEmptyDOMElement()

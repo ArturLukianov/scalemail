@@ -34,6 +34,9 @@ type Config struct {
 	// addition to those added in the console, where these are read-only.
 	// The blocklist plugin matches both.
 	Blocklist []BlocklistEntry `yaml:"blocklist"`
+	// Posture checks the own domains' mail security records and takes in
+	// the DMARC and TLS reports others send about them.
+	Posture Posture `yaml:"posture"`
 }
 
 // BlocklistEntry is a blocked sender address or domain (a domain covers its
@@ -241,6 +244,7 @@ func Parse(data []byte) (*Config, error) {
 			p.OnError = OnErrorIgnore
 		}
 	}
+	cfg.Posture.applyDefaults()
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
@@ -308,6 +312,16 @@ func Default() *Config {
 			HeaderPrefix: "X-Scalemail",
 		},
 	}
+}
+
+// hasBuiltin says whether an enabled plugin entry uses the built-in id.
+func (c *Config) hasBuiltin(id string) bool {
+	for _, p := range c.Plugins {
+		if p.Type == "builtin" && p.Builtin == id && p.IsEnabled() {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *Config) Validate() error {
@@ -379,6 +393,12 @@ func (c *Config) Validate() error {
 		if p.Timeout < 0 || p.MaxScore < 0 {
 			fail("%s: timeout and max_score must not be negative", where)
 		}
+	}
+	if c.Posture.Interval != 0 {
+		c.Posture.validate(fail)
+	}
+	if len(c.Posture.Reports.Addresses) > 0 && !c.hasBuiltin("reports") {
+		fail("posture.reports.addresses needs an enabled plugin entry with builtin: reports (phase network, after auth)")
 	}
 	return errors.Join(errs...)
 }

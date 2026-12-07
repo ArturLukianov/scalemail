@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
-import { api, unwrap, type ContextState, type MessageQuery, type Schemas, type Window } from "./client"
+import { api, unwrap, type ContextState, type MessageQuery, type PostureWindow, type Schemas, type Window } from "./client"
 
 const PAGE_SIZE = 50
 
@@ -153,5 +153,74 @@ export function useProblems() {
     queryFn: ({ signal }) =>
       unwrap(api.GET("/stats/problems", { params: { query: { since: PROBLEMS_WINDOW } }, signal })),
     refetchInterval: 60_000,
+  })
+}
+
+/**
+ * Posture state and the own domains with their family tiles. After a manual
+ * run went on in the background (started at waitingSince), polled every 2 s
+ * until an answer fetched since then says it is over.
+ */
+export function usePosture(waitingSince?: number) {
+  return useQuery({
+    queryKey: ["posture"],
+    queryFn: ({ signal }) => unwrap(api.GET("/posture", { signal })),
+    refetchInterval: (q) =>
+      waitingSince !== undefined && (q.state.dataUpdatedAt <= waitingSince || q.state.data?.running) ? 2_000 : 60_000,
+  })
+}
+
+export function usePostureDomain(domain: string | undefined) {
+  return useQuery({
+    queryKey: ["posture", "domain", domain],
+    queryFn: ({ signal }) => unwrap(api.GET("/posture/{domain}", { params: { path: { domain: domain ?? "" } }, signal })),
+    enabled: !!domain,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePostureReports(domain: string | undefined, since: PostureWindow, source?: string) {
+  return useQuery({
+    queryKey: ["posture", "reports", domain, since, source ?? ""],
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/posture/{domain}/reports", {
+          params: { path: { domain: domain ?? "" }, query: { since, source } },
+          signal,
+        })
+      ),
+    enabled: !!domain,
+    placeholderData: source ? undefined : keepPreviousData,
+  })
+}
+
+export function usePostureReport(domain: string | undefined, id: string | undefined) {
+  return useQuery({
+    queryKey: ["posture", "report", domain, id],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/posture/{domain}/reports/{id}", { params: { path: { domain: domain ?? "", id: id ?? "" } }, signal })),
+    enabled: !!domain && !!id,
+  })
+}
+
+/** The answer to a manual run: finished, still going, or refused for Retry-After seconds. */
+export type PostureCheckOutcome = { kind: "done" } | { kind: "running" } | { kind: "limited"; seconds: number }
+
+/** Runs the checks of one domain now. */
+export function usePostureCheck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (domain: string | undefined): Promise<PostureCheckOutcome> => {
+      const res = await api.POST("/posture/check", { body: domain ? { domain } : {} })
+      if (res.response.status === 429) {
+        const n = Number(res.response.headers.get("Retry-After"))
+        return { kind: "limited", seconds: Number.isFinite(n) && n > 0 ? Math.ceil(n) : 15 }
+      }
+      const data = await unwrap(Promise.resolve(res))
+      return res.response.status === 202 || data.running ? { kind: "running" } : { kind: "done" }
+    },
+    onSuccess: (o) => {
+      if (o.kind !== "limited") void qc.invalidateQueries({ queryKey: ["posture"] })
+    },
   })
 }

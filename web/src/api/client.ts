@@ -33,6 +33,17 @@ export type BlocklistEntry = Schemas["BlocklistEntry"]
 export type BlocklistKind = Schemas["BlocklistKind"]
 export type BlocklistMatchAction = Schemas["BlocklistAction"]
 export type BlocklistQuery = NonNullable<paths["/blocklist"]["get"]["parameters"]["query"]>
+export type PostureStatus = Schemas["PostureStatus"]
+export type PostureFamily = Schemas["PostureFamily"]
+export type PostureOverview = Schemas["PostureOverview"]
+export type PostureDomain = Schemas["PostureDomain"]
+export type PostureCheck = Schemas["PostureCheck"]
+export type PostureCert = Schemas["PostureCert"]
+export type PostureFamilyTile = Schemas["PostureFamilyTile"]
+export type PostureReports = Schemas["PostureReports"]
+export type PostureReport = Schemas["PostureReport"]
+export type PostureRecord = Schemas["PostureRecord"]
+export type PostureProblem = Schemas["PostureProblem"]
 
 export const ROLES: Role[] = ["admin", "operator", "observer"]
 export const AUDIT_ACTIONS: AuditAction[] = [
@@ -52,11 +63,17 @@ export const AUDIT_ACTIONS: AuditAction[] = [
   "blocklist.add",
   "blocklist.update",
   "blocklist.delete",
+  "posture.check",
 ]
 
 export const DISPOSITIONS: Disposition[] = ["accept", "tag", "quarantine", "reject", "tempfail"]
 export const SEVERITIES: Severity[] = ["info", "notice", "warning", "error", "critical"]
 export const WINDOWS = ["1h", "24h", "7d", "30d"] as const
+export const POSTURE_FAMILIES: PostureFamily[] = ["spf", "dkim", "dmarc", "mx", "tls", "mta_sts", "tls_rpt", "dnssec", "ptr", "dnsbl"]
+/** Worst first. */
+export const POSTURE_STATUSES: PostureStatus[] = ["fail", "warn", "unknown", "info", "ok"]
+export const POSTURE_WINDOWS = ["7d", "30d", "90d"] as const
+export type PostureWindow = (typeof POSTURE_WINDOWS)[number]
 export type Window = (typeof WINDOWS)[number]
 
 /** One field the server refused, from a 400 answer with problems. */

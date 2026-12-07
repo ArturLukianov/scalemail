@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -30,6 +31,7 @@ import (
 	"scalemail/internal/pipeline"
 	"scalemail/internal/pluginrpc"
 	"scalemail/internal/plugins"
+	"scalemail/internal/posture"
 	"scalemail/internal/quarantine"
 	"scalemail/internal/store"
 	"scalemail/web"
@@ -37,12 +39,13 @@ import (
 	_ "scalemail/internal/plugins/auth"
 	blocklistplugin "scalemail/internal/plugins/blocklist"
 	_ "scalemail/internal/plugins/debug"
-	_ "scalemail/internal/plugins/dkimsign"
+	"scalemail/internal/plugins/dkimsign"
 	_ "scalemail/internal/plugins/domainage" // domain-age
 	_ "scalemail/internal/plugins/extract"   // extract-mime, extract-urls, extract-qr
 	_ "scalemail/internal/plugins/heuristics"
 	_ "scalemail/internal/plugins/ioc"
 	_ "scalemail/internal/plugins/normalize" // normalize-idn
+	reportsplugin "scalemail/internal/plugins/reports"
 	_ "scalemail/internal/plugins/trust"
 )
 
@@ -128,6 +131,18 @@ func run(configPath string, check bool, log *slog.Logger) error {
 			bp.SetSource(blSvc)
 		}
 	}
+	postureSvc, err := newPosture(cfg, orgSvc, db, log)
+	if err != nil {
+		return err
+	}
+	for _, p := range loaded {
+		if rp, ok := p.Plugin.(*reportsplugin.Plugin); ok && postureSvc != nil {
+			rp.SetSink(postureSvc)
+		}
+	}
+	if postureSvc != nil {
+		go postureSvc.Run(ctx)
+	}
 	// Reload for changes made by another instance; hits are written in
 	// batches, so a crash loses at most the last interval's counts.
 	go blSvc.Run(ctx, 30*time.Second, 10*time.Second)
@@ -168,8 +183,13 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	}
 
 	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
+	var postureAPI api.PostureService
+	if postureSvc != nil {
+		postureAPI = postureSvc
+	}
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
-		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Blocklist: blSvc, Logger: log,
+		Posture: postureAPI,
+		Store:   db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Blocklist: blSvc, Logger: log,
 		UI:   webUI(log),
 		Auth: authSvc, CookieSecure: cfg.Auth.CookieSecure, TrustedProxies: cfg.Auth.ProxyPrefixes(),
 		AllowedHosts: cfg.Listen.AllowedHosts,
@@ -208,6 +228,49 @@ func run(configPath string, check bool, log *slog.Logger) error {
 }
 
 var seedN, retentionDays int
+
+// newPosture builds the domain posture service, or nil when it is off.
+func newPosture(cfg *config.Config, orgSvc *orgctx.Service, db *store.DB, log *slog.Logger) (*posture.Service, error) {
+	if !cfg.Posture.IsEnabled(cfg.Policy.LocalDomains) {
+		if len(cfg.Posture.Reports.Addresses) > 0 {
+			log.Warn("posture is off: reports sent to posture.reports.addresses are not stored")
+		}
+		return nil, nil
+	}
+	return posture.New(posture.Options{
+		Settings:     cfg.Posture,
+		LocalDomains: cfg.Policy.LocalDomains,
+		Domains:      func() []string { return orgSvc.Current().Domains },
+		Store:        db,
+		DKIM:         dkimKeys(cfg, log),
+		Logger:       log,
+	})
+}
+
+// dkimKeys are the public halves of the dkim-sign plugin's keys, for the
+// posture check that the published key matches. The private key stays
+// here; a key that cannot be read is reported by the check, not logged.
+func dkimKeys(cfg *config.Config, log *slog.Logger) []posture.DKIMKey {
+	var out []posture.DKIMKey
+	for _, pc := range cfg.Plugins {
+		if pc.Type != "builtin" || pc.Builtin != "dkim-sign" || !pc.IsEnabled() {
+			continue
+		}
+		var st dkimsign.Settings
+		if err := pc.DecodeSettings(&st); err != nil || st.Domain == "" || st.Selector == "" {
+			continue
+		}
+		k := posture.DKIMKey{Domain: strings.ToLower(strings.TrimSuffix(st.Domain, ".")), Selector: st.Selector}
+		if signer, err := dkimsign.LoadKey(st.KeyFile); err != nil {
+			k.LoadErr = "the key file could not be read"
+			log.Warn("posture: DKIM key not readable for the match check", "plugin", pc.Name)
+		} else {
+			k.Public = signer.Public()
+		}
+		out = append(out, k)
+	}
+	return out
+}
 
 // blocklistEntries are the configuration file's blocklist entries, parsed
 // by config.Parse.

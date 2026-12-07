@@ -125,26 +125,38 @@ services:
       mail:
         ipv4_address: 10.77.0.66
 
-  # The organisation's genuine Corp Login web server (login.corp.test), with
-  # the real sign-in pages (lab/www/corp). Used by the AiTM measurement as the
-  # one upstream the stand-in proxies. Profile "aitm" (make lab-aitm,
-  # lab/scenarios/19-aitm-proxy.sh); read eval/results/aitm.md first.
+  # The organisation's genuine web server: Corp Login (login.corp.test) with
+  # the real sign-in pages (lab/www/corp) on port 80, used by the AiTM
+  # measurement as the one upstream the stand-in proxies (read
+  # eval/results/aitm.md first), and the MTA-STS policy host
+  # (mta-sts.corp.test, lab/www/mta-sts) on 443 with a lab CA certificate,
+  # fetched by the Domain posture check. Always on.
   corp-www:
     build: lab/tools
     hostname: login.corp.test
-    profiles: [aitm]
-    command: ["sh", "-c", "busybox httpd -p 80 -h /srv/www -u nobody && exec sleep infinity"]
+    command:
+      - sh
+      - -c
+      - >-
+        busybox httpd -p 80 -h /srv/www -u nobody &&
+        cd /srv/mta-sts &&
+        exec openssl s_server -quiet -accept 443 -cert /certs/mta-sts.pem -key /certs/mta-sts.key -WWW
     volumes:
       - ./lab/resolv.conf:/etc/resolv.conf:ro
       - ./lab/www/corp:/srv/www:ro
+      - ./lab/www/mta-sts:/srv/mta-sts:ro
+      - certs:/certs:ro
     networks:
       mail:
         ipv4_address: 10.77.0.12
+    depends_on:
+      lab-init:
+        condition: service_completed_successfully
 
   # The inert AiTM reverse-proxy stand-in (cmd/lab-aitm). It proxies the
   # genuine Corp Login page under attacker host names and captures nothing.
   # It asks the lab DNS so the phishing host names and the upstream resolve.
-  # Profile "aitm", same as corp-www.
+  # Profile "aitm"; corp-www, its upstream, is always on.
   aitm:
     build:
       context: .

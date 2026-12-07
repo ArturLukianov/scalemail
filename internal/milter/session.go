@@ -190,6 +190,11 @@ func (t *session) act(ctx context.Context, m milter.Modifier, res *core.Result) 
 	msg, v := res.Message, &res.Verdict
 	switch v.Disposition {
 	case core.Accept, core.Tag:
+		if msg.Annotations[DiscardAnnotation] == "true" {
+			// Report mail with posture.reports.deliver: false, addressed
+			// only to report addresses: parsed, recorded, not delivered.
+			return milter.RespDiscard, nil
+		}
 		if err := t.annotate(m, res); err != nil {
 			// The connection to Postfix is most likely broken; Postfix
 			// applies milter_default_action (tempfail).
@@ -216,6 +221,10 @@ func (t *session) act(ctx context.Context, m milter.Modifier, res *core.Result) 
 		return tempfail(msg.ID)
 	}
 }
+
+// DiscardAnnotation set to "true" by a built-in plugin makes the milter
+// accept and drop a message that would be delivered (the reports plugin).
+const DiscardAnnotation = "reports.discard"
 
 func tempfail(id string) (*milter.Response, error) {
 	return milter.RejectWithCodeAndReason(451, "4.7.1 Temporary failure, try again later, reference "+id)

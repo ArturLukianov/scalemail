@@ -1,4 +1,5 @@
-; Our domain. The DKIM record for selector "lab" is appended by lab-init.
+; Our domain. The DKIM record for selector "lab" and the DANE (TLSA) record
+; of the MX are appended by lab-init.
 $ORIGIN corp.test.
 $TTL 60
 @       IN SOA ns.corp.test. hostmaster.corp.test. (1 3600 600 86400 60)
@@ -6,10 +7,18 @@ $TTL 60
 ns      IN A   10.77.0.53
 @       IN MX  10 mail
 mail    IN A   10.77.0.10
+; IMAPS (Dovecot), checked by Domain posture as an endpoint.
+imap    IN A   10.77.0.11
 ; Corp Login, the organisation's genuine SSO web server (lab/www/corp, on
 ; 10.77.0.12). The AiTM stand-in (cmd/lab-aitm) proxies it; see aitm.md.
 login   IN A   10.77.0.12
 portal  IN A   10.77.0.12
 www     IN A   10.77.0.12
 @       IN TXT "v=spf1 mx -all"
-_dmarc  IN TXT "v=DMARC1; p=reject; adkim=s; aspf=s"
+_dmarc  IN TXT "v=DMARC1; p=reject; adkim=s; aspf=s; rua=mailto:dmarc-reports@corp.test"
+; MTA-STS (RFC 8461): the policy is served over HTTPS by corp-www
+; (lab/www/mta-sts) with a lab CA certificate. TLS-RPT (RFC 8460) reports go
+; to tlsrpt@corp.test, where the reports plugin reads them.
+mta-sts IN A   10.77.0.12
+_mta-sts IN TXT "v=STSv1; id=2026120701"
+_smtp._tls IN TXT "v=TLSRPTv1; rua=mailto:tlsrpt@corp.test"

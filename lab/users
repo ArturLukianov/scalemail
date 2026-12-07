@@ -4,3 +4,6 @@ alice@corp.test:{PLAIN}labpass
 bob@corp.test:{PLAIN}labpass
 # Receives the replayed corpus mail of eval/run.sh, so the demo mailboxes stay clean.
 eval@corp.test:{PLAIN}labpass
+# Report addresses of Domain posture (rua= of the DMARC and TLS-RPT records).
+dmarc-reports@corp.test:{PLAIN}labpass
+tlsrpt@corp.test:{PLAIN}labpass

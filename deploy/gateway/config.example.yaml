@@ -82,6 +82,35 @@ blocklist: []
 #    action: quarantine
 #    expires: 2027-06-30T00:00:00Z
 
+# Domain posture (Policy, Domain posture in the console): checks of the own
+# domains' SPF, DKIM (the dkim-sign keys), DMARC, MX, TLS of the MX hosts
+# and the endpoints below, MTA-STS, TLS-RPT, DNSSEC/DANE (information only)
+# and reverse DNS of outbound_ips, every interval and on demand. What
+# leaves the host: DNS queries to the resolver, SMTP connections to the own
+# MX hosts (EHLO, STARTTLS, QUIT; never MAIL FROM), TLS connections to the
+# endpoints, an HTTPS fetch of https://mta-sts.<domain>/.well-known/mta-sts.txt,
+# and DNSBL queries only when dnsbl_zones is set. See docs/architecture.md.
+posture:
+  # enabled: true            # default: true when policy.local_domains is set
+  interval: 1h               # at least 5m
+  # domain_timeout: 90s      # bound for one domain's checks
+  resolver: ""               # host:port; empty: first nameserver of /etc/resolv.conf
+  outbound_ips: []           # addresses this deployment sends from (SPF, PTR, DNSBL)
+  endpoints: []              # extra TLS services; starttls: smtp, imap or none
+  #  - {host: mail.corp.test, port: 587, starttls: smtp}
+  #  - {host: mail.corp.test, port: 993, starttls: none}
+  #  - {host: console.corp.test, port: 443, starttls: none}
+  extra_ca_file: ""          # PEM bundle trusted besides the system roots
+  allow_private_cidrs: []    # private ranges the checks may connect to (labs)
+  # ehlo_name: ""            # name in EHLO; default the host name
+  dnsbl_zones: []            # off unless set: each lookup tells the zone operator our addresses
+  reports:
+    # DMARC aggregate (rua=) and TLS-RPT addresses. Needs the reports plugin
+    # entry below. Reports are hostile input: size, archive and record
+    # limits apply, and anybody can send one.
+    addresses: []            # e.g. [dmarc-reports@corp.test, tlsrpt@corp.test]
+    deliver: true            # false: accept and discard after parsing (only when every recipient is a report address)
+
 plugins:
   # --- extract: take artifacts out of the message -------------------------
   - name: mime
@@ -130,6 +159,16 @@ plugins:
     builtin: trust # trust.sender; must come after auth
     phase: network
     enabled: false
+  # DMARC aggregate and TLS reports addressed to posture.reports.addresses
+  # go to Domain posture; after auth so the report mail's DMARC result is
+  # kept with it. Never scores; does nothing while the address list is empty.
+  - name: reports
+    type: builtin
+    builtin: reports
+    phase: network
+    timeout: 5s
+    on_error: ignore
+    when: direction == "inbound"
   # After auth and trust, so that trusted senders skip the wording rules.
   - name: heuristics
     type: builtin

@@ -44,6 +44,7 @@ keys. The optional page checker is .22 (profile `pagecheck`). `make lab-up`, `ma
 | `lab/`, `eval/`, `cmd/replay` | Scenarios, corpus replay, measurements | 9 |
 | `internal/plugins/domainage`, `cmd/lab-rdap` | Domain age (RDAP), lab RDAP server | 14 |
 | `internal/plugins/pagecheck`, `cmd/plugin-pagecheck` | Page check as a remote plugin | 14 |
+| `internal/posture`, `internal/plugins/reports` | Domain posture checks, DMARC and TLS reports | 21 |
 | `cmd/gateway/main.go`, `lab/gateway.yaml`, `compose*.yaml` | Wiring | shared, see below |
 
 State: packages 0 to 3 and 5 to 7 are merged; `make lab-smoke` covers them.
@@ -253,7 +254,7 @@ Roles. Each role includes the one above it in the table.
 | Role | May |
 |---|---|
 | Observer | read everything: messages, statistics, rules, plugins, feeds, policy, company context |
-| Operator | also release and delete quarantined mail, edit and reset the company context, add, edit and delete blocklist entries, read the audit log |
+| Operator | also release and delete quarantined mail, edit and reset the company context, add, edit and delete blocklist entries, start a domain posture check, read the audit log |
 | Administrator | also manage users |
 
 Every user may change their own password. The server enforces the roles in
@@ -299,10 +300,11 @@ administrators, Audit log for administrators and operators).
 never the password, and the attempted name only when such an account
 exists, since people type passwords into the name field), logouts, own
 password changes, quarantine release and delete, company context updates
-and resets, blocklist additions, changes and deletions, and every user
+and resets, blocklist additions, changes and deletions, manual domain
+posture checks, and every user
 management action (create, role change, disable, enable, password reset,
 delete), each with user, time, action, target (message ID, user name,
-`context`, or the blocked address or domain), result and client address. The
+`context`, the blocked address or domain, or the checked domain), result and client address. The
 newest `auth.audit_keep` entries are kept (default 100000, 0 keeps all).
 Actions from the command line are recorded as `(cli)`. Passwords, hashes
 and session IDs are never logged.
@@ -692,6 +694,147 @@ match each) need an observer. `POST /api/blocklist`, `POST
 /api/blocklist/{id}` need an operator. Additions, changes and deletions are
 audited with the value as target, failures included. Changes apply from the
 next message, without a restart.
+
+## Domain posture
+
+Policy, Domain posture in the console. The gateway checks the DNS and the
+mail servers of its own domains (`policy.local_domains` and the company
+context's domains, at most 20) the way a receiver or an outside sender sees
+them, and collects the DMARC aggregate and TLS reports other servers send
+about them. `internal/posture` holds the checks, the scheduler and the
+report store; `internal/posture/reports` the report parser;
+`internal/plugins/reports` the plugin that hands report mail to it.
+
+### Checks
+
+Every check has a family, a name, a target, a status (`ok`, `info`, `warn`,
+`fail`, `unknown`), a code with parameters, and where useful a hint, a
+record to publish (name, type, value) and the raw records it read. Codes and
+hints are translated by the console; the server sends no prose. A family's
+tile shows its worst check; `info` and `unknown` are never problems.
+
+| Family | What is checked | Not ok |
+|---|---|---|
+| `spf` | One `v=spf1` TXT record; syntax; the `all` term; the tree of `include`, `redirect`, `a`, `mx`, `exists`, `ptr` walked with the RFC 7208 limits (10 lookups, 2 void lookups), loop detection, depth 10, at most 60 queries; each `outbound_ips` address evaluated against it | none, several records, syntax, no `all`, `+all` or `?all`, missing include, loop, more than 10 lookups or 2 voids, an outbound address not authorised: fail. `~all`, `ptr`, one void lookup: warn |
+| `dkim` | `<selector>._domainkey` of every `dkim-sign` entry: one record, syntax, key type and size, `t=y`, and the published public key compared with the signing key | none, several, syntax, revoked (`p=`), RSA below 1024 bits, a key that is not the signing key: fail. Below 2048 bits, testing: warn. The gateway passes only the public half of the key to the check |
+| `dmarc` | One `v=DMARC1` record at `_dmarc`; `p`, `sp`, `pct`; `rua` URIs and, for a foreign rua domain, its `._report._dmarc` authorisation; alignment | none, several, syntax: fail. `p=none`, `sp=none`, `pct` below 100, no, bad or unauthorised `rua`: warn. Strict alignment: info |
+| `mx` | MX records, each host's addresses, null MX | NXDOMAIN, a CNAME target, a host without address, null MX mixed with others: fail. No MX (A fallback): warn. Null MX: info |
+| `tls` | Each MX host on port 25 with STARTTLS (EHLO, STARTTLS, QUIT; never MAIL FROM), at most two addresses per host, and every `endpoints` entry: handshake, certificate chain against the system roots plus `extra_ca_file`, name, expiry, TLS version | no STARTTLS, handshake or connection failure, invalid chain, wrong name, expired or under 7 days left, below TLS 1.2: fail. Under 21 days left: warn. An address the guard refuses: unknown |
+| `mta_sts` | `_mta-sts` TXT record and `https://mta-sts.<domain>/.well-known/mta-sts.txt`: syntax, mode, `mx` patterns against the real MX hosts, `max_age` | bad record, several, fetch failure, invalid policy, an MX not covered: fail. No record, `mode: testing` or `none`, `max_age` under a day or over a year, wrong content type: warn |
+| `tls_rpt` | `_smtp._tls` TXT record with a `rua` | bad record, several, no `rua`: fail. None: warn |
+| `dnssec` | The resolver's AD bit for the domain, and `_25._tcp` TLSA records of the MX hosts matched against the presented certificate | information only: validated or not, DANE present or not. A TLSA set that matches nothing is fail, since DANE senders then refuse the MX |
+| `ptr` | Reverse DNS of each `outbound_ips` address, confirmed by a forward lookup | none or not confirmed: fail |
+| `dnsbl` | Each `outbound_ips` address in each `dnsbl_zones` zone; off unless zones are set | listed: fail. Refused or odd answers: unknown |
+
+`ptr`, `dnsbl` and the `endpoints` are about the deployment, not one domain:
+they run once per run and are shown under every domain.
+
+Schedule. The first run starts 5 to 10 s after start-up, then every
+`interval` (default 1h, at least 5m) with 5% jitter. Runs never overlap. A
+domain's checks are bounded by `domain_timeout` (90s), a DNS query by 3 s
+with one retry (TCP when the answer is truncated), a TLS probe by 15 s. An
+operator can start a run of one domain or all of them
+(`POST /api/posture/check`, audited as `posture.check`); a second request
+within 15 s gets 429 with `Retry-After`, and one while a run is going gets
+202. The API waits up to 20 s for the run and answers 200 when it finished.
+
+History. The current result of every check is kept in `posture_checks`
+with the time its status last changed. A status change is written to
+`posture_changes` and logged: at warn level when the new status is warn or
+fail, at info level when a check recovers. Changes, runs and reports are
+kept 90 days and deleted by the retention job. `GET /api/stats/problems`
+lists every check in warn or fail under `posture`, failures first, so the
+dashboard and the nav dot show them.
+
+What leaves the host. DNS queries to `resolver` (or the first nameserver of
+`/etc/resolv.conf`); SMTP connections to the own MX hosts; TLS connections
+to the configured endpoints; one HTTPS GET of the MTA-STS policy per
+domain; and DNSBL queries only when `dnsbl_zones` is set, each of which
+tells the zone operator the deployment's addresses. Nothing about messages
+or users is sent.
+
+Network safety. Every connection goes through a guard like the page
+checker's, applied to the address actually dialled: loopback, private,
+link-local, CGNAT, multicast and other special addresses are refused unless
+listed in `allow_private_cidrs`; 169.254.0.0/16, fe80::/10 and
+fd00:ec2::254 (cloud metadata) are refused even then. The MTA-STS fetch
+follows no redirect, needs a valid certificate and reads at most 64 KiB;
+SMTP replies are read with at most 1024 bytes per line and 64 lines per
+reply. DNS answers are at most 4096 bytes over UDP.
+
+### Reports
+
+Report addresses (`posture.reports.addresses`, the `rua=` of the DMARC
+record and of the `_smtp._tls` record) receive mail like any other address.
+The `reports` plugin (phase `network`, after `auth`, inbound only) looks at
+mail addressed to one of them, extracts the report and queues it for the
+store. It never adds findings or score; its annotations are
+`reports.status` (`accepted`, `ignored`, `error`), `reports.error`,
+`reports.kind` (`dmarc`, `tlsrpt`), `reports.org`, `reports.id`,
+`reports.domain` and `reports.authenticated`. With `deliver: false` it
+also sets `reports.discard` when every recipient is a report address, and
+the milter discards the message after it is recorded; otherwise the mail is
+delivered to the mailbox as usual. `reports.*` annotations can only come
+from built-in plugins.
+
+Formats. DMARC aggregate reports (RFC 7489) as XML, `.xml.gz` or `.zip`;
+TLS reports (RFC 8460) as JSON or `.json.gz`, recognised by content type,
+file name and magic bytes.
+
+Limits. Reports are hostile input: anybody can send one. At most 32 MIME
+parts at nesting depth 4; an attachment at most 5 MiB after transfer
+decoding; the report at most 10 MiB after decompression, read through a
+limit so a gzip or zip bomb stops at the cap; a zip archive at most 16
+entries, counted from the end-of-central-directory record before the
+archive is opened; one gzip member. The XML decoder is strict, refuses any
+DOCTYPE (no entities, so no billion laughs) and reads the report as a
+stream; at most 20000 records or failure details are kept and the report is
+marked truncated. A report that breaks a limit gets `reports.status=error`
+and the mail is delivered all the same.
+
+Storage. A report is stored only when its domain (`policy_published` or
+`policy-domain`) is an own domain or a subdomain of one, once per
+organisation and report ID (a repeat is ignored). Each report keeps the
+report mail's DMARC result: `authenticated` is true only when the mail
+passed DMARC. Forged reports are possible: anybody can send a report that
+claims good or bad numbers for our domain. They are stored and shown,
+marked unauthenticated, so the numbers of a page are only as good as the
+reporters behind them.
+
+Aggregation (`GET /api/posture/{domain}/reports?since=7d|30d|90d`). DMARC:
+messages, pass and fail per day, per source address (with reverse DNS,
+looked up with a short budget, and marked as ours when it is one of
+`outbound_ips`), per reporter, dispositions, and the report list. TLS:
+successful and failed sessions, failures by result type and receiving MX,
+and the report list. `GET /api/posture/{domain}/reports/{id}` is one report
+with its records. All posture reads need an observer; starting a check
+needs an operator.
+
+### Configuration
+
+```yaml
+posture:
+  enabled: true              # default true when policy.local_domains is set
+  interval: 1h               # at least 5m
+  domain_timeout: 90s
+  resolver: 10.77.0.53:53    # empty: /etc/resolv.conf
+  outbound_ips: [10.77.0.10] # SPF evaluation, PTR, DNSBL
+  endpoints:
+    - {host: mail.corp.test, port: 587, starttls: smtp}  # smtp, imap or none
+  extra_ca_file: /certs/ca.pem
+  allow_private_cidrs: [10.77.0.0/24]
+  ehlo_name: gateway.corp.test
+  dnsbl_zones: []
+  reports:
+    addresses: [dmarc-reports@corp.test, tlsrpt@corp.test]
+    deliver: true
+```
+
+Report addresses need an enabled `reports` plugin entry; start-up fails
+otherwise. The lab runs all of it against its own DNS, CA and MTA-STS host
+(`corp-www`, which serves the policy over HTTPS with a lab certificate);
+`lab/scenarios/21-posture.sh` breaks SPF, sends reports and a decompression
+bomb, and restores the zone on exit.
 
 ## Security rules for all code
 
