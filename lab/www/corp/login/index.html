@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- LAB ONLY, inert: the genuine Corp Login sign-in page, version (a): a
+     plain HTML form. The static HTML already contains the form and the
+     password field, so a GET-only scanner sees them. The form posts to
+     login.corp.test; nothing typed here is stored. Served on 10.77.0.12
+     as https://login.corp.test/login/. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Corp Login: sign in</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;background:#f3f4f6;margin:0}
+  .card{max-width:360px;margin:64px auto;background:#fff;border:1px solid #e5e7eb;
+        border-radius:8px;padding:28px}
+  .brand{font-size:20px;font-weight:600;color:#1f3a8a;margin-bottom:4px}
+  label{display:block;margin:14px 0 4px;font-size:13px;color:#374151}
+  input{width:100%;padding:8px;border:1px solid #d1d5db;border-radius:4px;box-sizing:border-box}
+  button{margin-top:18px;width:100%;padding:10px;background:#1f3a8a;color:#fff;
+         border:0;border-radius:4px;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">Corp Login</div>
+  <p>Sign in to Corp Test Ltd with your work account.</p>
+  <form method="post" action="https://login.corp.test/auth">
+    <label for="user">Work e-mail</label>
+    <input id="user" type="email" name="user" autocomplete="username">
+    <label for="pass">Password</label>
+    <input id="pass" type="password" name="pass" autocomplete="current-password">
+    <button type="submit">Sign in</button>
+  </form>
+  <p style="font-size:12px;color:#6b7280;margin-top:16px">
+    Corp Test Ltd single sign-on. Reset at login.corp.test/reset.</p>
+</div>
+</body>
+</html>

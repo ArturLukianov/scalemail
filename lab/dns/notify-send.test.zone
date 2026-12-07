@@ -1,0 +1,13 @@
+; LAB ONLY (AiTM measurement, eval/results/aitm.md): an AGED, correctly set
+; up sender domain for the AiTM lures. It passes SPF and DMARC (p=none,
+; aligned) from the attacker host, like an attacker's authenticated throwaway
+; mailer. Its age is years, so the sender domain is NOT what catches the
+; lure: only the link host's age and the page check can. It is not a trusted
+; domain. Mail leaves from the attacker host (10.77.0.66).
+$ORIGIN notify-send.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.notify-send.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN MX  10 mail.evil.test.
+@       IN TXT "v=spf1 ip4:10.77.0.66 -all"
+_dmarc  IN TXT "v=DMARC1; p=none"

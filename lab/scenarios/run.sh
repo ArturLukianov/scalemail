@@ -7,7 +7,7 @@
 #
 # Each scenario is a script NN-name.sh: its header comment is the narration
 # for the demo, its output the checks. The scenarios that stop, start or
-# reconfigure containers (11, 12, 18) run last, after the higher numbers.
+# reconfigure containers (11, 12, 18, 19) run last, after the higher numbers.
 set -u
 cd "$(dirname "$0")/../.."
 command -v jq >/dev/null || { echo "run.sh: jq is required" >&2; exit 2; }
@@ -16,7 +16,7 @@ curl -sf -o /dev/null "http://127.0.0.1:${UI_PORT:-8080}/api/stats/overview" \
 
 export TOKEN="scn-$(date +%s)"
 passed=0 failed=0 summary=""
-for f in $(ls lab/scenarios/[0-9][0-9]-*.sh | grep -Ev '/1[128]-') lab/scenarios/18-*.sh lab/scenarios/1[12]-*.sh; do
+for f in $(ls lab/scenarios/[0-9][0-9]-*.sh | grep -Ev '/1[128]-|/19-') lab/scenarios/18-*.sh lab/scenarios/19-*.sh lab/scenarios/1[12]-*.sh; do
     name=$(basename "$f" .sh)
     if [ $# -gt 0 ]; then
         want=0

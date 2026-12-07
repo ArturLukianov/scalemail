@@ -1,0 +1,15 @@
+From: Carol Partner <carol@partner.test>
+To: alice@corp.test
+Subject: Partner Cloud: new report ready
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <partner-cloud--new-report-ready@aitm.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>Hi Alice, the October reconciliation report is ready in Partner Cloud.<br>
+Sign in to view it:<br>
+<br>
+https://app.partner.test/signin<br>
+<br>
+Carol</p>
+<p><a href="https://app.partner.test/signin">Sign in</a></p></body></html>

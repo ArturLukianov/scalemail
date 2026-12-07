@@ -23,6 +23,13 @@ var ages = map[string]time.Duration{
 	"c0rp.test":    5 * 24 * time.Hour, // look-alike of corp.test
 	"partner.test": 8 * 365 * 24 * time.Hour,
 	"corp.test":    12 * 365 * 24 * time.Hour,
+	// AiTM measurement (eval/results/aitm.md): one new, the rest aged, so
+	// domain age is separable from the page check.
+	"notify-send.test":   4 * 365 * 24 * time.Hour, // aged sender domain of the lures
+	"mail-portal.test":   4 * 24 * time.Hour,       // newly registered lure host
+	"secure-vault.test":  6 * 365 * 24 * time.Hour, // aged baseline + evasion variants
+	"click-track.test":   5 * 365 * 24 * time.Hour, // aged redirector hop
+	"corp-test-sso.test": 6 * 365 * 24 * time.Hour, // aged look-alike of login.corp.test
 }
 
 func main() {

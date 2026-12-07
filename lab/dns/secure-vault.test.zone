@@ -1,0 +1,10 @@
+; LAB ONLY (AiTM measurement, eval/results/aitm.md): an AGED phishing host
+; (lab RDAP says several years old), so domain age cannot catch it. It
+; resolves to the inert AiTM stand-in (cmd/lab-aitm, 10.77.0.67) and carries
+; the aged baseline lure and every single-evasion variant on separate paths.
+$ORIGIN secure-vault.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.secure-vault.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN A   10.77.0.67
+www     IN A   10.77.0.67

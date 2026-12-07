@@ -1,0 +1,10 @@
+; LAB ONLY (AiTM measurement, eval/results/aitm.md): a deliberate look-alike
+; of the Corp Login domain (reads as "Corp Test SSO"). It is AGED in the lab
+; RDAP, so the look-alike name, not the age, is what should catch it. It
+; resolves to the inert AiTM stand-in (cmd/lab-aitm, 10.77.0.67).
+$ORIGIN corp-test-sso.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.corp-test-sso.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN A   10.77.0.67
+www     IN A   10.77.0.67

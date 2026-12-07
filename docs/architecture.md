@@ -475,6 +475,23 @@ enables the plugin.
   address and learns that the mail was scanned, and a page can show a
   scanner different content than a person (by address, User-Agent or
   time), so a clean page proves nothing.
+### AiTM phishing (measurement)
+
+Adversary-in-the-middle phishing (Evilginx) puts a reverse proxy on a
+look-alike domain: the victim sees the real login page, served through the
+proxy, and the proxy captures the session after MFA. The gateway only sees
+the mail, not the TLS session, so mail filtering can reduce delivered lures
+but cannot defeat this attack. `eval/results/aitm.md` measures how far it
+gets: an inert stand-in proxy (`cmd/lab-aitm`, lab only, captures nothing)
+on phishing hosts in the lab DNS, lure mails (`lab/aitm/`) sent under four
+configurations (static only, plus domain age, plus the page check, plus the
+LLM), and a table of which evasion defeats which stage. The short version:
+the page check catches a plain proxied login page, but a page whose form is
+built by JavaScript, source cloaking of the scanner, a human-check gate and
+a page armed after delivery each defeat it. `make lab-aitm` runs the matrix;
+`lab/scenarios/19-aitm-proxy.sh` is the best case for the demo. The real
+defence is origin-bound authentication (passkeys/FIDO2).
+
 ### Trusted domains
 
 `trusted_domains` (`TrustedDomains` in Go) is a flat list of domains; each

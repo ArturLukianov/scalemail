@@ -1,0 +1,10 @@
+; LAB ONLY (AiTM measurement, eval/results/aitm.md): an AGED host that only
+; redirects (302) to the aged lure on secure-vault.test, to model a link on
+; another host that bounces to the real lure. Resolves to the inert AiTM
+; stand-in (cmd/lab-aitm, 10.77.0.67).
+$ORIGIN click-track.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.click-track.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN A   10.77.0.67
+www     IN A   10.77.0.67
