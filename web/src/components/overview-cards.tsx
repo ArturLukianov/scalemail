@@ -7,13 +7,14 @@ import { PROBLEMS_WINDOW, useCampaigns, useProblems } from "@/api/hooks"
 import { TechniqueChip } from "@/components/techniques"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { describeCampaign } from "@/lib/campaign-text"
+import { checkKey, FAMILY_ICON, familyLabel, postureText } from "@/lib/posture"
 import { fmtInt, fmtMs, fmtRelative } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const rowClass = "flex min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-row-hover"
 
 /**
- * Plugins and feeds that need a look. Rendered only when there is at least
+ * Plugins, feeds and domain posture checks that need a look. Rendered only when there is at least
  * one problem. Error texts come from plugins and remote servers: shown as
  * text, never as markup.
  */
@@ -22,10 +23,11 @@ export function ProblemsCard() {
   const q = useProblems()
   const plugins = q.data?.plugins ?? []
   const feeds = q.data?.feeds ?? []
-  if (!plugins.length && !feeds.length) return null
+  const posture = q.data?.posture ?? []
+  if (!plugins.length && !feeds.length && !posture.length) return null
   return (
     <Card className="border-tone-red/40 bg-tone-red-bg/30">
-      <CardHeader title={t("overview.problems")} icon={TriangleAlertIcon} count={plugins.length + feeds.length} className="[&_svg]:text-tone-red" />
+      <CardHeader title={t("overview.problems")} icon={TriangleAlertIcon} count={plugins.length + feeds.length + posture.length} className="[&_svg]:text-tone-red" />
       <CardContent>
         <ul className="flex flex-col">
           {plugins.map((p) => (
@@ -68,6 +70,27 @@ export function ProblemsCard() {
               </Link>
             </li>
           ))}
+          {posture.map((p) => {
+            const Icon = FAMILY_ICON[p.family] ?? TriangleAlertIcon
+            const key = checkKey(p)
+            const text = postureText("result", p.code, p.params)
+            return (
+              <li key={`s-${p.domain}-${key}`}>
+                <Link
+                  to={`/policy/posture?check=${encodeURIComponent(key)}&domain=${encodeURIComponent(p.domain)}`}
+                  className={rowClass}
+                >
+                  <Icon className={cn("size-4 shrink-0", p.status === "fail" ? "text-tone-red" : "text-tone-amber")} />
+                  <span className="shrink-0 font-mono font-semibold">{p.domain}</span>
+                  <span className="shrink-0 font-medium">{familyLabel(p.family)}</span>
+                  <span className={cn("min-w-0 truncate", p.status === "fail" ? "text-tone-red" : "text-tone-amber")} title={text}>
+                    {text}
+                  </span>
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">{fmtRelative(p.since)}</span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       </CardContent>
     </Card>

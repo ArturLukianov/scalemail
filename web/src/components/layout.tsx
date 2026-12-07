@@ -18,6 +18,7 @@ import {
   ScaleIcon,
   ScrollTextIcon,
   ShieldBanIcon,
+  ShieldCheckIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
   SunIcon,
@@ -73,6 +74,7 @@ const TITLES = [
   [/^\/feeds/, "feeds"],
   [/^\/policy\/context/, "companyContext"],
   [/^\/policy\/blocklist/, "blocklist"],
+  [/^\/policy\/posture/, "posture"],
   [/^\/admin\/users/, "users"],
   [/^\/admin\/audit/, "audit"],
   [/^\/policy/, "verdicts"],
@@ -183,6 +185,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
   const problems = useProblems()
   const pluginProblems = problems.data?.plugins.length ?? 0
   const feedProblems = problems.data?.feeds.length ?? 0
+  const postureProblems = problems.data?.posture?.length ?? 0
   const { theme, setTheme } = useTheme()
   const ThemeIcon = THEME_ICON[theme]
   const { me, can } = useMe()
@@ -242,10 +245,18 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
         id: "policy",
         label: t("nav.policy"),
         icon: SlidersHorizontalIcon,
+        dot: postureProblems > 0,
         items: [
           { to: "/policy", label: t("nav.verdicts"), icon: ScaleIcon, end: true },
           { to: "/policy/context", label: t("nav.companyContext"), icon: Building2Icon },
           { to: "/policy/blocklist", label: t("nav.blocklist"), icon: ShieldBanIcon },
+          {
+            to: "/policy/posture",
+            label: t("nav.posture"),
+            icon: ShieldCheckIcon,
+            badge: postureProblems,
+            badgeLabel: t("nav.postureProblems", { count: postureProblems }),
+          },
         ],
       },
       ...(admin.length ? [{ id: "admin", label: t("nav.administration"), icon: ShieldIcon, items: admin }] : []),

@@ -861,7 +861,7 @@ export interface paths {
         };
         /**
          * What needs a look about the gateway itself
-         * @description Enabled plugins with errors in the window, a p95 duration of at least half their timeout, or a failed health check, and feeds whose last refresh failed. Error texts are clipped to 200 characters. Empty lists when all is well.
+         * @description Enabled plugins with errors in the window, a p95 duration of at least half their timeout, or a failed health check, and feeds whose last refresh failed, and own-domain posture checks now in warn or fail. Error texts are clipped to 200 characters. Empty lists when all is well.
          */
         get: {
             parameters: {
@@ -1514,6 +1514,265 @@ export interface paths {
         };
         trace?: never;
     };
+    "/posture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Own domains with the status of their mail security records
+         * @description Each own domain (policy.local_domains and the company context's domains) with its overall status and one entry per check family (spf, dkim, dmarc, mx, tls, mta_sts, tls_rpt, dnssec, ptr, dnsbl): the family's worst check. Codes and parameters are translated by the console. 404 when posture checks are off.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The domains */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostureOverview"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posture/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the checks now
+         * @description Runs the checks of one own domain (or all without a body) and waits up to 20 s: 200 when the run finished, 202 when it goes on in the background or another run is in progress. At most one manual run every 15 s (429 with Retry-After). Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description An own domain; empty or absent: all */
+                        domain?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The run finished */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostureCheckResult"];
+                    };
+                };
+                /** @description The run goes on */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostureCheckResult"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+                415: components["responses"]["Error"];
+                /** @description A manual run was started moments ago; wait for Retry-After seconds */
+                429: {
+                    headers: {
+                        "Retry-After"?: number;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: string;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posture/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * One own domain's checks, status changes and timeline
+         * @description Every sub-check with its status, result code and parameters, the remediation hint (code, parameters, and the record to publish when it can be computed), the raw records seen and certificate details. Record contents come from DNS and remote servers: show them as text. Changes cover 90 days; the timeline has the worst run status per day of the last 30 days.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    domain: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The domain */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostureDomain"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posture/{domain}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * DMARC aggregate and TLS reports received about an own domain
+         * @description Aggregations of the reports whose period ends in the window: pass rate (aligned SPF or DKIM), a daily pass and fail series, sending sources with their reverse name (looked up lazily, may be missing on the first call), reporters, dispositions, and TLS-RPT success and failure types. Reporter names, report IDs, host names and record contents are written by whoever sent the report: anybody can send one; `authenticated` says whether the report mail passed DMARC.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Window: 7d, 30d or 90d */
+                    since?: string;
+                    /** @description Add the records of this source address */
+                    source?: string;
+                };
+                header?: never;
+                path: {
+                    domain: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The aggregations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostureReports"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posture/{domain}/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+                /** @description "dmarc-N" or "tls-N" */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** One report with its records */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    domain: string;
+                    /** @description "dmarc-N" or "tls-N" */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The report */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PostureReport"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1540,7 +1799,7 @@ export interface components {
             last_login_at?: string;
         };
         /** @enum {string} */
-        AuditAction: "login" | "logout" | "password.change" | "message.release" | "message.delete" | "context.update" | "context.reset" | "user.create" | "user.role" | "user.disable" | "user.enable" | "user.password" | "user.delete" | "blocklist.add" | "blocklist.update" | "blocklist.delete";
+        AuditAction: "login" | "logout" | "password.change" | "message.release" | "message.delete" | "context.update" | "context.reset" | "user.create" | "user.role" | "user.disable" | "user.enable" | "user.password" | "user.delete" | "blocklist.add" | "blocklist.update" | "blocklist.delete" | "posture.check";
         AuditEntry: {
             id: number;
             /** Format: date-time */
@@ -1741,6 +2000,8 @@ export interface components {
             }[];
         };
         Problems: {
+            /** @description Own-domain posture checks in warn or fail now (not limited to the window), failures first, at most 50 */
+            posture: components["schemas"]["PostureProblem"][];
             plugins: {
                 plugin: string;
                 runs: number;
@@ -1947,6 +2208,280 @@ export interface components {
             revision: string;
             config: components["schemas"]["OrgContext"];
             limits: components["schemas"]["ContextLimits"];
+        };
+        /** @enum {string} */
+        PostureStatus: "ok" | "info" | "warn" | "fail" | "unknown";
+        /** @enum {string} */
+        PostureFamily: "spf" | "dkim" | "dmarc" | "mx" | "tls" | "mta_sts" | "tls_rpt" | "dnssec" | "ptr" | "dnsbl";
+        PostureParams: {
+            [key: string]: string;
+        };
+        PostureState: {
+            enabled: boolean;
+            /** @description A run is in progress */
+            running: boolean;
+            /** @description Go duration */
+            interval: string;
+            /** Format: date-time */
+            last_run?: string;
+            /** Format: date-time */
+            next_run?: string;
+        };
+        PostureFamilyTile: {
+            family: components["schemas"]["PostureFamily"];
+            status: components["schemas"]["PostureStatus"];
+            /** @description Result code of the worst check */
+            code: string;
+            params?: components["schemas"]["PostureParams"];
+            target: string;
+            /**
+             * Format: date-time
+             * @description Since when the family has this status
+             */
+            since: string;
+            checks: number;
+            /** @description Checks in warn or fail */
+            bad: number;
+        };
+        PostureDomainSummary: {
+            domain: string;
+            status: components["schemas"]["PostureStatus"];
+            /** Format: date-time */
+            checked_at?: string;
+            families: components["schemas"]["PostureFamilyTile"][];
+        };
+        PostureOverview: components["schemas"]["PostureState"] & {
+            domains: components["schemas"]["PostureDomainSummary"][];
+        };
+        PostureCert: {
+            subject: string;
+            issuer: string;
+            sans?: string[];
+            /** Format: date-time */
+            not_before: string;
+            /** Format: date-time */
+            not_after: string;
+            /** @description Negative when expired */
+            days_left: number;
+            key_type: string;
+            key_bits?: number;
+            sig_alg: string;
+            tls_version?: string;
+            cipher?: string;
+            chain_valid: boolean;
+            chain_error?: string;
+            name_match: boolean;
+            /** @description SHA-256 of the leaf certificate */
+            sha256: string;
+        };
+        PostureCheck: {
+            family: components["schemas"]["PostureFamily"];
+            /** @description Sub-check, e.g. all, lookups, expiry */
+            name: string;
+            /** @description Domain, record name, host:port or address */
+            target: string;
+            status: components["schemas"]["PostureStatus"];
+            /** @description Result code, e.g. spf.all_softfail */
+            code: string;
+            params?: components["schemas"]["PostureParams"];
+            /** @description Remediation code, e.g. spf.strict_all */
+            hint?: string;
+            hint_params?: components["schemas"]["PostureParams"];
+            /** @description The record to publish */
+            fix?: {
+                name: string;
+                type: string;
+                value: string;
+            };
+            /** @description Raw records or policy lines seen */
+            records?: string[];
+            cert?: components["schemas"]["PostureCert"];
+            /**
+             * Format: date-time
+             * @description When the status last changed
+             */
+            since: string;
+            /** Format: date-time */
+            checked_at: string;
+        };
+        PostureDomain: components["schemas"]["PostureState"] & components["schemas"]["PostureDomainSummary"] & {
+            checks: components["schemas"]["PostureCheck"][];
+            changes: {
+                /** Format: date-time */
+                at: string;
+                /** @description family/name/target */
+                key: string;
+                family: string;
+                /** @description Empty for a new check */
+                from: string;
+                /** @description Empty for a check that went away */
+                to: string;
+                code: string;
+            }[];
+            timeline: {
+                /** Format: date */
+                day: string;
+                status: components["schemas"]["PostureStatus"];
+                runs: number;
+            }[];
+        };
+        PostureCheckResult: {
+            done: boolean;
+            running: boolean;
+        };
+        PostureCount: {
+            label: string;
+            count: number;
+        };
+        PostureDMARCReport: {
+            id: string;
+            /** @description Reporter organisation as written in the report */
+            org: string;
+            report_id: string;
+            /** Format: date-time */
+            begin: string;
+            /** Format: date-time */
+            end: string;
+            messages: number;
+            pass: number;
+            records: number;
+            /** @description The report mail passed DMARC */
+            authenticated: boolean;
+            dmarc_result: string;
+            /** @description From domain of the report mail */
+            mail_from: string;
+            /** @description Gateway message ID of the report mail */
+            message_id: string;
+            policy: string;
+            truncated: boolean;
+        };
+        PostureRecord: {
+            report_id?: string;
+            org?: string;
+            report_key?: string;
+            /** Format: date-time */
+            begin?: string;
+            /** Format: date-time */
+            end?: string;
+            authenticated: boolean;
+            source_ip: string;
+            count: number;
+            disposition: string;
+            dkim_aligned: string;
+            spf_aligned: string;
+            dkim_result: string;
+            spf_result: string;
+            dkim_domains: string;
+            spf_domain: string;
+            header_from: string;
+            envelope_from: string;
+            reason?: string;
+        };
+        PostureTLSReport: {
+            id: string;
+            org: string;
+            report_id: string;
+            /** Format: date-time */
+            begin: string;
+            /** Format: date-time */
+            end: string;
+            success: number;
+            failure: number;
+            authenticated: boolean;
+            dmarc_result: string;
+            mail_from: string;
+            message_id: string;
+            truncated: boolean;
+        };
+        PostureTLSFailure: {
+            result_type: string;
+            receiving_mx: string;
+            sending_ip: string;
+            receiving_ip: string;
+            count: number;
+            reporters?: number;
+        };
+        PostureReports: {
+            domain: string;
+            /** Format: date-time */
+            since: string;
+            dmarc: {
+                reports: number;
+                messages: number;
+                /** @description Messages with aligned SPF or DKIM */
+                pass: number;
+                fail: number;
+                /** @description Reports whose mail passed DMARC */
+                authenticated: number;
+                series: {
+                    /** Format: date */
+                    day: string;
+                    pass: number;
+                    fail: number;
+                }[];
+                sources: {
+                    ip: string;
+                    /** @description Reverse name; written by whoever controls the address */
+                    ptr?: string;
+                    messages: number;
+                    pass: number;
+                    fail: number;
+                    dkim_pass: number;
+                    spf_pass: number;
+                    reporters: number;
+                    header_from?: string;
+                    disposition?: string;
+                    /** @description One of posture.outbound_ips */
+                    ours: boolean;
+                }[];
+                reporters: {
+                    org: string;
+                    reports: number;
+                    messages: number;
+                    pass: number;
+                    authenticated: number;
+                }[];
+                dispositions: components["schemas"]["PostureCount"][];
+                list: components["schemas"]["PostureDMARCReport"][];
+                source_records?: components["schemas"]["PostureRecord"][];
+            };
+            tls: {
+                reports: number;
+                success: number;
+                failure: number;
+                failure_types: components["schemas"]["PostureCount"][];
+                failures: components["schemas"]["PostureTLSFailure"][];
+                list: components["schemas"]["PostureTLSReport"][];
+            };
+        };
+        PostureReport: {
+            /** @enum {string} */
+            kind: "dmarc" | "tls";
+            dmarc?: components["schemas"]["PostureDMARCReport"];
+            email?: string;
+            records?: components["schemas"]["PostureRecord"][];
+            tls?: components["schemas"]["PostureTLSReport"];
+            contact?: string;
+            policies?: {
+                type: string;
+                domain: string;
+                mx_hosts: string;
+                policy: string;
+                success: number;
+                failure: number;
+            }[];
+            failures?: components["schemas"]["PostureTLSFailure"][];
+        };
+        PostureProblem: {
+            domain: string;
+            family: components["schemas"]["PostureFamily"];
+            name: string;
+            target: string;
+            status: components["schemas"]["PostureStatus"];
+            code: string;
+            params?: components["schemas"]["PostureParams"];
+            /** Format: date-time */
+            since: string;
         };
     };
     responses: {
