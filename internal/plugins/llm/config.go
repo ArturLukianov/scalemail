@@ -36,6 +36,9 @@ type Config struct {
 	// see Plugin.Process. Off by default: it costs money and shows the
 	// attacker's instructions to the model for nothing.
 	CallModelOnInjection bool `yaml:"call_model_on_injection"`
+	// DailyLimit stops model calls for the rest of the UTC day once the
+	// spend reaches it (see spend.go); zero means no limit.
+	DailyLimit DailyLimit `yaml:"daily_limit"`
 }
 
 type BackendConfig struct {
@@ -183,6 +186,9 @@ func (c *Config) resolve() (use []BackendConfig, skipped []string, err error) {
 func (c *Config) validate() error {
 	var errs []error
 	fail := func(format string, a ...any) { errs = append(errs, fmt.Errorf(format, a...)) }
+	if c.DailyLimit.USD < 0 || c.DailyLimit.Tokens < 0 {
+		fail("daily_limit: usd and tokens must not be negative")
+	}
 	seen := map[string]bool{}
 	for i, b := range c.Backends {
 		where := fmt.Sprintf("backends[%d] (%s)", i, b.Name)
