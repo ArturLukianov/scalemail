@@ -97,6 +97,50 @@ plugins:
       cache_dir: /var/lib/mailgate/feeds
       refresh: 1h
       feeds: [urlhaus, threatfox, openphish]
+  # Registration date (RDAP) of the sender's domains (From, envelope sender,
+  # Reply-To) and of every link domain. Each lookup tells the registry of
+  # that TLD which registrable domain we ask about (never the URL, never the
+  # recipient); results are cached. A domain without an answer is unknown,
+  # which is not suspicious. About 170 ccTLDs (for example .de, .ru, .cn,
+  # .jp, .io, .co, .eu, .ch, .it, .es, .us) publish no RDAP server in the
+  # IANA bootstrap; add one under "servers" where a registry has one.
+  - name: domain-age
+    type: builtin
+    builtin: domain-age
+    phase: network
+    enabled: false
+    timeout: 3s
+    on_error: ignore # a slow or absent registry never delays mail
+    when: direction == "inbound"
+    max_score: 8 # new sender plus new link domain stays below quarantine
+    settings:
+      # Younger than <days>: add <score>. The smallest matching entry wins.
+      # Score 0 records an info finding that adds nothing. A score above 9
+      # is refused: a young domain alone must not quarantine.
+      thresholds:
+        - {days: 7, score: 5}  # a week old: tags the mail on its own
+        - {days: 30, score: 3}
+        - {days: 90, score: 0}
+      max_lookups: 8 # RDAP requests per message; sender domains first, then links in order
+      lookup_timeout: 1200ms
+      budget: 2s # what one message waits in all; keep it below timeout
+      positive_ttl: 720h # a registration date does not change
+      negative_ttl: 6h # not found, no RDAP server, no date
+      error_ttl: 10m # timeout, server error, malformed answer
+      cache_size: 20000
+      cache_file: /var/lib/mailgate/domain-age/cache.json
+      bootstrap_url: https://data.iana.org/rdap/dns.json
+      bootstrap_file: /var/lib/mailgate/domain-age/rdap-dns.json
+      bootstrap_refresh: 168h
+      max_response_bytes: 262144
+      max_concurrent: 8 # requests in flight across all messages
+      # TLD (or longer suffix) -> RDAP base URL, ahead of the bootstrap.
+      # Reserved names (.test, .example, .local, ...) are looked up only
+      # when listed here.
+      servers: {}
+      # Never looked up, with their subdomains. Own domains, services and
+      # partners of the company context are skipped anyway.
+      skip_domains: []
 
   # --- expensive: only for mail the cheaper stages could not settle -----------
   - name: llm

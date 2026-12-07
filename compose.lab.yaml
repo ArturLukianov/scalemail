@@ -57,6 +57,8 @@ services:
         condition: service_started
       plugin-llm:
         condition: service_healthy
+      rdap:
+        condition: service_started
 
   # LLM analyzer, a remote plugin. Keyword answers (fake backend) unless
   # PLUGIN_LLM_ORDER names others; see deploy/plugin-llm/README.md.
@@ -77,6 +79,18 @@ services:
         # Fixed, so a rebuilt container keeps its address: the lab DNS caches
         # names for a minute and the gateway would dial the old one.
         ipv4_address: 10.77.0.21
+
+  # LAB ONLY: stand-in RDAP server for the .test zones (cmd/lab-rdap), asked
+  # by the domain-age plugin through the "servers" override in
+  # lab/gateway.yaml.
+  rdap:
+    build:
+      context: .
+      dockerfile: lab/rdap/Dockerfile
+    restart: unless-stopped
+    networks:
+      mail:
+        ipv4_address: 10.77.0.40
 
   # A legitimate organisation's mail server (mail.partner.test).
   partner:

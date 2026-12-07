@@ -126,6 +126,23 @@ plugins:
       # ABUSECH_AUTH_KEY, free from auth.abuse.ch).
       feeds:
         - {name: lab-evil, type: plainlist, path: /etc/mailgate/feeds/evil-test.txt, refresh: 1m}
+  - name: domain-age
+    type: builtin
+    builtin: domain-age # RDAP registration dates of sender and link domains
+    phase: network
+    timeout: 3s
+    on_error: ignore # a slow or absent registry never delays mail
+    when: direction == "inbound"
+    max_score: 8 # a new sender and a new link domain together stay below quarantine
+    settings:
+      budget: 2s
+      # The lab's .test zones are answered by the stand-in RDAP server
+      # (cmd/lab-rdap, compose.lab.yaml): evil.test and c0rp.test a few
+      # days old, partner.test years old. Other TLDs would use the IANA
+      # bootstrap; the lab has no use for it, so it is switched off.
+      bootstrap_url: ""
+      servers:
+        test: http://10.77.0.40:8080/
 
   # --- expensive: only for mail the cheaper stages could not settle -----------
   - name: llm
