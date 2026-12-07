@@ -44,8 +44,16 @@ done
 TOKEN="aitm-$(date +%s)"
 tmp=$(mktemp -d)
 work=lab/aitm/.work
-mkdir -p "$work"
 ev() { docker compose --env-file lab/lab.env -f compose.yaml -f compose.lab.yaml -f eval/compose.eval.yaml "$@"; }
+
+# A config path that does not exist when the gateway is recreated makes Docker
+# bind-mount an empty directory there (owned by root), which then poisons the
+# next run. Start from a clean work directory; if a leftover is root-owned
+# (from a killed run), remove it through a container.
+if [ -d "$work" ] && ! rm -rf "$work" 2>/dev/null; then
+    docker run --rm -v "$PWD/lab/aitm:/w" busybox sh -c 'rm -rf /w/.work' >/dev/null 2>&1
+fi
+mkdir -p "$work" || { echo "run.sh: cannot create $work" >&2; exit 1; }
 
 restore() {
     echo "run.sh: restoring the lab configuration" >&2
@@ -84,6 +92,7 @@ fi
 build_config() {
     name=$1 da=$2 pc=$3 llmstate=$4
     f="$work/$name.yaml"
+    rm -rf "$f" 2>/dev/null
     cp lab/gateway.yaml "$f"
     [ "$da" = off ] && sed -i '/^  - name: domain-age$/a\    enabled: false' "$f"
     [ "$pc" = on ] && sed -i 's|enabled: false # lab/scenarios/18-pagecheck.sh switches it on.*|enabled: true|' "$f"
@@ -108,6 +117,7 @@ apply_config() {
         env -u PLUGIN_LLM_CONFIG -u PLUGIN_LLM_ORDER \
             ev up -d --wait --no-deps --force-recreate plugin-llm >/dev/null 2>&1
     fi
+    [ -f "$gw" ] || { echo "run.sh: gateway config $gw is missing or not a file" >&2; return 1; }
     GATEWAY_CONFIG="./$gw" PAGECHECK_CONFIG="$pccfg" ev up -d --wait --no-deps --force-recreate gateway >/dev/null 2>&1 \
         || { echo "run.sh: gateway did not restart for configuration $name" >&2; return 1; }
     # Wait for the API and the milter to be ready, so the first sends are not

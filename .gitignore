@@ -11,3 +11,5 @@
 /lab/attacks/.gateway-llm-all.yaml
 /lab/attacks/.plugin-llm-local.yaml
 /lab/scenarios/.gateway-pagecheck.yaml
+/lab/scenarios/.gateway-aitm.yaml
+/lab/aitm/.work/
