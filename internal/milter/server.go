@@ -42,6 +42,16 @@ type Config struct {
 	// below Postfix's milter_content_timeout, or Postfix gives up first.
 	MessageTimeout time.Duration
 	Log            *slog.Logger
+	// Monitor is policy.mode monitor: every verdict is recorded as it is,
+	// and every message is delivered (see act).
+	Monitor bool
+	// Archive, when set, keeps the raw bytes of every message.
+	Archive Archiver
+}
+
+// Archiver stores a raw message and returns where; *archive.Archive.
+type Archiver interface {
+	Store(m *core.Message) (string, error)
 }
 
 const (

@@ -174,6 +174,14 @@ func (t *session) EndOfMessage(m milter.Modifier) (*milter.Response, error) {
 	defer cancel()
 
 	res := cfg.Pipeline.Process(ctx, msg)
+	if cfg.Archive != nil {
+		// Best effort: a full disk must not stop the mail.
+		if rel, aerr := cfg.Archive.Store(msg); aerr != nil {
+			cfg.Log.Error("archiving message failed", "message", msg.ID, "error", aerr)
+		} else {
+			res.ArchivePath = rel
+		}
+	}
 	resp, err := t.act(ctx, m, res)
 
 	if cfg.Recorder != nil {
@@ -188,6 +196,9 @@ func (t *session) EndOfMessage(m milter.Modifier) (*milter.Response, error) {
 // verdict cannot be carried out, so the result is recorded afterwards.
 func (t *session) act(ctx context.Context, m milter.Modifier, res *core.Result) (*milter.Response, error) {
 	msg, v := res.Message, &res.Verdict
+	if t.s.cfg.Monitor {
+		return t.monitor(m, res)
+	}
 	switch v.Disposition {
 	case core.Accept, core.Tag:
 		if msg.Annotations[DiscardAnnotation] == "true" {
@@ -220,6 +231,25 @@ func (t *session) act(ctx context.Context, m milter.Modifier, res *core.Result) 
 	default:
 		return tempfail(msg.ID)
 	}
+}
+
+// monitor carries out policy.mode monitor: the verdict stays as the
+// pipeline gave it (what enforce mode would have done), and the message
+// is delivered with the usual headers whatever it is, so the whole message
+// is kept and the sender learns nothing. Nothing is held in quarantine:
+// the message is in the mailbox (and the archive), and a held copy could
+// only be delivered a second time.
+func (t *session) monitor(m milter.Modifier, res *core.Result) (*milter.Response, error) {
+	if res.Message.Annotations[DiscardAnnotation] == "true" && res.Verdict.Disposition <= core.Tag {
+		return milter.RespDiscard, nil
+	}
+	res.Monitored = true
+	if err := t.annotate(m, res); err != nil {
+		res.Monitored = false
+		res.Verdict.Disposition, res.Verdict.Reason = core.TempFail, "adding headers failed"
+		return nil, err
+	}
+	return milter.RespAccept, nil
 }
 
 // DiscardAnnotation set to "true" by a built-in plugin makes the milter
@@ -296,6 +326,10 @@ func (t *session) annotate(m milter.Modifier, res *core.Result) error {
 		if err := m.AddHeader(h[0], t.hv(h[1])); err != nil {
 			return err
 		}
+	}
+	if res.Monitored {
+		// The verdict above was not carried out.
+		return m.AddHeader(prefix+"-Mode", t.hv("monitor"))
 	}
 	return nil
 }

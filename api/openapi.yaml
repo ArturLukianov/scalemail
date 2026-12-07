@@ -296,6 +296,7 @@ paths:
         - {name: rule, in: query, description: Only messages with a finding of this rule ID, schema: {type: string}}
         - {name: q, in: query, description: Substring of sender, recipient or subject, schema: {type: string}}
         - {name: min_score, in: query, schema: {type: integer}}
+        - {name: trap, in: query, description: 'true: only mail whose recipients are all trap addresses', schema: {type: boolean}}
         - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
         - {name: cursor, in: query, description: next_cursor of the previous page, schema: {type: string}}
       responses:
@@ -381,6 +382,25 @@ paths:
           description: The message
           content:
             message/rfc822: {schema: {type: string, format: binary}}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /messages/{id}/archive:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: The archived original message as a download
+      x-min-role: operator
+      description: >
+        Kept for every message while archive.dir is set, until the archive's
+        age or size bound prunes it. Always sent as a text/plain attachment so
+        a browser never renders it.
+      responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '200':
+          description: The message
+          content:
+            text/plain: {schema: {type: string, format: binary}}
         '404': {$ref: '#/components/responses/Error'}
 
   /stats/overview:
@@ -1135,6 +1155,9 @@ components:
         state: {$ref: '#/components/schemas/QuarantineState'}
         findings_count: {type: integer}
         top_severity: {$ref: '#/components/schemas/Severity'}
+        monitored: {type: boolean, description: 'Recorded in policy.mode monitor: the disposition is what enforce mode would have done; the message was delivered'}
+        trap: {type: boolean, description: Every recipient was a trap address}
+        archived: {type: boolean, description: The raw message is in the archive}
 
     MessageDetail:
       allOf:
@@ -1382,8 +1405,9 @@ components:
 
     PolicyView:
       type: object
-      required: [thresholds, plugins]
+      required: [mode, thresholds, plugins]
       properties:
+        mode: {type: string, enum: [enforce, monitor], description: 'monitor: verdicts are recorded, every message is delivered'}
         thresholds:
           type: object
           properties:

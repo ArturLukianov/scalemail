@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next"
 
+import { usePolicy } from "@/api/hooks"
+import { MonitorBadge } from "@/components/badges"
 import { MessageFilterBar } from "@/components/message-filters"
 import { RefreshButton } from "@/components/filters"
 import { MessagesTable } from "@/components/messages-table"
@@ -14,6 +16,7 @@ export function MessagesPage() {
   const state = useMessageFilter("messages")
   const { filter, active, reset } = state
   const { openId, open } = useOpenItem()
+  const monitor = usePolicy().data?.mode === "monitor"
 
   return (
     <Page
@@ -33,6 +36,7 @@ export function MessagesPage() {
       <PageHeader
         crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.messages") }]}
         title={t("messages.title")}
+        extra={monitor && <MonitorBadge />}
         description={t("messages.description")}
       />
       <MessageFilterBar state={state} end={<RefreshButton keys={[["messages"]]} />} />

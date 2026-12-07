@@ -37,7 +37,18 @@ function Actions({ m }: { m: MessageDetail }) {
       }
     )
 
-  if (!stored) return null
+  // The archive copy (operators only): served as a text/plain attachment,
+  // so the browser downloads it and never renders it.
+  const archived = operate && m.archived && (
+    <a
+      className={buttonVariants({ variant: "outline", size: "sm" })}
+      href={`/api/messages/${encodeURIComponent(m.id)}/archive`}
+      download
+    >
+      <DownloadIcon /> {t("collect.archived")}
+    </a>
+  )
+  if (!stored) return archived || null
   return (
     <>
       {/* Our own API, served as an attachment of type message/rfc822, so the
@@ -49,6 +60,7 @@ function Actions({ m }: { m: MessageDetail }) {
       >
         <DownloadIcon /> {t("message.original")}
       </a>
+      {archived}
       {operate && held && (
         <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => setConfirm("release")}>
           <ArchiveRestoreIcon /> {t("common.release")}

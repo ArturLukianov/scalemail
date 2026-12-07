@@ -29,7 +29,8 @@ import { useTranslation } from "react-i18next"
 
 import { useMe } from "@/api/auth"
 import { ApiError } from "@/api/client"
-import { useOverview, useProblems } from "@/api/hooks"
+import { useOverview, usePolicy, useProblems } from "@/api/hooks"
+import { MonitorBadge } from "@/components/badges"
 import { useTheme, type Theme } from "@/components/theme"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -190,6 +191,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
   const ThemeIcon = THEME_ICON[theme]
   const { me, can } = useMe()
   const local = me?.auth_mode === "local"
+  const monitor = usePolicy().data?.mode === "monitor"
 
   const admin: Item[] = [
     ...(local && can("admin") ? [{ to: "/admin/users", label: t("nav.users"), icon: UsersIcon }] : []),
@@ -287,6 +289,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
               <Logo className="size-6" />
               <span className="text-lg font-semibold tracking-tight text-[#15803d] dark:text-[#4ade80]">Scalemail</span>
             </NavLink>
+            {monitor && <MonitorBadge className="ml-2 h-5 px-1.5" />}
             <button
               type="button"
               onClick={() => setExpanded(false)}

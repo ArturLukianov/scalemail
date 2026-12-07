@@ -60,6 +60,7 @@ type Engine struct {
 	thresholds config.Thresholds
 	log        *slog.Logger
 	org        func() *core.OrgContext
+	traps      *trapMatcher
 }
 
 // SetOrgSource gives the engine the company context: f is called once per
@@ -77,7 +78,7 @@ func New(policy config.Policy, plugins []Plugin, log *slog.Logger) (*Engine, err
 	if t.Tag <= 0 || t.Tag > t.Quarantine || t.Quarantine > t.Reject {
 		return nil, fmt.Errorf("pipeline: invalid thresholds %d, %d, %d", t.Tag, t.Quarantine, t.Reject)
 	}
-	e := &Engine{thresholds: t, log: log}
+	e := &Engine{thresholds: t, log: log, traps: newTrapMatcher(policy.TrapRecipients)}
 	var errs []error
 	for _, p := range plugins {
 		if !p.Config.IsEnabled() {
@@ -129,6 +130,10 @@ func (e *Engine) Process(ctx context.Context, m *core.Message) *core.Result {
 	}
 	if m.Annotations == nil {
 		m.Annotations = map[string]string{}
+	}
+	if e.traps != nil {
+		m.Annotations = maps.Clone(m.Annotations)
+		e.markTrap(m)
 	}
 	// One snapshot for the whole message: an edit in the console applies
 	// from the next message on, never halfway through one.
@@ -300,7 +305,7 @@ func (e *Engine) apply(s step, m *core.Message, d core.Delta, run *core.PluginRu
 			if k == "" || len(k) > MaxAnnotationKey {
 				continue
 			}
-			if s.remote && builtinOnly(k) {
+			if (s.remote && builtinOnly(k)) || k == TrapAnnotation {
 				continue
 			}
 			if _, exists := ann[k]; !exists && len(ann) >= MaxAnnotations {
@@ -358,7 +363,8 @@ func isHeaderAnnotation(k string) bool {
 // auth plugin, trust.* from the trust plugin). A remote plugin that sets
 // auth.dmarc=pass must not make a sender trusted. blocklist.* names the
 // blocklist entries the console links a message to. reports.discard makes
-// the milter drop a delivered message.
+// the milter drop a delivered message. trap is the engine's own and no
+// plugin may set it at all (see apply).
 func builtinOnly(k string) bool {
 	return isHeaderAnnotation(k) || strings.HasPrefix(k, "auth.") || strings.HasPrefix(k, "trust.") ||
 		strings.HasPrefix(k, "blocklist.") || strings.HasPrefix(k, "reports.")

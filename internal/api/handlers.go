@@ -9,7 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"scalemail/internal/archive"
 	"scalemail/internal/auth"
+	"scalemail/internal/config"
 	"scalemail/internal/core"
 	"scalemail/internal/quarantine"
 	"scalemail/internal/store"
@@ -29,6 +31,7 @@ func (s *server) listMessages(w http.ResponseWriter, r *http.Request) {
 		State:       q.Get("state"),
 		Rule:        q.Get("rule"),
 		Query:       q.Get("q"),
+		Trap:        q.Get("trap") == "true",
 		Cursor:      q.Get("cursor"),
 		Limit:       50,
 	}
@@ -189,6 +192,38 @@ func (s *server) rawMessage(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", "message/rfc822")
 	// The ID passed the quarantine's strict pattern, so it is safe here.
 	h.Set("Content-Disposition", `attachment; filename="`+id+`.eml"`)
+	h.Set("Content-Length", strconv.FormatInt(size, 10))
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = io.Copy(w, rc)
+	}
+}
+
+// archivedMessage sends the archived raw message as a plain-text
+// attachment: a browser never renders it, whatever it contains.
+func (s *server) archivedMessage(w http.ResponseWriter, r *http.Request) {
+	m, ok := s.message(w, r)
+	if !ok {
+		return
+	}
+	if s.opts.Archive == nil || m.ArchivePath == "" {
+		writeError(w, http.StatusNotFound, "message not archived")
+		return
+	}
+	rc, size, err := s.opts.Archive.Open(m.ArchivePath)
+	if errors.Is(err, archive.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "message not archived")
+		return
+	}
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	defer rc.Close()
+	h := w.Header()
+	h.Set("Content-Type", "text/plain")
+	// The ID passed the archive's strict pattern when it was stored.
+	h.Set("Content-Disposition", `attachment; filename="`+m.ID+`.eml"`)
 	h.Set("Content-Length", strconv.FormatInt(size, 10))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
@@ -393,8 +428,11 @@ func (s *server) feeds(w http.ResponseWriter, r *http.Request) {
 // policy shows the configuration without addresses and plugin settings,
 // which may name files with secrets.
 func (s *server) policy(w http.ResponseWriter, r *http.Request) {
-	out := policyView{LocalDomains: []string{}, Plugins: []policyPlugin{}}
+	out := policyView{Mode: config.ModeEnforce, LocalDomains: []string{}, Plugins: []policyPlugin{}}
 	if c := s.opts.Config; c != nil {
+		if c.Policy.Monitor() {
+			out.Mode = config.ModeMonitor
+		}
 		t := c.Policy.Thresholds
 		out.Thresholds = thresholds{Tag: t.Tag, Quarantine: t.Quarantine, Reject: t.Reject}
 		if c.Policy.LocalDomains != nil {

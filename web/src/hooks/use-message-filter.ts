@@ -15,7 +15,7 @@ export const HELD_STATES: QuarantineState[] = ["held", "released", "deleted"]
 export type MessageFilterMode = "messages" | "quarantine"
 
 const KEYS: Record<MessageFilterMode, readonly string[]> = {
-  messages: ["q", "disposition", "direction", "rule", "min_score"],
+  messages: ["q", "disposition", "direction", "rule", "min_score", "trap"],
   quarantine: ["q", "state", "direction", "rule", "min_score"],
 }
 
@@ -35,6 +35,7 @@ export function useMessageFilter(mode: MessageFilterMode = "messages") {
   if (rule) filter.rule = rule
   const q = params.get("q")
   if (q) filter.q = q
+  if (mode === "messages" && params.get("trap") === "true") filter.trap = true
   const min = params.get("min_score")
   if (min && /^-?\d+$/.test(min)) filter.min_score = Number(min)
   const keys = KEYS[mode]

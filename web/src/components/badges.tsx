@@ -6,6 +6,8 @@ import {
   BanIcon,
   CheckIcon,
   ClockIcon,
+  CrosshairIcon,
+  EyeIcon,
   TagIcon,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -111,5 +113,38 @@ export function StatusDot({ tone, children }: { tone: Tone; children: React.Reac
       <span className={cn("size-2 shrink-0 rounded-full ring-2 ring-current/25", TONE_FILL[tone])} />
       {children}
     </span>
+  )
+}
+
+/** The instance runs in policy.mode monitor: verdicts are recorded, not carried out. */
+export function MonitorBadge({ className }: { className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <Chip tone="blue" className={className} title={t("collect.monitorTitle")}>
+      <EyeIcon className="size-3" />
+      {t("collect.monitor")}
+    </Chip>
+  )
+}
+
+/** A would-be block that monitor mode delivered. */
+export function DeliveredBadge() {
+  const { t } = useTranslation()
+  return (
+    <Chip tone="blue" className="px-1.5" title={t("collect.deliveredTitle")}>
+      <EyeIcon className="size-3" />
+      <span className="sr-only">{t("collect.delivered")}</span>
+    </Chip>
+  )
+}
+
+/** Every recipient was a trap address. */
+export function TrapBadge() {
+  const { t } = useTranslation()
+  return (
+    <Chip tone="purple" className="h-5 px-1.5" title={t("collect.trapTitle")}>
+      <CrosshairIcon className="size-3" />
+      {t("collect.trap")}
+    </Chip>
   )
 }

@@ -1315,6 +1315,16 @@ const en = {
       dane: { update: "Update the TLSA record to match the current certificate." },
     },
   },
+  collect: {
+    monitor: "Monitor",
+    monitorTitle: "Monitor mode: verdicts are recorded, every message is delivered",
+    delivered: "Delivered",
+    deliveredTitle: "Monitor mode: this verdict was recorded, not carried out",
+    trap: "Trap",
+    trapTitle: "Every recipient is a trap address",
+    trapOnly: "Trap mail only",
+    archived: "Archived copy",
+  },
 } as const
 
 export default en

@@ -86,6 +86,14 @@ export function MessageFilterBar({
 
         ]}
       />
+      {mode === "messages" && (
+        <FacetMenu
+          label={t("collect.trap")}
+          value={filter.trap ? "true" : undefined}
+          onChange={(v) => set({ trap: v })}
+          options={[{ value: "true", label: t("collect.trapOnly") }]}
+        />
+      )}
       <ResetFilters count={active} onReset={reset} />
     </FilterBar>
   )

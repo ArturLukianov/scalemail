@@ -515,6 +515,8 @@ export interface paths {
                     /** @description Substring of sender */
                     q?: string;
                     min_score?: number;
+                    /** @description true: only mail whose recipients are all trap addresses */
+                    trap?: boolean;
                     limit?: number;
                     /** @description next_cursor of the previous page */
                     cursor?: string;
@@ -700,6 +702,52 @@ export interface paths {
                     };
                     content: {
                         "message/rfc822": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messages/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The archived original message as a download
+         * @description Kept for every message while archive.dir is set, until the archive's age or size bound prunes it. Always sent as a text/plain attachment so a browser never renders it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The message */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": string;
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -1903,6 +1951,12 @@ export interface components {
             state: components["schemas"]["QuarantineState"];
             findings_count: number;
             top_severity?: components["schemas"]["Severity"];
+            /** @description Recorded in policy.mode monitor: the disposition is what enforce mode would have done; the message was delivered */
+            monitored?: boolean;
+            /** @description Every recipient was a trap address */
+            trap?: boolean;
+            /** @description The raw message is in the archive */
+            archived?: boolean;
         };
         MessageDetail: components["schemas"]["MessageSummary"] & {
             envelope: components["schemas"]["Envelope"];
@@ -2124,6 +2178,11 @@ export interface components {
             matches?: number;
         };
         PolicyView: {
+            /**
+             * @description monitor: verdicts are recorded, every message is delivered
+             * @enum {string}
+             */
+            mode: "enforce" | "monitor";
             thresholds: {
                 tag?: number;
                 quarantine?: number;

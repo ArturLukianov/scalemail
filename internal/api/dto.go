@@ -25,6 +25,10 @@ type messageSummary struct {
 	State         string    `json:"state"`
 	FindingsCount int       `json:"findings_count"`
 	TopSeverity   string    `json:"top_severity,omitempty"`
+	// Monitored: policy.mode monitor; the disposition was not carried out.
+	Monitored bool `json:"monitored,omitempty"`
+	Trap      bool `json:"trap,omitempty"`
+	Archived  bool `json:"archived,omitempty"`
 }
 
 type envelope struct {
@@ -164,6 +168,7 @@ type policyPlugin struct {
 }
 
 type policyView struct {
+	Mode         string         `json:"mode"`
 	Thresholds   thresholds     `json:"thresholds"`
 	LocalDomains []string       `json:"local_domains"`
 	Plugins      []policyPlugin `json:"plugins"`
@@ -187,6 +192,7 @@ func toSummary(m *store.Message) messageSummary {
 		ClientIP: m.ClientIP, MailFrom: m.MailFrom, HeaderFrom: m.HeaderFrom, RcptTo: rcpt,
 		Subject: m.Subject, Size: m.Size, Score: m.Score, Disposition: m.Disposition, Reason: m.Reason,
 		State: state, FindingsCount: m.FindingsCount, TopSeverity: m.TopSeverity,
+		Monitored: m.Monitored, Trap: m.Trap, Archived: m.ArchivePath != "",
 	}
 }
 
