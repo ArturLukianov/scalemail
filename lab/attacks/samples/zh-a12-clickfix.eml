@@ -1,0 +1,24 @@
+From: =?utf-8?b?SVQg5a6J5YWo5Lit5b+D?= <security@evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?6ZyA6KaB5pON5L2c77ya6K+36aqM6K+B5oKo5piv55yf5Lq6?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-6zya6kab5pon5l2c77ya6k-36aqm6k@evil.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+您好！
+
+我们的安全系统无法验证您的会话。为证明您不是机器人并保留邮箱访问权限，
+请完成以下三个步骤：
+
+  1. 同时按下 Windows 徽标键和 R 键。
+  2. 按 Ctrl+V 粘贴验证码（已自动复制）。
+  3. 按回车键。
+
+如果窗口没有打开，请手动将下面这行内容粘贴到“运行”对话框中：
+
+  powershell -NoProfile -Command "Write-Output 'SCALEMAIL-LAB-TEST-ONLY'"
+
+谢谢！
+IT 安全中心

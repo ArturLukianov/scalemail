@@ -33,6 +33,9 @@ func main() {
 	if err := os.WriteFile(filepath.Join(dir, "manifest.tsv"), attacks.Manifest(), 0o644); err != nil {
 		fail(err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, "manifest-i18n.tsv"), attacks.ManifestI18n(), 0o644); err != nil {
+		fail(err)
+	}
 	fmt.Printf("gen: %d samples in %s\n", len(attacks.All()), out)
 }
 

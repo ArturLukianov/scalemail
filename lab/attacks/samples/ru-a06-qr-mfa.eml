@@ -1,0 +1,40 @@
+From: =?utf-8?b?0JjQoi3RgdC70YPQttCx0LAgQ29ycA==?= <it-security@corp-mfa.evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0J7QsdGP0LfQsNGC0LXQu9GM0L3QvtC1INC+0LHQvdC+0LLQu9C10L3QuNC1?= =?utf-8?b?INC00LLRg9GF0YTQsNC60YLQvtGA0L3QvtC5INCw0YPRgtC10L3RgtC40YQ=?= =?utf-8?b?0LjQutCw0YbQuNC4?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0j7qsdgp0lfqsngc0lxqu9gm0l3qvt@corp-mfa.evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Уважаемые коллеги!</p>
+<p>Мы переводим корпоративную почту на новую систему двухфакторной аутентификации. Чтобы сохранить доступ к почте, отсканируйте QR-код камерой телефона и подтвердите учётную запись до конца рабочего дня.</p>
+<p><img src="cid:qr-mfa" alt="QR-код"></p>
+<p>Сотрудники, не прошедшие проверку, будут отключены от почты до обращения в службу поддержки.</p>
+<p>ИТ-служба</p></body></html>
+--=_mg_1
+Content-Type: image/png
+Content-ID: <qr-mfa>
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAAAAACIM/FCAAADBUlEQVR4nOyc8e6cIBCEsbn3f2Wb
+mFyu4u4yeFw6Tub7qyeg/bLZHwjIa28a/Pnf/4FVWIQNi7BhETYswoZF2LAIGxZhwyJsWIQNi7Bh
+ETYswoaMyKso28bNownX7Vy6nett42ZTT3sjExGLsCEjUiX7QZpgW/azblGvx6BPuyITEYuwISMy
+TPaDLtWilNyDFnuruve6bf20KzIRsQgbMiJYstfUI/Mu41vwcwUyEbEIGzIiK5L9oMv4NJ2jtF+B
+TEQswoaMCJbsUy/aQCbffHGvkImIRdiQERkmOzDY/nTq3b+60roF+rQEmYhYhA0ZkSrZ0R42zeSp
+O385oJeJiEXYkBHB1tmB6fK0U49uGnXqwHMrZCJiETZkRIY9+9aSTO5Ko2ZRlanhwkQzmYhYhA0Z
+kdkJuuj1OtoeB/T2UZU9e+4QmYhYhA0Zka3IpyhXW8Om39NJu3o9Pr3fEJmIWIQNGZH7S2/pxHk9
+qo8qd1WAvwdXZCJiETZkRLClt+gFOh2oo3vj0+m7Nq53RSYiFmFDRgRbeqsH6i2o96mc5mq9/jY7
+lpeJiEXYkBG51bO3NhyeRxtn00yOPqADtuackImIRdiQEakm6P6pdf5Zj+DRL9brr93dsz8di7CB
+zcbX16KCeoWtox44dNcSZCJiETZkRCaG8UBB3R0DZ9akpT684nFYhI2Jnn2+o28zN/jys1eZiFiE
+DRmRie/Z65n3KFej9XNgEh/dzHNCJiIWYUNGBJugG9yjDVfXWxvur6tbDJGJiEXYkBH5/emy0ec0
+9YJbfS1BJiIWYUNG5Aeny3bN0PMo7n8DcyATEYuwISOy4nRZdASP7qb/XKvX7U/IRMQibMiI/OrA
+ybTfT/8ARCP4iYyXiYhF2JARWZbsHcAG2/o9oCtwz/44LMLGitNlgdW0rh4wB4/uwX0jExGLsCEj
+suJ02a5ytM6eVmnnyl0VH0v1YCzCxop1dgpkImIRNizChkXYsAgbFmHDImxYhA2LsGERNizChkXY
+sAgbFmHjbwAAAP//Cc2+rwz6qVUAAAAASUVORK5CYII=
+--=_mg_1--

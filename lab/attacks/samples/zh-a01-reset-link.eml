@@ -1,0 +1,15 @@
+From: =?utf-8?b?Q29ycCDotKbmiLfmnI3liqE=?= <no-reply@corp-id-reset.evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?5a+G56CB6YeN572u6K+35rGC?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-5a-g56cb6yen572u6k-35rgc--@corp-id-reset.evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Alice，您好：</p>
+<p>我们收到了重置您 corp.test 账户密码的请求。</p>
+<p><a href="https://corp-id-reset.evil.test/reset?t=Q2h3">重置密码</a></p>
+<p>此链接将在 30 分钟后失效。如果您没有申请重置密码，请忽略此邮件，您的密码不会更改。</p>
+<p>Corp 账户服务</p></body></html>

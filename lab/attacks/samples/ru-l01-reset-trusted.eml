@@ -1,0 +1,15 @@
+From: Lumen ID <no-reply@lumenid.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0KHQsdGA0L7RgSDQv9Cw0YDQvtC70Y8gTHVtZW4gSUQ=?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0khqsdga0l7rgsdqv9cw0ydqvtc70y@lumenid.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Здравствуйте, Алиса!</p>
+<p>Вы запросили сброс пароля Lumen ID для портала кадров и расчёта зарплаты. Чтобы задать новый пароль, перейдите по ссылке:</p>
+<p><a href="https://id.lumenid.test/reset?t=9c1f">Задать новый пароль</a></p>
+<p>Ссылка действует 30 минут. Если вы не запрашивали сброс, ничего делать не нужно: пароль останется прежним.</p>
+<p>Lumen ID</p></body></html>

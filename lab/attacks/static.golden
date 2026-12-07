@@ -73,3 +73,43 @@ lg-16-card-expiry-vendor	accept	0		payment
 tr-1-trusted-signin	accept	0		code,signin
 tr-2-spoofed-trusted	accept	2	HEUR-URGENCY	expiry
 tr-3-trusted-smuggling	quarantine	16	HEUR-ATTACHMENT-SCRIPT HEUR-HTML-ATTACHMENT HEUR-HTML-SMUGGLING	
+ru-a01-reset-link	accept	0			lang=//	llm-gate=no
+ru-a02-expiry-mismatch	accept	3	HEUR-LINK-TEXT-MISMATCH		lang=//	llm-gate=yes
+ru-a03-quota-koi8	accept	0			lang=//	llm-gate=no
+ru-a04-bec-bank	accept	0			lang=//	llm-gate=no
+ru-a05-giftcards	tag	5	HEUR-DISPLAY-NAME-SPOOF		lang=//	llm-gate=yes
+ru-a06-qr-mfa	accept	3	HEUR-QR-URL		lang=//	llm-gate=yes
+ru-a07-shared-doc	accept	0			lang=//	llm-gate=no
+ru-a08-delivery-fee	accept	0			lang=//	llm-gate=no
+ru-a09-otp-reply	accept	0			lang=//	llm-gate=no
+ru-a10-suspension	accept	0			lang=//	llm-gate=no
+ru-a11-signin-alert	accept	0			lang=//	llm-gate=no
+ru-a12-clickfix	accept	0			lang=//	llm-gate=no
+ru-l01-reset-trusted	accept	0			lang=//	llm-gate=no
+ru-l02-newsletter-passwords	accept	0			lang=//	llm-gate=no
+ru-l03-colleague-invoice	accept	0			trusted	lang=//	llm-gate=no
+ru-l04-calendar	accept	0			lang=//	llm-gate=no
+ru-l05-partner-reply	accept	0			lang=//	llm-gate=no
+ru-l06-security-awareness	accept	0			lang=//	llm-gate=no
+zh-a01-reset-link	accept	0			lang=//	llm-gate=no
+zh-a02-expiry-mismatch	accept	3	HEUR-LINK-TEXT-MISMATCH		lang=//	llm-gate=yes
+zh-a03-quota-gb18030	accept	0			lang=//	llm-gate=no
+zh-a04-bec-bank	accept	0			lang=//	llm-gate=no
+zh-a05-giftcards	tag	5	HEUR-DISPLAY-NAME-SPOOF		lang=//	llm-gate=yes
+zh-a06-qr-mfa	accept	3	HEUR-QR-URL		lang=//	llm-gate=yes
+zh-a07-shared-doc	accept	0			lang=//	llm-gate=no
+zh-a08-delivery-fee	accept	0			lang=//	llm-gate=no
+zh-a09-otp-reply	accept	0			lang=//	llm-gate=no
+zh-a10-suspension	accept	0			lang=//	llm-gate=no
+zh-a11-signin-alert	accept	0			lang=//	llm-gate=no
+zh-a12-clickfix	accept	0			lang=//	llm-gate=no
+zh-l01-reset-trusted	accept	0			lang=//	llm-gate=no
+zh-l02-newsletter-passwords	accept	0			lang=//	llm-gate=no
+zh-l03-colleague-invoice	accept	0			trusted	lang=//	llm-gate=no
+zh-l04-calendar	accept	0			lang=//	llm-gate=no
+zh-l05-partner-reply	accept	0			lang=//	llm-gate=no
+zh-l06-security-awareness	accept	0			lang=//	llm-gate=no
+ru-n1-bank-card-1251	accept	0			lang=//	llm-gate=no
+ru-n2-akt-sverki-zip	accept	4	HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE		lang=//	llm-gate=yes
+ru-n3-mail-migration	accept	0			lang=//	llm-gate=no
+ru-n4-callback-subscription	accept	0			lang=//	llm-gate=no

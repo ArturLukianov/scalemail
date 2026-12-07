@@ -1,0 +1,40 @@
+From: =?utf-8?b?Q29ycCBJVCDpg6jpl6g=?= <it-security@corp-mfa.evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?5b+F6aG75pu05paw5Y+M6YeN6Lqr5Lu96aqM6K+B?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-5b-f6ag75pu05paw5y-m6yen6lqr5l@corp-mfa.evil.test>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>各位同事：</p>
+<p>公司邮箱将启用新的双重身份验证系统。为保证您能继续使用邮箱，请用手机相机扫描下方二维码，并在今天下班前验证您的账户。</p>
+<p><img src="cid:qr-mfa" alt="二维码"></p>
+<p>未完成验证的员工将被暂停邮箱使用权限，需联系技术支持后才能恢复。</p>
+<p>IT 部门</p></body></html>
+--=_mg_1
+Content-Type: image/png
+Content-ID: <qr-mfa>
+Content-Disposition: inline
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAAAAACIM/FCAAADBUlEQVR4nOyc8e6cIBCEsbn3f2Wb
+mFyu4u4yeFw6Tub7qyeg/bLZHwjIa28a/Pnf/4FVWIQNi7BhETYswoZF2LAIGxZhwyJsWIQNi7Bh
+ETYswoaMyKso28bNownX7Vy6nett42ZTT3sjExGLsCEjUiX7QZpgW/azblGvx6BPuyITEYuwISMy
+TPaDLtWilNyDFnuruve6bf20KzIRsQgbMiJYstfUI/Mu41vwcwUyEbEIGzIiK5L9oMv4NJ2jtF+B
+TEQswoaMCJbsUy/aQCbffHGvkImIRdiQERkmOzDY/nTq3b+60roF+rQEmYhYhA0ZkSrZ0R42zeSp
+O385oJeJiEXYkBHB1tmB6fK0U49uGnXqwHMrZCJiETZkRIY9+9aSTO5Ko2ZRlanhwkQzmYhYhA0Z
+kdkJuuj1OtoeB/T2UZU9e+4QmYhYhA0Zka3IpyhXW8Om39NJu3o9Pr3fEJmIWIQNGZH7S2/pxHk9
+qo8qd1WAvwdXZCJiETZkRLClt+gFOh2oo3vj0+m7Nq53RSYiFmFDRgRbeqsH6i2o96mc5mq9/jY7
+lpeJiEXYkBG51bO3NhyeRxtn00yOPqADtuackImIRdiQEakm6P6pdf5Zj+DRL9brr93dsz8di7CB
+zcbX16KCeoWtox44dNcSZCJiETZkRCaG8UBB3R0DZ9akpT684nFYhI2Jnn2+o28zN/jys1eZiFiE
+DRmRie/Z65n3KFej9XNgEh/dzHNCJiIWYUNGBJugG9yjDVfXWxvur6tbDJGJiEXYkBH5/emy0ec0
+9YJbfS1BJiIWYUNG5Aeny3bN0PMo7n8DcyATEYuwISOy4nRZdASP7qb/XKvX7U/IRMQibMiI/OrA
+ybTfT/8ARCP4iYyXiYhF2JARWZbsHcAG2/o9oCtwz/44LMLGitNlgdW0rh4wB4/uwX0jExGLsCEj
+suJ02a5ytM6eVmnnyl0VH0v1YCzCxop1dgpkImIRNizChkXYsAgbFmHDImxYhA2LsGERNizChkXY
+sAgbFmHjbwAAAP//Cc2+rwz6qVUAAAAASUVORK5CYII=
+--=_mg_1--

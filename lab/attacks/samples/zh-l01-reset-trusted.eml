@@ -1,0 +1,15 @@
+From: Lumen ID <no-reply@lumenid.test>
+To: alice@corp.test
+Subject: =?utf-8?b?6YeN572u5oKo55qEIEx1bWVuIElEIOWvhueggQ==?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-6yen572u5oko55qeiex1bwvuieleio@lumenid.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Alice，您好：</p>
+<p>您申请了重置人事与薪资门户使用的 Lumen ID 密码。请点击下面的链接设置新密码：</p>
+<p><a href="https://id.lumenid.test/reset?t=9c1f">设置新密码</a></p>
+<p>该链接 30 分钟内有效。如果您没有提出此申请，无需任何操作，您的密码将保持不变。</p>
+<p>Lumen ID</p></body></html>

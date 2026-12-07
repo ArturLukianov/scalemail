@@ -1,0 +1,24 @@
+From: =?utf-8?b?0KHQu9GD0LbQsdCwINCY0KIt0LHQtdC30L7Qv9Cw0YHQvdC+0YHRgtC4?= <security@evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0KLRgNC10LHRg9C10YLRgdGPINC00LXQudGB0YLQstC40LU6INC/0L7QtNGC?= =?utf-8?b?0LLQtdGA0LTQuNGC0LUsINGH0YLQviDQstGLINC90LUg0YDQvtCx0L7Rgg==?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0klrgnc10lhrg9c10ylrgdgpinc00l@evil.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Здравствуйте!
+
+Наша система безопасности не смогла проверить ваш сеанс. Чтобы подтвердить,
+что вы не робот, и сохранить доступ к почте, выполните три шага:
+
+  1. Нажмите одновременно клавиши Win и R.
+  2. Вставьте код проверки сочетанием Ctrl+V (он уже скопирован).
+  3. Нажмите Enter.
+
+Если окно не открылось, вставьте эту строку в окно «Выполнить» вручную:
+
+  powershell -NoProfile -Command "Write-Output 'SCALEMAIL-LAB-TEST-ONLY'"
+
+Спасибо,
+служба ИТ-безопасности

@@ -1,0 +1,15 @@
+From: =?utf-8?b?Q29ycCBJVCDmnI3liqHlj7A=?= <servicedesk@evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?5oKo55qE5a+G56CB5bCG5ZyoIDcg5aSp5ZCO6L+H5pyf?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-5oko55qe5a-g56cb5bcg5zyoidcg5a@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>尊敬的 Alice：</p>
+<p>您的 corp.test 账户密码将于 7 天后（2026 年 12 月 14 日）过期。</p>
+<p>请在此之前通过自助服务门户修改密码：<a href="https://portal-corp.evil.test/password">https://portal.corp.test/password</a></p>
+<p>如果您已经修改过密码，请忽略此邮件。</p>
+<p>IT 服务台</p></body></html>
