@@ -24,6 +24,7 @@ import (
 
 	"scalemail/internal/config"
 	"scalemail/internal/store"
+	"scalemail/internal/summary"
 )
 
 // Store is the part of the store the API reads.
@@ -33,6 +34,10 @@ type Store interface {
 	Overview(ctx context.Context, since time.Time, bucket time.Duration) (*store.Overview, error)
 	PluginStats(ctx context.Context, since time.Time) (map[string]*store.PluginAgg, error)
 	RuleCounts(ctx context.Context, since time.Time) ([]store.RuleCount, error)
+	CountsBetween(ctx context.Context, from, to time.Time) (store.WindowCounts, error)
+	RuleCountsBetween(ctx context.Context, from, to time.Time) ([]store.RuleCount, error)
+	SenderDomains(ctx context.Context, from, to time.Time, dispositions []string) ([]store.DomainCount, error)
+	HeldCount(ctx context.Context) (int64, error)
 }
 
 // Quarantine is what the API does with held mail; *quarantine.Q.
@@ -58,6 +63,8 @@ type Options struct {
 	AllowedHosts []string
 	// RequestTimeout bounds the work for one API request; default 30s.
 	RequestTimeout time.Duration
+	// Summary words the dashboard digest with a model; nil when off.
+	Summary *summary.Writer
 }
 
 // CSRFHeader is the custom header that lets a state-changing request without
@@ -99,6 +106,8 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("GET /api/messages/{id}/raw", s.rawMessage)
 	mux.HandleFunc("GET /api/stats/overview", s.overview)
 	mux.HandleFunc("GET /api/stats/plugins", s.pluginStats)
+	mux.HandleFunc("GET /api/stats/summary", s.summary)
+	mux.HandleFunc("POST /api/stats/summary/rewrite", s.rewriteSummary)
 	mux.HandleFunc("GET /api/rules", s.rules)
 	mux.HandleFunc("GET /api/feeds", s.feeds)
 	mux.HandleFunc("GET /api/config", s.policy)

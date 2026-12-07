@@ -32,6 +32,7 @@ import (
 	"scalemail/internal/plugins"
 	"scalemail/internal/quarantine"
 	"scalemail/internal/store"
+	"scalemail/internal/summary"
 	"scalemail/web"
 
 	_ "scalemail/internal/plugins/auth"
@@ -124,7 +125,7 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
 		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Logger: log,
-		UI: webUI(log),
+		UI: webUI(log), Summary: summary.New(cfg.Summary, nil),
 	}), log)
 	go func() {
 		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
