@@ -14,7 +14,7 @@ import (
 
 var (
 	report    = flag.String("report", "", "write the per-language static report (Markdown) to this file, - for standard output")
-	langsFlag = flag.String("langs", "", "languages for -report, comma-separated (en, ru, zh, uk); empty for all")
+	langsFlag = flag.String("langs", "", "languages for -report, comma-separated (en, ru, zh, uk, de); empty for all")
 )
 
 // langRow counts one language and set of the static report.

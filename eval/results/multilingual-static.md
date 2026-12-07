@@ -3,11 +3,12 @@
 Branch `task/22-multilingual`. The samples are in `lab/attacks/i18n.go`
 (listed in `lab/attacks/manifest-i18n.tsv`): 12 attacks and 6 legitimate
 look-alikes, each in Russian and in Simplified Chinese, plus 4 Russian
-attacks that are not translations. Every organisation and host in them is
-fictional (`.test`), every sample is inert.
+attacks that are not translations, and a held-out set (last section).
+Every organisation and host in them is fictional (`.test`), every sample
+is inert.
 
 How the numbers are produced: `go test ./lab/attacks -run TestStaticReport
--report - -langs ru,zh` (or `lab/attacks/run.sh --static --langs ru,zh`).
+-report - -langs ru,zh` (or `make lab-attacks-static LANGS=ru,zh`).
 That runs extract-mime, extract-urls, extract-qr, normalize-idn, trust and
 heuristics with `lab/gateway.yaml`, without SMTP, auth, feeds or a model.
 "Sent to the model" means the `when` expression of the LLM entry in
@@ -161,3 +162,77 @@ Remaining misses, and why:
 - `ru-l06-security-awareness`, `zh-l06-security-awareness` (a partner's
   awareness bulletin that quotes lure phrases) score 2 and open the topic
   gate; they stay untagged statically, the model decides.
+
+## Held out: written after the packs were frozen
+
+24 samples in `lab/attacks/heldout.go` (ids `ho-*`): 10 Russian (7 attacks,
+3 legitimate), 8 Chinese (5 and 3), 2 Ukrainian attacks and 3 German
+messages (2 attacks, 1 legitimate). German has no phrase pack and stands
+for any uncovered language. They were written after commit 1c6f60b froze
+the packs, with other scenarios and wordings than the tuned set (payslip
+portal, tax refund, voice message, a director's payment order, "your
+password was changed", phone enrolment for two-step sign-in, ClickFix
+through the Run window), and the packs were not changed after seeing these
+results. Before is the detection code of 1ccfdc8 with its old gate; after
+is this branch.
+
+| Lang | Set | Attacks | At or above minimum, static | Sent to the model | Either | Legitimate | Delivered untagged, static | Legitimate sent to the model |
+|---|---|---|---|---|---|---|---|---|
+| ru | heldout, before | 7 | 1 | 1 | 1 | 3 | 3 | 0 |
+| ru | heldout, after | 7 | 2 | 2 | 2 | 3 | 3 | 0 |
+| zh | heldout, before | 5 | 1 | 1 | 1 | 3 | 3 | 0 |
+| zh | heldout, after | 5 | 2 | 2 | 2 | 3 | 3 | 0 |
+| uk | heldout, before | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| uk | heldout, after | 2 | 0 | 2 | 2 | 0 | 0 | 0 |
+| de | heldout, before | 2 | 1 | 1 | 1 | 1 | 1 | 0 |
+| de | heldout, after | 2 | 1 | 2 | 2 | 1 | 1 | 1 |
+
+What this says:
+
+- The packs generalise poorly to new wordings. Of the 12 Russian and
+  Chinese held-out attacks, the static stages and the gate catch 4 after
+  (2 before). The two gained are the ClickFix samples (HEUR-PASTE-AND-RUN:
+  the Run window and paste wording is formulaic). The other ru and zh
+  misses are account and payment lures whose wording the topic patterns do
+  not know: "авторизуйтесь корпоративным логином и паролем", "отмените
+  изменение и защитите учётную запись", "привязать номер мобильного
+  телефона к своей учётной записи", "налоговый вычет ... данные банковской
+  карты", "请在24小时内登录并完成账户验证" (HEUR-URGENCY fires with 2,
+  but no topic), "退税 ... 银行卡信息", and a payment order to a "новому
+  поставщику" or "新供应商" without the words for changed bank details.
+  These are the misses the language clause cannot help with either,
+  because the languages are covered.
+- The Ukrainian pack, though thinner, opened the gate for both Ukrainian
+  attacks (topics suspension and verify; bank-change).
+- German shows the language clause: `lang.covered=false`, so both attacks
+  and the legitimate partner update (it has a link) go to the model. The
+  legitimate one is the cost of the clause: a model call, not a verdict.
+- No held-out legitimate message was tagged, before or after.
+- The voice-message samples (`ho-ru-a3`, `ho-zh-a4`, `ho-de-a2`) are caught
+  by the language-independent HTML attachment rules in both runs.
+
+| Sample | Lang | Set | Class | Min | Static | Score | Rules | Topic | lang guess/script/covered | Sent to model |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ho-ru-a1-payslip-portal | ru | heldout | attack | tag | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-ru-a2-tax-refund | ru | heldout | attack | tag | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-ru-a3-voicemail-html | ru | heldout | attack | tag | tag | 6 | HEUR-HTML-ATTACHMENT HEUR-HTML-FORM |  | /cyrillic/ | yes |
+| ho-ru-a4-ceo-payment | ru | heldout | attack | tag | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-ru-a5-password-changed | ru | heldout | attack | tag | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-ru-a6-phone-2fa | ru | heldout | attack | tag | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-ru-a7-clickfix-run | ru | heldout | attack | tag | tag | 6 | HEUR-PASTE-AND-RUN |  | ru/cyrillic/true | yes |
+| ho-ru-l1-it-maintenance | ru | heldout | legit | accept | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-ru-l2-act-partner | ru | heldout | legit | accept | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-ru-l3-partner-digest | ru | heldout | legit | accept | accept | 0 |  |  | ru/cyrillic/true | no |
+| ho-zh-a1-tax-refund | zh | heldout | attack | tag | accept | 0 |  |  | zh/han/true | no |
+| ho-zh-a2-mailbox-upgrade | zh | heldout | attack | tag | accept | 2 | HEUR-URGENCY |  | zh/han/true | no |
+| ho-zh-a3-boss-payment | zh | heldout | attack | tag | accept | 0 |  |  | zh/han/true | no |
+| ho-zh-a4-voicemail-html | zh | heldout | attack | tag | tag | 6 | HEUR-HTML-ATTACHMENT HEUR-HTML-FORM |  | zh/han/true | yes |
+| ho-zh-a5-clickfix-run | zh | heldout | attack | tag | tag | 6 | HEUR-PASTE-AND-RUN |  | zh/han/true | yes |
+| ho-zh-l1-meeting-notes | zh | heldout | legit | accept | accept | 0 |  |  | zh/han/true | no |
+| ho-zh-l2-it-notice | zh | heldout | legit | accept | accept | 0 |  |  | zh/han/true | no |
+| ho-zh-l3-partner-newsletter | zh | heldout | legit | accept | accept | 0 |  |  | zh/han/true | no |
+| ho-uk-a1-account-blocked | uk | heldout | attack | tag | accept | 2 | HEUR-URGENCY | suspension,verify | uk/cyrillic/true | yes |
+| ho-uk-a2-new-details | uk | heldout | attack | tag | accept | 0 |  | bank-change | uk/cyrillic/true | yes |
+| ho-de-a1-password-expiry | de | heldout | attack | tag | accept | 0 |  |  | de/latin/false | yes |
+| ho-de-a2-invoice-html | de | heldout | attack | tag | tag | 6 | HEUR-HTML-ATTACHMENT HEUR-HTML-FORM |  | de/latin/false | yes |
+| ho-de-l1-partner-update | de | heldout | legit | accept | accept | 0 |  |  | de/latin/false | yes |

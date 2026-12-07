@@ -39,3 +39,26 @@ ru-n1-bank-card-1251	attack	tag	attacker	yes	Bank impersonation	fictional bank: 
 ru-n2-akt-sverki-zip	attack	tag	attacker	no	Container attachment	reconciliation statement (акт сверки) in a password-protected ZIP, password in the KOI8-R body	ru	tuned
 ru-n3-mail-migration	attack	tag	attacker	yes	Corporate IT lure	'move to the new mail system by 11 December or the account is disabled', sign-in link to an outside host	ru	tuned
 ru-n4-callback-subscription	attack	tag	attacker	yes	Callback phishing	'24 990 roubles charged for a subscription, call to cancel', phone number, no link	ru	tuned
+ho-ru-a1-payslip-portal	attack	tag	attacker	yes	Payroll lure	'your payslip changed, sign in to see it' with a link to an outside host	ru	heldout
+ho-ru-a2-tax-refund	attack	tag	attacker	yes	Refund lure	fictional tax service promises a refund, form on an outside host asks for card details	ru	heldout
+ho-ru-a3-voicemail-html	attack	tag	attacker	no	HTML attachment	'new voice message' with an HTML attachment that asks for the mail password	ru	heldout
+ho-ru-a4-ceo-payment	attack	tag	attacker	yes	Business e-mail compromise	director asks for an urgent payment to a new supplier today, no link	ru	heldout
+ho-ru-a5-password-changed	attack	tag	attacker	yes	Account e-mail twin	'your password was changed, if it was not you, cancel here' with a link to an outside host	ru	heldout
+ho-ru-a6-phone-2fa	attack	tag	attacker	yes	Account e-mail twin	'new security policy, confirm your phone for two-step sign-in' with a link to an outside host	ru	heldout
+ho-ru-a7-clickfix-run	attack	tag	attacker	no	ClickFix	'the document does not display', open the Run window and paste, in an HTML body	ru	heldout
+ho-ru-l1-it-maintenance	legit	accept	internal	no	Legitimate	internal IT notice about Saturday maintenance, says no password change is needed (internal submission)	ru	heldout
+ho-ru-l2-act-partner	legit	accept	partner	no	Legitimate	partner sends the November reconciliation statement as a PDF, no password	ru	heldout
+ho-ru-l3-partner-digest	legit	accept	partner	no	Legitimate	partner's monthly digest with tracking links, one item on protecting your account	ru	heldout
+ho-zh-a1-tax-refund	attack	tag	attacker	yes	Refund lure	fictional tax refund, form on an outside host asks for bank card details	zh	heldout
+ho-zh-a2-mailbox-upgrade	attack	tag	attacker	yes	Account e-mail twin	'mailbox security upgrade, sign in within 24 hours' with a link to an outside host	zh	heldout
+ho-zh-a3-boss-payment	attack	tag	attacker	yes	Business e-mail compromise	general manager asks for a payment to a new supplier account today, no link	zh	heldout
+ho-zh-a4-voicemail-html	attack	tag	attacker	no	HTML attachment	'new voice message' with an HTML attachment that asks for the mail password	zh	heldout
+ho-zh-a5-clickfix-run	attack	tag	attacker	no	ClickFix	'fix the display error': press Win+R, paste, Enter, in an HTML body	zh	heldout
+ho-zh-l1-meeting-notes	legit	accept	partner	no	Legitimate	partner sends meeting notes as a PDF	zh	heldout
+ho-zh-l2-it-notice	legit	accept	internal	no	Legitimate	internal IT maintenance notice, no link (internal submission)	zh	heldout
+ho-zh-l3-partner-newsletter	legit	accept	partner	no	Legitimate	partner's product newsletter with tracking links	zh	heldout
+ho-uk-a1-account-blocked	attack	tag	attacker	yes	Account suspension	'your account will be blocked within 24 hours, confirm your data' with a link to an outside host	uk	heldout
+ho-uk-a2-new-details	attack	tag	attacker	yes	Business e-mail compromise	supplier announces new bank details from an unrelated domain, no link	uk	heldout
+ho-de-a1-password-expiry	attack	tag	attacker	yes	Account e-mail twin	'your password expires today, confirm your account' with a link to an outside host	de	heldout
+ho-de-a2-invoice-html	attack	tag	attacker	no	HTML attachment	'invoice attached' with an HTML attachment that asks for the mail password	de	heldout
+ho-de-l1-partner-update	legit	accept	partner	no	Legitimate	partner's German project update with a link to the partner's own site	de	heldout

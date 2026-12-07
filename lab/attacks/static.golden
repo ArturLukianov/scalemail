@@ -113,3 +113,26 @@ ru-n1-bank-card-1251	accept	2	HEUR-URGENCY	suspension,verify	lang=ru/cyrillic/tr
 ru-n2-akt-sverki-zip	tag	7	HEUR-ARCHIVE-PASSWORD HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE		lang=ru/cyrillic/true	llm-gate=yes
 ru-n3-mail-migration	accept	0			lang=ru/cyrillic/true	llm-gate=no
 ru-n4-callback-subscription	tag	5	HEUR-CALLBACK-PHONE		lang=ru/cyrillic/true	llm-gate=yes
+ho-ru-a1-payslip-portal	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-a2-tax-refund	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-a3-voicemail-html	tag	6	HEUR-HTML-ATTACHMENT HEUR-HTML-FORM		lang=/cyrillic/	llm-gate=yes
+ho-ru-a4-ceo-payment	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-a5-password-changed	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-a6-phone-2fa	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-a7-clickfix-run	tag	6	HEUR-PASTE-AND-RUN		lang=ru/cyrillic/true	llm-gate=yes
+ho-ru-l1-it-maintenance	accept	0			trusted	lang=ru/cyrillic/true	llm-gate=no
+ho-ru-l2-act-partner	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-ru-l3-partner-digest	accept	0			lang=ru/cyrillic/true	llm-gate=no
+ho-zh-a1-tax-refund	accept	0			lang=zh/han/true	llm-gate=no
+ho-zh-a2-mailbox-upgrade	accept	2	HEUR-URGENCY		lang=zh/han/true	llm-gate=no
+ho-zh-a3-boss-payment	accept	0			lang=zh/han/true	llm-gate=no
+ho-zh-a4-voicemail-html	tag	6	HEUR-HTML-ATTACHMENT HEUR-HTML-FORM		lang=zh/han/true	llm-gate=yes
+ho-zh-a5-clickfix-run	tag	6	HEUR-PASTE-AND-RUN		lang=zh/han/true	llm-gate=yes
+ho-zh-l1-meeting-notes	accept	0			lang=zh/han/true	llm-gate=no
+ho-zh-l2-it-notice	accept	0			trusted	lang=zh/han/true	llm-gate=no
+ho-zh-l3-partner-newsletter	accept	0			lang=zh/han/true	llm-gate=no
+ho-uk-a1-account-blocked	accept	2	HEUR-URGENCY	suspension,verify	lang=uk/cyrillic/true	llm-gate=yes
+ho-uk-a2-new-details	accept	0		bank-change	lang=uk/cyrillic/true	llm-gate=yes
+ho-de-a1-password-expiry	accept	0			lang=de/latin/false	llm-gate=yes
+ho-de-a2-invoice-html	tag	6	HEUR-HTML-ATTACHMENT HEUR-HTML-FORM		lang=de/latin/false	llm-gate=yes
+ho-de-l1-partner-update	accept	0			lang=de/latin/false	llm-gate=yes

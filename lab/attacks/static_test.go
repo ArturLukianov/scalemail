@@ -195,7 +195,7 @@ func TestSamplesUpToDate(t *testing.T) {
 		t.Error("manifest-i18n.tsv is stale; run go run ./lab/attacks/gen")
 	}
 	for _, s := range Multilingual() {
-		if !slices.Contains([]string{"ru", "zh", "uk"}, s.Lang) || !strings.HasPrefix(s.ID, s.Lang+"-") && !strings.HasPrefix(s.ID, "ho-"+s.Lang+"-") {
+		if !slices.Contains([]string{"ru", "zh", "uk", "de"}, s.Lang) || !strings.HasPrefix(s.ID, s.Lang+"-") && !strings.HasPrefix(s.ID, "ho-"+s.Lang+"-") {
 			t.Errorf("%s: language %q does not fit the id", s.ID, s.Lang)
 		}
 		if s.HeldOut != strings.HasPrefix(s.ID, "ho-") {

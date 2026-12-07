@@ -40,9 +40,9 @@ while [ $# -gt 0 ]; do
     *) break ;;
     esac
 done
-[ "$langs" = all ] && langs=en,ru,uk,zh
+[ "$langs" = all ] && langs=en,ru,uk,zh,de
 if [ $static = 1 ]; then
-    l=$langs; [ -n "$l" ] || l=en,ru,uk,zh
+    l=$langs; [ -n "$l" ] || l=en,ru,uk,zh,de
     # go test hides a passing test's output, so the report goes to a file.
     f=${out:-$(mktemp)}
     case $f in /*) ;; *) f=$PWD/$f ;; esac

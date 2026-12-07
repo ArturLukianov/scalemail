@@ -1,0 +1,38 @@
+From: =?utf-8?b?0JrRjdGA0L7QuyDQn9Cw0YDRgtC90LXRgA==?= <carol@partner.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0JDQutGCINGB0LLQtdGA0LrQuCDQt9CwINC90L7Rj9Cx0YDRjA==?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0jdqutgcingb0llqtdga0lrqucdqt9@partner.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Алиса, добрый день!
+
+Направляю акт сверки взаиморасчётов за ноябрь. Расхождений нет, сальдо
+нулевое. Подпишите, пожалуйста, и пришлите скан до конца недели.
+
+Спасибо!
+Кэрол
+--=_mg_1
+Content-Type: application/pdf; name="Akt_sverki_noyabr.pdf"
+Content-Disposition: attachment; filename="Akt_sverki_noyabr.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVu
+dHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUx
+IC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTM1ID4+
+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNTAgNzgwIFRkIDE2IFRMCihQYXJ0bmVyIEx0ZCAtIHJlY29u
+Y2lsaWF0aW9uIHN0YXRlbWVudCkgVGogVCoKKFBlcmlvZDogTm92ZW1iZXIgMjAyNikgVGogVCoK
+KEJhbGFuY2U6IFJVQiAwLjAwKSBUaiBUKgpFVAoKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgow
+MDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBu
+IAowMDAwMDAwMTIxIDAwMDAwIG4gCjAwMDAwMDAyNDcgMDAwMDAgbiAKMDAwMDAwMDMxNyAwMDAw
+MCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjUwMwolJUVP
+Rgo=
+--=_mg_1--
