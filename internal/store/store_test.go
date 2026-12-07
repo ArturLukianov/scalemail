@@ -465,6 +465,9 @@ func TestPluginErrorsGroupsByText(t *testing.T) {
 	eachDB(t, func(t *testing.T, s *DB) {
 		now := time.Now().UTC()
 		for i, e := range []string{"timeout", "", "timeout", "bad answer"} {
+			if err := s.db.Create(&Message{ID: fmt.Sprintf("m%d", i), ReceivedAt: now}).Error; err != nil {
+				t.Fatal(err)
+			}
 			run := PluginRun{MessageID: fmt.Sprintf("m%d", i), Plugin: "llm", Phase: "expensive", Error: e,
 				ReceivedAt: now.Add(time.Duration(i) * time.Second), StartedAt: now}
 			if err := s.db.Create(&run).Error; err != nil {
