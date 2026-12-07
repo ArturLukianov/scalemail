@@ -79,6 +79,7 @@ context:
 #   timeout: 20s
 #   max_tokens: 300
 #   api_key_env: SUMMARY_API_KEY
+#   extra_body: {reasoning_effort: none} # qwen3 and similar: no thinking, just the answer
 
 plugins:
   # --- extract: take artifacts out of the message -------------------------

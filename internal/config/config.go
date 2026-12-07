@@ -48,6 +48,11 @@ type Summary struct {
 	// APIKeyEnv names the environment variable holding the key, if the
 	// endpoint needs one. The key itself is never written in the file.
 	APIKeyEnv string `yaml:"api_key_env"`
+	// ExtraBody is merged into the request, for provider switches such as
+	// reasoning_effort: none (qwen3 on Ollama) or DeepSeek's
+	// thinking: {type: disabled}. Without it a thinking model can spend
+	// max_tokens on its reasoning and return no answer.
+	ExtraBody map[string]any `yaml:"extra_body"`
 }
 
 // Enabled reports whether the model wording is configured.

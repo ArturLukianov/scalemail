@@ -201,7 +201,7 @@ func New(cfg config.Summary, client *http.Client) *Writer {
 	}
 	b := llm.NewOpenAIBackend(llm.BackendConfig{
 		Name: "summary", Type: "openai", BaseURL: cfg.BaseURL, Model: cfg.Model,
-		Timeout: cfg.Timeout, MaxTokens: cfg.MaxTokens,
+		Timeout: cfg.Timeout, MaxTokens: cfg.MaxTokens, ExtraBody: cfg.ExtraBody,
 	}, key, client)
 	return NewWithBackend(b)
 }
