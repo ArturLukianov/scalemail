@@ -66,7 +66,7 @@ restore() {
         || echo "run.sh: WARNING: restoring the lab failed; run make lab-up" >&2
     ev --profile ollama rm -sf ollama-forward >/dev/null 2>&1 || true
     ev --profile pagecheck rm -sf plugin-pagecheck >/dev/null 2>&1 || true
-    ev --profile aitm rm -sf aitm corp-www >/dev/null 2>&1 || true
+    ev --profile aitm rm -sf aitm >/dev/null 2>&1 || true
     rm -rf "$tmp" "$work"
 }
 trap restore EXIT

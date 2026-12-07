@@ -12,7 +12,8 @@
 # Login reset mail is delivered untagged. The full measurement, with the
 # evasions that are missed, is make lab-aitm and eval/results/aitm.md.
 #
-# It starts the AiTM stand-in, the genuine login host and the page checker
+# It starts the AiTM stand-in (the genuine login host, corp-www, is always
+# on) and the page checker
 # (compose profiles aitm and pagecheck) and restarts the gateway with the
 # page check on, then puts everything back at the end. It restarts the
 # gateway, so run.sh runs it after the others.
@@ -25,7 +26,7 @@ restore() {
     env -u GATEWAY_CONFIG lab/dc up -d --wait --no-deps --force-recreate gateway >/dev/null 2>&1 \
         || echo "19-aitm-proxy: WARNING: restoring the gateway failed; run make lab-up" >&2
     lab/dc --profile pagecheck rm -sf plugin-pagecheck >/dev/null 2>&1 || true
-    lab/dc --profile aitm rm -sf aitm corp-www >/dev/null 2>&1 || true
+    lab/dc --profile aitm rm -sf aitm >/dev/null 2>&1 || true
 }
 trap restore EXIT
 
