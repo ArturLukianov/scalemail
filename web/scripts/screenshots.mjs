@@ -47,6 +47,7 @@ const pages = [
   ["plugins", "/plugins"],
   ["feeds", "/feeds"],
   ["policy", "/policy"],
+  ["plugins-settings", "/plugins?view=settings"],
   ["context", "/policy/context"],
   ["not-found", "/no-such-page"],
 ]
@@ -155,7 +156,7 @@ for (const theme of ["light", "dark"]) {
     await page.goto(base + "/policy/context", { waitUntil: "networkidle" })
     const name = page.locator("#ctx-name")
     await name.fill(before.context.name + " (edited)")
-    await page.getByRole("link", { name: "Verdicts & plugins" }).click()
+    await page.getByRole("link", { name: "Verdicts", exact: true }).click()
     await page.getByRole("alertdialog").waitFor()
     await page.waitForTimeout(300)
     await shot("context-unsaved")

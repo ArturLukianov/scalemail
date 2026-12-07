@@ -18,12 +18,12 @@ type seedRule struct {
 
 var seedRules = []seedRule{
 	{"AUTH-SPF-FAIL", "auth", "SPF check failed", core.SeverityWarning, core.ActionNone},
-	{"AUTH-DMARC-FAIL", "auth", "DMARC policy reject", core.SeverityCritical, core.ActionReject},
+	{"AUTH-DMARC-REJECT", "auth", "DMARC policy reject", core.SeverityCritical, core.ActionReject},
 	{"AUTH-DKIM-INVALID", "auth", "DKIM signature does not verify", core.SeverityWarning, core.ActionNone},
 	{"HEUR-DISPLAY-NAME-SPOOF", "heuristics", "Display name of a colleague from an outside domain", core.SeverityError, core.ActionNone},
 	{"HEUR-LINK-TEXT-MISMATCH", "heuristics", "Link text shows a different host than the link", core.SeverityWarning, core.ActionNone},
 	{"HEUR-LOOKALIKE-DOMAIN", "heuristics", "Sender domain looks like a protected domain", core.SeverityError, core.ActionNone},
-	{"HEUR-URGENT-LANGUAGE", "heuristics", "Urgent payment language", core.SeverityNotice, core.ActionNone},
+	{"HEUR-URGENCY", "heuristics", "Urgent payment language", core.SeverityNotice, core.ActionNone},
 	{"IOC-URL-MATCH", "ioc", "URL is on an indicator feed", core.SeverityCritical, core.ActionNone},
 	{"IOC-DOMAIN-MATCH", "ioc", "Domain is on an indicator feed", core.SeverityCritical, core.ActionNone},
 	{"LLM-PHISHING", "llm", "Language model judges the message as phishing", core.SeverityError, core.ActionNone},

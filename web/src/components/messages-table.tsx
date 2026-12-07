@@ -191,8 +191,8 @@ export function MessagesTable({
             <TableHead className="w-36">
               <HeadLabel on={filtered.disposition}>Verdict</HeadLabel>
             </TableHead>
-            {!compact && <TableHead className="w-24">Top</TableHead>}
-            {!compact && <TableHead className="w-14 text-right">Hits</TableHead>}
+            {!compact && <TableHead className="w-24">Severity</TableHead>}
+            {!compact && <TableHead className="w-20 text-right">Findings</TableHead>}
           </tr>
         </TableHeader>
         <TableBody>

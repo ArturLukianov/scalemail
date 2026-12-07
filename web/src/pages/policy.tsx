@@ -1,14 +1,11 @@
-import { BlocksIcon, GlobeIcon, ScaleIcon } from "lucide-react"
+import { GlobeIcon, ScaleIcon } from "lucide-react"
 
 import type { Disposition } from "@/api/client"
 import { usePolicy } from "@/api/hooks"
-import { Chip, DispositionBadge, StatusDot } from "@/components/badges"
-import { Callout, Page, PageHeader } from "@/components/page"
-import { EmptyState, ErrorState, LoadingBlock } from "@/components/states"
+import { Chip, DispositionBadge } from "@/components/badges"
+import { Page, PageHeader } from "@/components/page"
+import { ErrorState, LoadingBlock } from "@/components/states"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { fmtMs } from "@/lib/format"
-import { cn } from "@/lib/utils"
 
 function Zone({ d, range, text }: { d: Disposition; range: string; text: string }) {
   return (
@@ -26,9 +23,9 @@ export function PolicyPage() {
   const q = usePolicy()
   const header = (
     <PageHeader
-      crumbs={[{ label: "Overview", to: "/" }, { label: "Policy" }]}
-      title="Policy"
-      description="Thresholds, local domains and the plugin pipeline."
+      crumbs={[{ label: "Overview", to: "/" }, { label: "Verdicts" }]}
+      title="Verdicts"
+      description="Thresholds and local domains. Read-only, set in the configuration file."
     />
   )
   if (q.isPending)
@@ -39,7 +36,6 @@ export function PolicyPage() {
           <LoadingBlock className="h-56" />
           <LoadingBlock className="h-56" />
         </div>
-        <LoadingBlock className="h-64" />
       </Page>
     )
   if (q.isError)
@@ -55,7 +51,6 @@ export function PolicyPage() {
   return (
     <Page>
       {header}
-      <Callout>Read-only. Set in the gateway&apos;s configuration file.</Callout>
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader title="Thresholds" icon={ScaleIcon}>
@@ -95,64 +90,6 @@ export function PolicyPage() {
           </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardHeader title="Plugins" icon={BlocksIcon} count={p.plugins.length}>
-          <span className="text-xs text-muted-foreground">in configuration order; phases run extract → expensive</span>
-        </CardHeader>
-        <CardContent>
-          {!p.plugins.length ? (
-            <EmptyState title="No plugins are configured" icon={BlocksIcon} className="py-8">
-              The configuration file has no entries under <code className="font-mono">plugins:</code>.
-            </EmptyState>
-          ) : (
-            <Table>
-              <TableHeader>
-                <tr>
-                  <TableHead className="w-10 text-right">#</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Phase</TableHead>
-                  <TableHead>State</TableHead>
-                  <TableHead className="text-right">Timeout</TableHead>
-                  <TableHead>On error</TableHead>
-                  <TableHead>Runs when</TableHead>
-                  <TableHead>May block</TableHead>
-                  <TableHead className="text-right">Max score</TableHead>
-                </tr>
-              </TableHeader>
-              <TableBody>
-                {p.plugins.map((pl, i) => (
-                  <TableRow key={`${pl.name}-${i}`} className={cn(pl.enabled === false && "text-muted-foreground")}>
-                    <TableCell className="text-right font-mono text-xs text-muted-foreground">{i + 1}</TableCell>
-                    <TableCell>
-                      <span className="font-mono font-semibold">{pl.name}</span>
-                      <Chip tone="gray" className="ml-2 h-5 px-1.5 font-mono text-[11px]">
-                        {pl.type}
-                      </Chip>
-                    </TableCell>
-                    <TableCell>{pl.phase}</TableCell>
-                    <TableCell>
-                      {pl.enabled === false ? (
-                        <StatusDot tone="gray">disabled</StatusDot>
-                      ) : (
-                        <StatusDot tone="green">enabled</StatusDot>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs">{fmtMs(pl.timeout_ms)}</TableCell>
-                    <TableCell className="font-mono text-xs">{pl.on_error || "-"}</TableCell>
-                    <TableCell className="max-w-xs font-mono text-xs break-words whitespace-normal">
-                      {pl.when || <span className="text-muted-foreground">always</span>}
-                    </TableCell>
-                    <TableCell>
-                      {pl.allow_blocking ? <Chip tone="red">yes</Chip> : <span className="text-muted-foreground">no</span>}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs">{pl.max_score || "-"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
     </Page>
   )
 }

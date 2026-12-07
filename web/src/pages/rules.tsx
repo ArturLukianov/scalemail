@@ -1,10 +1,10 @@
 import * as React from "react"
 import { Link, useNavigate } from "react-router"
-import { ArrowRightIcon, BookOpenIcon, InboxIcon, ListChecksIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, BookOpenIcon, ChevronsUpDownIcon, InboxIcon, ListChecksIcon } from "lucide-react"
 
 import { SEVERITIES, type Rule, type Window } from "@/api/client"
 import { useMessages, useRules } from "@/api/hooks"
-import { Chip, DispositionBadge, SeverityBadge, StateBadge } from "@/components/badges"
+import { DispositionBadge, SeverityBadge, StateBadge } from "@/components/badges"
 import {
   FacetMenu,
   FilterBar,
@@ -24,12 +24,48 @@ import { useWindow } from "@/hooks/use-window"
 import { fmtDateTime, fmtInt, fmtRelative, parseAddress } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-/** The rule family is the ID prefix: AUTH, HEUR, IOC, LLM, EXTRACT ... */
-function familyOf(id: string): string {
-  return id.split("-")[0] || id
-}
+const FILTER_KEYS = ["q", "plugin", "severity", "fired"] as const
 
-const FILTER_KEYS = ["q", "family", "plugin", "severity", "fired"] as const
+const SORTS = {
+  rule: (a: Rule, b: Rule) => a.id.localeCompare(b.id),
+  plugin: (a: Rule, b: Rule) => a.plugin.localeCompare(b.plugin),
+  severity: (a: Rule, b: Rule) =>
+    SEVERITIES.indexOf(a.default_severity as never) - SEVERITIES.indexOf(b.default_severity as never),
+  fired: (a: Rule, b: Rule) => a.count - b.count,
+  seen: (a: Rule, b: Rule) => (a.last_seen ?? "").localeCompare(b.last_seen ?? ""),
+}
+type SortKey = keyof typeof SORTS
+
+function SortHead({
+  k,
+  sort,
+  dir,
+  onSort,
+  className,
+  children,
+}: {
+  k: SortKey
+  sort: SortKey
+  dir: number
+  onSort: (k: SortKey) => void
+  className?: string
+  children: React.ReactNode
+}) {
+  const on = sort === k
+  const Icon = on ? (dir === 1 ? ArrowUpIcon : ArrowDownIcon) : ChevronsUpDownIcon
+  return (
+    <TableHead className={className} aria-sort={on ? (dir === 1 ? "ascending" : "descending") : undefined}>
+      <button
+        type="button"
+        onClick={() => onSort(k)}
+        className={cn("inline-flex items-center gap-1 hover:text-foreground", on && "text-foreground")}
+      >
+        {children}
+        <Icon className={cn("size-3", !on && "opacity-40")} />
+      </button>
+    </TableHead>
+  )
+}
 
 const WINDOW_TEXT: Record<Window, string> = { "1h": "last hour", "24h": "last 24 h", "7d": "last 7 days", "30d": "last 30 days" }
 
@@ -37,14 +73,10 @@ function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
   const navigate = useNavigate()
   const q = useMessages({ rule: rule.id })
   const recent = q.data?.pages[0]?.items.slice(0, 12) ?? []
-  const family = familyOf(rule.id)
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Chip tone="gray" className="font-mono">
-            {family}
-          </Chip>
           <SeverityBadge value={rule.default_severity} />
           <span className="text-sm text-muted-foreground">
             from plugin <span className="font-mono text-foreground">{rule.plugin}</span>
@@ -135,7 +167,12 @@ export function RulesPage() {
   const { openId, open } = useOpenItem("rule")
   const [cursor, setCursor] = React.useState(-1)
   const text = params.get("q") ?? ""
-  const family = params.get("family") ?? undefined
+  const sortParam = params.get("sort") ?? "-fired"
+  const dir = sortParam.startsWith("-") ? -1 : 1
+  const sortKey = sortParam.replace(/^-/, "")
+  const sort: SortKey = sortKey in SORTS ? (sortKey as SortKey) : "fired"
+  const sortBy = (k: SortKey) =>
+    set({ sort: sort === k ? (dir === 1 ? `-${k}` : k) : k === "rule" || k === "plugin" ? k : `-${k}` })
   const plugin = params.get("plugin") ?? undefined
   const severity = params.get("severity") ?? undefined
   const fired = params.get("fired") ?? undefined
@@ -144,13 +181,11 @@ export function RulesPage() {
   const commitQ = React.useCallback((v: string) => set({ q: v.trim() || undefined }), [set])
 
   const all = React.useMemo(() => q.data?.items ?? [], [q.data])
-  const families = [...new Set(all.map((r) => familyOf(r.id)))].sort()
   const plugins = [...new Set(all.map((r) => r.plugin))].sort()
 
   const rows = React.useMemo(() => {
     const t = text.trim().toLowerCase()
     return all
-      .filter((r) => !family || familyOf(r.id) === family)
       .filter((r) => !plugin || r.plugin === plugin)
       .filter((r) => !severity || r.default_severity === severity)
       .filter((r) => !fired || (fired === "yes" ? r.count > 0 : r.count === 0))
@@ -161,14 +196,8 @@ export function RulesPage() {
           r.plugin.toLowerCase().includes(t) ||
           (r.description ?? "").toLowerCase().includes(t)
       )
-      .sort((a, b) => familyOf(a.id).localeCompare(familyOf(b.id)) || b.count - a.count || a.id.localeCompare(b.id))
-  }, [all, text, family, plugin, severity, fired])
-
-  const groups = React.useMemo(() => {
-    const g = new Map<string, Rule[]>()
-    for (const r of rows) g.set(familyOf(r.id), [...(g.get(familyOf(r.id)) ?? []), r])
-    return [...g.entries()]
-  }, [rows])
+      .sort((a, b) => dir * SORTS[sort](a, b) || a.id.localeCompare(b.id))
+  }, [all, text, plugin, severity, fired, sort, dir])
 
   const openRule = openId ? all.find((r) => r.id === openId) : undefined
   const openIdx = openId ? rows.findIndex((r) => r.id === openId) : -1
@@ -209,16 +238,18 @@ export function RulesPage() {
         actions={<WindowPicker value={win} onChange={setWin} />}
       />
       <FilterBar
-        end={<RefreshButton keys={[["rules"]]} />}
+        end={
+          <>
+            {!!all.length && (
+              <span className="text-sm whitespace-nowrap text-muted-foreground">
+                {rows.length === all.length ? `${fmtInt(all.length)} rules` : `${fmtInt(rows.length)} of ${fmtInt(all.length)}`}
+              </span>
+            )}
+            <RefreshButton keys={[["rules"]]} />
+          </>
+        }
         search={<SearchInput value={text} onCommit={commitQ} placeholder="Search ID, plugin or description" label="Filter rules" />}
       >
-
-        <FacetMenu
-          label="Family"
-          value={family}
-          onChange={(v) => set({ family: v })}
-          options={families.map((f) => ({ value: f, label: <span className="font-mono">{f}</span> }))}
-        />
         <FacetMenu
           label="Plugin"
           value={plugin}
@@ -253,72 +284,58 @@ export function RulesPage() {
             : "The loaded plugins declare no rules. Rules appear here once plugins that report findings are enabled in the gateway's configuration."}
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-6">
-          {groups.map(([fam, list]) => {
-            const hits = list.reduce((s, r) => s + r.count, 0)
-            return (
-              <section key={fam} className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h2 className="font-mono text-base font-semibold">{fam}</h2>
-                  <span className="text-sm text-muted-foreground">
-                    {list.length} rule{list.length === 1 ? "" : "s"} · {fmtInt(hits)} hit{hits === 1 ? "" : "s"}
-                  </span>
-                </div>
-                <Table>
-                  <TableHeader>
-                    <tr>
-                      <TableHead>Rule and what it means</TableHead>
-                      {!openId && <TableHead className="w-28">Plugin</TableHead>}
-                      <TableHead className="w-28">Severity</TableHead>
-                      <TableHead className="w-20 text-right">Fired</TableHead>
-                      {!openId && <TableHead className="w-32">Last seen</TableHead>}
-                    </tr>
-                  </TableHeader>
-                  <TableBody>
-                    {list.map((r) => {
-                      const i = rows.indexOf(r)
-                      const isOpen = r.id === openId
-                      return (
-                        <TableRow
-                          key={`${r.plugin}/${r.id}`}
-                          id={`rule-${r.plugin}-${r.id}`}
-                          className={cn(
-                            "cursor-pointer",
-                            cur === i && "[&>td:first-child]:shadow-[inset_3px_0_0_var(--active)]",
-                            isOpen && "[&>td]:bg-active/[0.07]"
-                          )}
-                          data-state={cur === i || isOpen ? "selected" : undefined}
-                          onClick={() => open(r.id)}
-                        >
-                          <TableCell className="py-2.5">
-                            <div className={cn("font-mono text-[13px] font-semibold", r.count === 0 && "text-muted-foreground")}>
-                              {r.id}
-                            </div>
-                            <div className="mt-0.5 text-sm text-label">
-                              {r.description || <span className="text-muted-foreground italic">no description</span>}
-                            </div>
-                          </TableCell>
-                          {!openId && <TableCell className="font-mono text-xs">{r.plugin}</TableCell>}
-                          <TableCell>
-                            <SeverityBadge value={r.default_severity} />
-                          </TableCell>
-                          <TableCell className={cn("text-right tabular-nums", r.count === 0 && "text-muted-foreground")}>
-                            {fmtInt(r.count)}
-                          </TableCell>
-                          {!openId && (
-                            <TableCell className="text-sm text-muted-foreground" title={fmtDateTime(r.last_seen)}>
-                              {r.last_seen ? fmtRelative(r.last_seen) : "-"}
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      )
-                    })}
-                  </TableBody>
-                </Table>
-              </section>
-            )
-          })}
-        </div>
+        <>
+          <Table>
+            <TableHeader>
+              <tr>
+                <SortHead k="rule" sort={sort} dir={dir} onSort={sortBy}>Rule</SortHead>
+                {!openId && <SortHead k="plugin" sort={sort} dir={dir} onSort={sortBy} className="w-28">Plugin</SortHead>}
+                <SortHead k="severity" sort={sort} dir={dir} onSort={sortBy} className="w-28">Severity</SortHead>
+                <SortHead k="fired" sort={sort} dir={dir} onSort={sortBy} className="w-24 [&>button]:float-right">Fired</SortHead>
+                {!openId && <SortHead k="seen" sort={sort} dir={dir} onSort={sortBy} className="w-32">Last seen</SortHead>}
+              </tr>
+            </TableHeader>
+            <TableBody>
+            {rows.map((r, i) => {
+              const isOpen = r.id === openId
+              return (
+                <TableRow
+                  key={`${r.plugin}/${r.id}`}
+                  id={`rule-${r.plugin}-${r.id}`}
+                  className={cn(
+                    "cursor-pointer",
+                    cur === i && "[&>td:first-child]:shadow-[inset_3px_0_0_var(--active)]",
+                    isOpen && "[&>td]:bg-active/[0.07]"
+                  )}
+                  data-state={cur === i || isOpen ? "selected" : undefined}
+                  onClick={() => open(r.id)}
+                >
+                  <TableCell className="py-2.5">
+                    <div className={cn("font-mono text-[13px] font-semibold", r.count === 0 && "text-muted-foreground")}>
+                      {r.id}
+                    </div>
+                    <div className="mt-0.5 text-sm text-label">
+                      {r.description || <span className="text-muted-foreground">Not declared by a loaded plugin</span>}
+                    </div>
+                  </TableCell>
+                  {!openId && <TableCell className="font-mono text-xs">{r.plugin}</TableCell>}
+                  <TableCell>
+                    <SeverityBadge value={r.default_severity} />
+                  </TableCell>
+                  <TableCell className={cn("text-right tabular-nums", r.count === 0 && "text-muted-foreground")}>
+                    {fmtInt(r.count)}
+                  </TableCell>
+                  {!openId && (
+                    <TableCell className="text-sm text-muted-foreground" title={fmtDateTime(r.last_seen)}>
+                      {r.last_seen ? fmtRelative(r.last_seen) : "-"}
+                    </TableCell>
+                  )}
+                </TableRow>
+              )
+            })}
+            </TableBody>
+          </Table>
+        </>
       )}
     </Page>
   )

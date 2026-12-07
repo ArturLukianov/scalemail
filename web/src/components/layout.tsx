@@ -191,7 +191,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
         label: "Policy",
         icon: SlidersHorizontalIcon,
         items: [
-          { to: "/policy", label: "Verdicts & plugins", icon: ScaleIcon, end: true },
+          { to: "/policy", label: "Verdicts", icon: ScaleIcon, end: true },
           { to: "/policy/context", label: "Company context", icon: Building2Icon },
         ],
       },
