@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { CSPProvider } from "@base-ui/react/csp-provider"
 
 import "./index.css"
+// Before anything renders: picks the language and sets <html lang>.
+import "@/i18n"
 
 import { ApiError } from "@/api/client"
 import { ThemeProvider } from "@/components/theme"
