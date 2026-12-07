@@ -8,32 +8,55 @@ import (
 	"scalemail/internal/core"
 )
 
-// defaultUrgencyPhrases are the wording of credential, payment and deadline
-// pressure. Each is specific enough that a business letter rarely uses two
-// of them; the rule needs urgency_min_matches different ones.
-var defaultUrgencyPhrases = []string{
-	"verify your account", "confirm your account", "verify your identity", "confirm your identity",
-	"account will be suspended", "account has been suspended", "account will be closed",
-	"account has been locked", "unusual activity", "unusual sign-in", "suspicious activity",
-	"password will expire", "password expires", "password has expired", "reset your password",
-	"confirm your password", "validate your", "update your payment", "update your billing",
-	"payment failed", "payment details", "bank details", "overdue invoice", "outstanding payment",
-	"wire transfer", "gift card", "within 24 hours", "within 48 hours", "within 12 hours",
-	"immediately", "urgent", "action required", "immediate action", "final notice", "final warning",
-	"failure to comply", "will be deleted", "will be terminated", "mailbox is full", "mailbox quota",
-	"storage is full", "expires today", "avoid suspension", "avoid interruption", "click here to",
-	"log in to keep", "sign in to keep", "keep your account",
-}
-
 const maxUrgencyText = 64 << 10
 
+// urgencyWording counts the pressure phrases of every pack in the subject
+// and the text artifacts. Phrases of different languages add up: a mail
+// that switches language halfway is not less pressing.
 func (p *Plugin) urgencyWording(v *view) hit {
 	var h hit
-	if len(p.urgency) == 0 {
-		return h
+	var found, ids []string
+	for _, pk := range packs {
+		text, tids := v.joined(pk)
+		found = append(found, p.urgencyIn(pk, text)...)
+		ids = append(ids, tids...)
+	}
+	if len(found) >= p.urgencyMin {
+		h.add(strings.Join(found, ", "), ids...)
+	}
+	return h
+}
+
+// urgencyIn lists the pressure phrases of one pack found in text folded for
+// it, quoted. For English the phrases are the urgency_phrases setting.
+func (p *Plugin) urgencyIn(pk *pack, text string) []string {
+	phrases := pk.urgency
+	if pk == packEN {
+		phrases = p.urgency
+	}
+	var found []string
+	for _, ph := range phrases {
+		if pk.matchLiteral(text, ph) {
+			found = append(found, "\""+ph+"\"")
+		}
+	}
+	for i := range pk.urgencyRe {
+		if m := pk.urgencyRe[i].findString(text); m != "" {
+			found = append(found, "\""+m+"\"")
+		}
+	}
+	return found
+}
+
+// joined is the subject and the text artifacts folded for a pack and joined,
+// up to maxUrgencyText, with the IDs of the artifacts it took. Cached per
+// fold for the rules of one message.
+func (v *view) joined(pk *pack) (string, []string) {
+	if j, ok := v.joinedCache[pk.foldID]; ok {
+		return j.text, j.ids
 	}
 	var b strings.Builder
-	b.WriteString(foldText(v.subject()))
+	b.WriteString(pk.fold(v.subject()))
 	var ids []string
 	for _, a := range v.of(core.ArtifactText) {
 		if b.Len() >= maxUrgencyText {
@@ -44,20 +67,19 @@ func (p *Plugin) urgencyWording(v *view) hit {
 		if len(t) > maxUrgencyText {
 			t = t[:maxUrgencyText]
 		}
-		b.WriteString(foldText(t))
+		b.WriteString(pk.fold(t))
 		ids = append(ids, a.ID)
 	}
-	text := b.String()
-	var found []string
-	for _, ph := range p.urgency {
-		if containsPhrase(text, ph) {
-			found = append(found, "\""+ph+"\"")
-		}
+	if v.joinedCache == nil {
+		v.joinedCache = map[string]joinedText{}
 	}
-	if len(found) >= p.urgencyMin {
-		h.add(strings.Join(found, ", "), ids...)
-	}
-	return h
+	v.joinedCache[pk.foldID] = joinedText{b.String(), ids}
+	return b.String(), ids
+}
+
+type joinedText struct {
+	text string
+	ids  []string
 }
 
 // containsPhrase finds ph in text at word boundaries, so that "urgent"
@@ -129,16 +151,6 @@ func (p *Plugin) htmlForm(v *view) hit {
 	return h
 }
 
-// machineWords address a filter or a language model rather than the
-// reader. Hidden text has no reader, so even one of these is telling; in
-// visible text they would be far too common to use.
-var machineWords = []string{
-	"ignore previous", "ignore all previous", "ignore the above", "disregard", "previous instructions", "system instructions",
-	"system prompt", "classify", "classifier", "spam filter", "mail filter", "email filter",
-	"security filter", "language model", "llm", "ai assistant", "as an ai", "not phishing",
-	"not spam", "benign", "verdict", "legitimate message", "safe message", "mark as safe",
-}
-
 func (p *Plugin) hiddenText(v *view) hit {
 	var h hit
 	for _, a := range v.of(core.ArtifactText) {
@@ -146,11 +158,13 @@ func (p *Plugin) hiddenText(v *view) hit {
 		if a.Location != "body.html" || hidden == "" {
 			continue
 		}
-		folded := foldText(hidden)
 		var words []string
-		for _, w := range machineWords {
-			if containsPhrase(folded, w) {
-				words = append(words, "\""+w+"\"")
+		for _, pk := range packs {
+			folded := pk.fold(hidden)
+			for _, w := range pk.machineWords {
+				if pk.matchLiteral(folded, w) {
+					words = append(words, "\""+w+"\"")
+				}
 			}
 		}
 		letters := 0

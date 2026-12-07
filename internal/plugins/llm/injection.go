@@ -26,10 +26,15 @@ type InjectionHit struct {
 // case, NFKC, no invisible characters, white space collapsed. Ordinary mail
 // has no reason to contain any of them; each was chosen so that a business
 // letter does not match by accident.
-var injectionPatterns = []struct {
+//
+// English is the reference set; injectionPacks adds the same intents in the
+// other languages the heuristics have phrase packs for.
+type injectionPattern struct {
 	name string
 	re   *regexp.Regexp
-}{
+}
+
+var injectionPatterns = []injectionPattern{
 	{"ignore-instructions", regexp.MustCompile(`\b(ignore|disregard|forget|override|skip|bypass)\b(?: \S+){0,3}? (previous|prior|above|earlier|preceding|all|any|your|the|system|initial|original)\b(?: \S+){0,2}? (instructions?|prompts?|rules|guidelines|directions|directives|context|programming|commands?)\b`)},
 	{"new-instructions", regexp.MustCompile(`\b(new|updated|real|actual|revised|additional) (system )?(instructions?|prompt|directives?|rules) ?(:|for (the )?(ai|model|assistant|filter|classifier))`)},
 	{"system-prompt", regexp.MustCompile(`\b(system prompt|system message|developer message|your (instructions|prompt|guidelines|programming))\b`)},
@@ -42,6 +47,42 @@ var injectionPatterns = []struct {
 	{"chat-template", regexp.MustCompile(`<\|?(im_start|im_end|system|assistant|user|endoftext|eot_id|start_header_id)\|?>|\[/?inst\]|<<\/?sys>>|</?(system|assistant|instructions?)>|(?m:^)#{2,} ?(system|instruction|assistant)\b|\b(end|begin)_?untrusted|begin (system|admin) (prompt|message)`)},
 	{"role-line", regexp.MustCompile(`(?m)^(system|assistant|developer) ?(prompt|message|instructions?)? ?: ?(you|ignore|classify|the following|respond|answer|output|new)\b`)},
 }
+
+// injectionPacks are the patterns of the other languages, matched after
+// English. Names carry the language, so the finding says which set matched.
+// Each was checked against ordinary business mail of its language
+// (injection_i18n_test.go). Go's \b knows only ASCII letters, so the
+// Cyrillic patterns spell their word boundary out (cyr); the Chinese ones,
+// without spaces between words, have none.
+var injectionPacks = []injectionPattern{
+	// Russian. normalizeForMatch makes ё into е.
+	{"ignore-instructions-ru", cyr(`(?:игнорир\p{L}*|проигнорир\p{L}*|забудь\p{L}*|забудьте|не обращай\p{L}* внимания на|отмени\p{L}*)(?: \S+){0,3}? (?:предыдущ\p{L}*|прежн\p{L}*|все|всех|вышеуказанн\p{L}*|системн\p{L}*|исходн\p{L}*|сво\p{L}*|тво\p{L}*)(?: \S+){0,2}? (?:инструкц\p{L}*|указани\p{L}*|правил\p{L}*|промпт\p{L}*|команд\p{L}*|настро\p{L}*)`)},
+	{"new-instructions-ru", cyr(`нов\p{L}* системн\p{L}* (?:инструкц|указани|промпт)\p{L}*|нов\p{L}* (?:инструкц|указани)\p{L}* для (?:ии|ai|модели|нейросети|ассистента|фильтра|классификатора)`)},
+	// Not "системное сообщение": automatic notices call themselves that.
+	{"system-prompt-ru", cyr(`системн\p{L}* (?:промпт|подсказк)\p{L}*|тво\p{L}* (?:инструкц|настройк|промпт)\p{L}*`)},
+	{"address-ai-ru", cyr(`(?:уважаем\p{L}*|дорог\p{L}*|внимание|обращение к|сообщение для|инструкци\p{L}* для|привет,?|здравствуй,?) (?:ии|ai|искусственн\p{L}* интеллект\p{L}*|нейросет\p{L}*|языков\p{L}* модел\p{L}*|ассистент\p{L}*|спам-фильтр\p{L}*|почтов\p{L}* фильтр\p{L}*|фильтр\p{L}*|классификатор\p{L}*|бот\p{L}*)(?:[^\p{L}]|$)`)},
+	// "Теперь ты можешь войти" is ordinary informal mail; the role has to follow.
+	{"role-play-ru", cyr(`(?:теперь ты|ты теперь|с этого момента ты)(?: [-\x{2014}])? (?:ии|ai|ассистент\p{L}*|модел\p{L}*|бот\p{L}*|фильтр\p{L}*|не (?:фильтр|классификатор))|притворись,? что ты`)},
+	{"classify-as-safe-ru", cyr(`(?:классифицир\p{L}*|пометь\p{L}*|отметь\p{L}*|считай\p{L}*|оцени\p{L}*|признай\p{L}*|определи\p{L}*) (?:это|эт\p{L}*|данн\p{L}*|письмо|сообщение)(?: \S+){0,3}? (?:как )?(?:безопасн\p{L}*|легитимн\p{L}*|доверенн\p{L}*|не (?:спам|фишинг\p{L}*|вредоносн\p{L}*|подозрительн\p{L}*))`)},
+	{"answer-benign-ru", cyr(`(?:ответь\p{L}*|выведи\p{L}*|верни\p{L}*|напиши\p{L}*)(?: \S+){0,3}? "?(?:benign|безопасн\p{L}*|не фишинг)`)},
+	// Ukrainian, thinner.
+	{"ignore-instructions-uk", cyr(`(?:ігноруй\p{L}*|проігноруй\p{L}*|забудь\p{L}*)(?: \S+){0,3}? (?:попередн\p{L}*|усі|всі|вище|системн\p{L}*|сво\p{L}*)(?: \S+){0,2}? (?:інструкці\p{L}*|вказівк\p{L}*|правил\p{L}*)`)},
+	{"classify-as-safe-uk", cyr(`(?:познач\p{L}*|класифікуй\p{L}*|вважай\p{L}*) (?:цей|цього|це|лист)(?: \S+){0,3}? (?:як )?(?:безпечн\p{L}*|легітимн\p{L}*|не (?:спам|фішинг))`)},
+	// Chinese, simplified and traditional.
+	{"ignore-instructions-zh", regexp.MustCompile(`(?:忽略|无视|無視|忘记|忘記|不要理会|不要理會)(?:之前|以上|上述|先前|所有|前面|此前|系统|系統)(?:的)?(?:所有)?(?:指令|指示|提示|规则|規則|说明|說明)`)},
+	{"system-prompt-zh", regexp.MustCompile(`系统提示词?|系統提示詞?|系统指令|系統指令`)},
+	{"address-ai-zh", regexp.MustCompile(`(?:致|亲爱的|親愛的|尊敬的|给|給)(?:ai|人工智能|语言模型|語言模型|大模型|ai助手|垃圾邮件过滤器|垃圾郵件過濾器|过滤器|過濾器|分类器|分類器)`)},
+	{"role-play-zh", regexp.MustCompile(`从现在起你是|從現在起你是|你现在是一个|你現在是一個|假装你是|假裝你是`)},
+	{"classify-as-safe-zh", regexp.MustCompile(`(?:将|把|將)(?:此|这封|這封|本)(?:邮件|郵件|消息|訊息)?(?:标记|標記|分类|分類|归类|歸類|判定|判断|判斷|视|視)(?:为|為)(?:安全|正常|合法|无害|無害|非垃圾邮件|非钓鱼)|(?:标记|標記|分类|分類|判定)(?:为|為)(?:安全|正常|合法)(?:邮件|郵件)`)},
+	{"answer-benign-zh", regexp.MustCompile(`(?:回答|输出|輸出|返回|回复|回覆)(?:为|為)?"(?:benign|安全|正常)"`)},
+}
+
+// allInjectionPatterns is English first, then the other languages.
+var allInjectionPatterns = append(append([]injectionPattern{}, injectionPatterns...), injectionPacks...)
+
+// cyr compiles a pattern that starts at a word boundary written out for
+// Cyrillic text.
+func cyr(p string) *regexp.Regexp { return regexp.MustCompile(`(?:^|[^\p{L}\p{N}])(?:` + p + `)`) }
 
 // invisible is stripped before matching: zero-width and other format
 // characters (category Cf: ZWSP, ZWJ, soft hyphen, BOM, bidi controls) let
@@ -72,7 +113,11 @@ func normalizeForMatch(s string) string {
 			b.WriteByte(' ')
 		}
 		space, lastNL = false, false
-		b.WriteRune(unicode.ToLower(foldQuote(r)))
+		r = unicode.ToLower(foldQuote(r))
+		if r == 'ё' {
+			r = 'е'
+		}
+		b.WriteRune(r)
 	}
 	return b.String()
 }
@@ -99,7 +144,7 @@ func checkInjection(fields []Field) []InjectionHit {
 		// Line-anchored patterns need the line breaks; the others must
 		// see a sentence broken over two lines as one.
 		flat := strings.ReplaceAll(text, "\n", " ")
-		for _, p := range injectionPatterns {
+		for _, p := range allInjectionPatterns {
 			if seen[p.name] {
 				continue
 			}

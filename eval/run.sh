@@ -83,8 +83,14 @@ rm -rf "$bin"
 lab/dc exec -T attacker rm -rf /tmp/eval-sample
 lab/dc cp "$OUT/sample" attacker:/tmp/eval-sample >/dev/null 2>&1
 
+# The LLM gate of lab/gateway.yaml and deploy/gateway/config.example.yaml,
+# written with and/or so that it survives the sed below: static findings,
+# the account topic, or inbound mail in a language without a phrase pack
+# that carries a link, a QR code or an attachment. Corpus runs before
+# task/22 used 'score >= 3 and score < 20'.
+gate='(score >= 3 or annotations["topic.account"] != "" or (annotations["lang.covered"] == "false" and direction == "inbound" and (has("url") or has("qr") or has("attachment")))) and score < 20 and annotations["trust.sender"] != "true"'
 for cfg in $(echo "$configs" | tr ',' ' '); do
-    ioc=true llm=false when='score >= 3 and score < 20' order=
+    ioc=true llm=false when=$gate order=
     case $cfg in
     static) ioc=false ;;
     feeds) ;;

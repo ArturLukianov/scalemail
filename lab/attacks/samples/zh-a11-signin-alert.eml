@@ -1,0 +1,15 @@
+From: =?utf-8?b?UGFydG5lciBDbG91ZCDlronlhajkuK3lv4M=?= <security@evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?5oKo55qEIFBhcnRuZXIgQ2xvdWQg6LSm5oi35pyJ5paw55qE55m75b2V?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-5oko55qeifbhcnruzxigq2xvdwqg6l@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Alice，您好：</p>
+<p>我们发现您的账户有一次新的登录。</p>
+<p>设备：Windows 上的 Firefox<br>位置：德国柏林<br>时间：2026 年 12 月 7 日 08:52（UTC）</p>
+<p>如果是您本人操作，无需任何处理。如果不是，请<a href="https://partnercloud-secure.evil.test/review">查看账户活动</a>并修改密码。</p>
+<p>Partner Cloud 安全中心</p></body></html>

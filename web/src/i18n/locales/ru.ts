@@ -308,6 +308,8 @@ const ru: Translation<"one" | "few" | "many" | "other"> = {
     senderSeen: "Отправитель, как его видит получатель:",
     noDisplayName: "(без отображаемого имени)",
     sameAsEnvelope: "Совпадает с отправителем конверта",
+    language: "Язык текста: {{lang}}",
+    languageUncovered: "Язык текста: {{lang}}, набора фраз для него нет",
     envelopeSender: "отправитель конверта {{address}}",
     replyTo: "ответ на {{address}}",
     warnDomain: "Домен в From ({{shown}}) отличается от домена отправителя конверта ({{envelope}}).",

@@ -1,0 +1,20 @@
+From: =?utf-8?b?0J7RgtC00LXQuyDQsdC10LfQvtC/0LDRgdC90L7RgdGC0Lg=?= <policy@corp-secure.evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0J3QvtCy0LDRjyDQv9C+0LvQuNGC0LjQutCwINCx0LXQt9C+0L/QsNGB0L0=?= =?utf-8?b?0L7RgdGC0Lg6INC/0L7QtNGC0LLQtdGA0LTQuNGC0LUg0L3QvtC80LXRgCA=?= =?utf-8?b?0YLQtdC70LXRhNC+0L3QsA==?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0j3qvtcy0ldrjydqv9c-0lvqungc0l@corp-secure.evil.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Коллеги, добрый день!
+
+С 10 декабря вход в корпоративные сервисы возможен только с двухэтапной
+проверкой. Каждому сотруднику нужно привязать номер мобильного телефона
+к своей учётной записи:
+
+https://corp-secure.evil.test/2fa/phone
+
+Пользователи без привязанного номера потеряют доступ к почте и VPN.
+
+Отдел информационной безопасности

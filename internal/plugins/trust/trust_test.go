@@ -45,6 +45,9 @@ func TestSender(t *testing.T) {
 			map[string]string{"auth.dmarc": "pass", "auth.from_domain": "lumenid.test"}, nil, ""},
 		{"authenticated submission from an own domain", "Bob <bob@corp.test>", "bob@corp.test", nil, org(), "submission"},
 		{"authenticated submission with a foreign From", "ceo@evil.test", "bob@corp.test", nil, org(), ""},
+		{"KOI8-R display name, dmarc pass, trusted domain", "=?koi8-r?B?8NLJ18XU?= <no-reply@lumenid.test>", "",
+			map[string]string{"auth.dmarc": "pass", "auth.from_domain": "lumenid.test"}, org(), "dmarc:lumenid.test"},
+		{"windows-1251 display name, authenticated submission", "=?windows-1251?B?z/Do4uXy?= <bob@corp.test>", "bob@corp.test", nil, org(), "submission"},
 		{"own domain from outside with DMARC pass is not trusted", "it@corp.test", "",
 			map[string]string{"auth.dmarc": "pass", "auth.from_domain": "corp.test"}, org(), ""},
 	}

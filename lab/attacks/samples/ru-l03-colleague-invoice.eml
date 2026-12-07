@@ -1,0 +1,39 @@
+From: =?utf-8?b?0JHQvtCxINCb0LDQsQ==?= <bob@corp.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0KHRh9GR0YIg0L7RgiDQv9C+0YHRgtCw0LLRidC40LrQsCDQvdCwINGB0L4=?= =?utf-8?b?0LPQu9Cw0YHQvtCy0LDQvdC40LU=?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0khrh9gr0yig0l7rgidqv9c-0yhrgt@corp.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Алиса, привет!
+
+Пересылаю счёт № 4471 от ООО «Пример» за обслуживание серверов в ноябре,
+182 400 руб. Реквизиты поставщика не менялись, я сверил их с договором.
+
+Согласуй, пожалуйста, оплату в финансовой системе до пятницы.
+
+Боб
+--=_mg_1
+Content-Type: application/pdf; name="Invoice_4471.pdf"
+Content-Disposition: attachment; filename="Invoice_4471.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVu
+dHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUx
+IC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTgzID4+
+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNTAgNzgwIFRkIDE2IFRMCihQcmltZXIgTExDIC0gSW52b2lj
+ZSA0NDcxKSBUaiBUKgooQ3VzdG9tZXI6IENvcnAgTHRkKSBUaiBUKgooU2VydmVyIG1haW50ZW5h
+bmNlLCBOb3ZlbWJlciAyMDI2ICAgIFJVQiAxODIsNDAwLjAwKSBUaiBUKgooRHVlOiAxOCBEZWNl
+bWJlciAyMDI2KSBUaiBUKgpFVAoKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAw
+IDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAw
+MTIxIDAwMDAwIG4gCjAwMDAwMDAyNDcgMDAwMDAgbiAKMDAwMDAwMDMxNyAwMDAwMCBuIAp0cmFp
+bGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjU1MQolJUVPRgo=
+--=_mg_1--

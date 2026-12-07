@@ -16,7 +16,6 @@ package blocklist
 import (
 	"context"
 	"fmt"
-	"net/mail"
 	"regexp"
 	"slices"
 	"strconv"
@@ -26,6 +25,7 @@ import (
 
 	bl "scalemail/internal/blocklist"
 	"scalemail/internal/core"
+	"scalemail/internal/mailaddr"
 	"scalemail/internal/plugins"
 )
 
@@ -181,7 +181,7 @@ func addresses(values []string) []string {
 		if len(out) >= maxPerField {
 			break
 		}
-		if list, err := mail.ParseAddressList(v); err == nil {
+		if list, err := mailaddr.ParseList(v); err == nil {
 			for _, a := range list {
 				out = append(out, a.Address)
 			}

@@ -7,12 +7,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"mime"
 	"net/url"
 	"strings"
 	"unicode/utf8"
 
 	"scalemail/internal/core"
+	"scalemail/internal/mailaddr"
 )
 
 // systemPrompt is sent with every request. %[1]s is the delimiter tag of
@@ -40,6 +40,8 @@ Patterns to recognise, whatever the sender:
 - Device-code and consent requests: asking the reader to enter a code on a vendor's device login page, or to approve an application's access to mail or files. Phishing.
 - A change of bank or payment details (a new account or IBAN, "use only the new account"): fraud unless the profile's payment procedure is followed, even from an authenticated, listed sender, because real accounts get taken over.
 - A reply in a known thread ("Re:", quoted earlier mail) is no proof of legitimacy: hijacked threads add a new link or attachment. Judge the new content and where it leads.
+
+Language. The e-mail may be written in any language, or in several. Apply the same rules whatever the language: a language other than English is not suspicious in itself, and a lure in another language is no less a lure. The answer stays in English: the JSON keys, the verdict and the category values exactly as written here, and every "detail" written in English.
 
 Verdicts:
 - "phishing": tries to obtain passwords, codes, card or account data, or to make the recipient open a malicious link or attachment, usually by impersonating a known brand, service, colleague or IT department.
@@ -108,7 +110,7 @@ const (
 	maxAuthValue     = 100
 )
 
-var wordDecoder = mime.WordDecoder{}
+var wordDecoder = mailaddr.WordDecoder
 
 // decodeHeader turns RFC 2047 encoded words into text, so that an
 // instruction hidden in "=?utf-8?b?...?=" is seen by the pattern check and

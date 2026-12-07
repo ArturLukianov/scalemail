@@ -19,11 +19,11 @@ package trust
 
 import (
 	"context"
-	"net/mail"
 	"strconv"
 	"strings"
 
 	"scalemail/internal/core"
+	"scalemail/internal/mailaddr"
 	"scalemail/internal/orgctx"
 	"scalemail/internal/plugins"
 )
@@ -116,7 +116,7 @@ func Sender(m *core.Message) (string, bool) {
 
 // fromDomain is the domain of the single From address, or "".
 func fromDomain(m *core.Message) string {
-	list, err := mail.ParseAddressList(m.Header().Get("From"))
+	list, err := mailaddr.ParseList(m.Header().Get("From"))
 	if err != nil || len(list) != 1 {
 		return ""
 	}

@@ -1,0 +1,33 @@
+From: Carol Partner <carol@partner.test>
+To: alice@corp.test
+Subject: =?utf-8?b?5Lya6K6u6YKA6K+377ya56ys5Zub5a2j5bqm5oC757uT5Lya?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-5lya6k6u6yka6k-377ya56ys5zub5a@partner.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Carol Partner 邀请您参加“第四季度总结会”，时间：12 月 10 日（周四）14:00 UTC。
+--=_mg_1
+Content-Type: text/calendar; charset=utf-8; method=REQUEST
+Content-Transfer-Encoding: 8bit
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Partner//Calendar//ZH
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:q4-review-zh-2026@partner.test
+DTSTART:20261210T140000Z
+DTEND:20261210T150000Z
+SUMMARY:第四季度总结会
+DESCRIPTION:议程：交付数据\, 未解决问题\, 2027 年计划。\n会议链接：https://meet.partner.test/j/4881207
+LOCATION:https://meet.partner.test/j/4881207
+ORGANIZER;CN=Carol Partner:mailto:carol@partner.test
+ATTENDEE:mailto:alice@corp.test
+END:VEVENT
+END:VCALENDAR
+--=_mg_1--

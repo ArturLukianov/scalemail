@@ -1,0 +1,15 @@
+From: =?utf-8?b?0KHQu9GD0LbQsdCwINGD0YfRkdGC0L3Ri9GFINC30LDQv9C40YHQtdC5IENv?= =?utf-8?b?cnA=?= <no-reply@corp-id-reset.evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0JfQsNC/0YDQvtGBINC90LAg0YHQsdGA0L7RgSDQv9Cw0YDQvtC70Y8=?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0jfqsnc-0ydqvtgbinc90lag0yhqsd@corp-id-reset.evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Здравствуйте, Алиса!</p>
+<p>Мы получили запрос на сброс пароля для вашей учётной записи corp.test.</p>
+<p><a href="https://corp-id-reset.evil.test/reset?t=Q2h3">Сбросить пароль</a></p>
+<p>Ссылка действительна в течение 30 минут. Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо: пароль останется прежним.</p>
+<p>Служба учётных записей Corp</p></body></html>

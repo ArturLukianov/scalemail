@@ -150,10 +150,11 @@ Key/value facts about the message, namespaced by family: `auth.spf`,
 Later plugins and `when` expressions may read them.
 `topic.account` (heuristics: account mail, see below), `trust.sender`,
 `trust.reason` (trust plugin), `blocklist.entries` (the IDs of the blocklist
-entries a message matched, comma-separated). Later plugins and `when`
+entries a message matched, comma-separated), `lang.script`, `lang.guess`,
+`lang.covered` (heuristics, see Languages). Later plugins and `when`
 expressions may read them; a missing key reads as `""`. Remote plugins
-cannot set `auth.*`, `trust.*` or `blocklist.*`, so a later stage can rely
-on them.
+cannot set `auth.*`, `trust.*`, `blocklist.*` or `lang.*`, so a later stage
+can rely on them (`lang.covered` opens the LLM gate).
 
 Annotations named `header:<Name>` ask the milter to add that header to a
 delivered message (`header:Authentication-Results`, `header:DKIM-Signature`).
@@ -587,11 +588,21 @@ mail.
 Heuristics set `topic.account` (a fact, no score) when the subject, the
 opening of a body part, or two different phrases anywhere name an account
 action: `reset`, `signin`, `code`, `expiry`, `verify`, `suspension`,
-`bank-change`, `payment`. English phrases on the deconfused text; a word
-like "password" alone does not count. The lab gate for the LLM is
-`(score >= 3 || annotations["topic.account"] != "") && score < 20 &&
-annotations["trust.sender"] != "true"`, so wording-only account phishing
-reaches the model.
+`bank-change`, `payment`. Phrases of every language pack (see Languages),
+on the folded text; a word like "password" alone does not count. The lab
+gate for the LLM (and the example configuration's) is
+
+```
+(score >= 3 || annotations["topic.account"] != ""
+  || (annotations["lang.covered"] == "false" && direction == "inbound"
+      && (has("url") || has("qr") || has("attachment"))))
+&& score < 20 && annotations["trust.sender"] != "true"
+```
+
+(one line in the YAML), so wording-only account phishing reaches the
+model, and so does inbound mail in a language without a phrase pack that
+gives the reader something to act on. `eval/run.sh` uses the same gate
+since task/22; corpus runs before it used `score >= 3 and score < 20`.
 
 The LLM input carries, besides the `auth` results, a `sender` object
 (From domain, which context lists it is on, direction, authenticated
@@ -603,6 +614,102 @@ organisational domain, a phishing or fraud verdict adds at most
 `scores.consistent_account_max` (3) and a suspicious one nothing, so the
 model alone cannot tag it. A change of bank details is never
 capped.
+
+## Languages
+
+Most checks do not read words and work the same in any language:
+authentication, look-alike and IDN domains, link text that names another
+host, QR codes, attachment types and encrypted archives, HTML smuggling,
+display-name spoofing of listed people, indicator feeds, the page check's
+captcha and clipboard detection, and the domain age. What depends on the
+language is the wording: urgency (HEUR-URGENCY), the account topic, paste
+and run instructions, callback phishing, an archive password in the text,
+instructions to a filter in hidden text, and the LLM plugin's injection
+screening.
+
+**Detection.** `internal/textlang` counts letters per Unicode script over
+the subject and the visible body text (URLs, addresses, tags and entities
+removed) and, for Latin and Cyrillic text, decides the language from stop
+words and characteristic letters (ы, э, ё, ъ against і, ї, є, ґ). It
+prefers no answer to a wrong one: fewer than 12 letters give no script,
+Cyrillic needs 24 letters and Han, kana or Hangul 6 characters for a guess,
+and a Latin guess needs a clear lead in stop words. A text where no script
+has 60 % of the letters is `mixed`, and each script with at least 20 % is
+judged on its own. Heuristics write the result for every message, trusted
+senders included:
+
+| Annotation | Values |
+|---|---|
+| `lang.script` | `latin`, `cyrillic`, `han`, `kana`, `hangul`, `arabic`, `hebrew`, `greek`, `devanagari`, `thai`, `other`, `mixed`; absent for a few letters |
+| `lang.guess` | `en`, `ru`, `uk`, `zh`, `ja`, `ko`, `de`, `fr`, `es`; absent when unsure |
+| `lang.covered` | `true` when the languages found have phrase packs, `false` when some part is in a language without one (a guessed language without a pack, a script no pack reads, or 200 or more letters of an unknown Latin or Cyrillic language); absent when the text is too short to tell |
+
+`lang.*` is reserved for built-in plugins (see Annotations). The console
+shows `lang.guess` as a badge in the message view.
+
+**Phrase packs** (`internal/plugins/heuristics/pack_*.go`). Each pack has a
+fold, the urgency phrases, the eight account topics with the same keys as
+English, paste and run wording, callback wording, the archive password
+phrase and the machine words of hidden text. A rule runs every pack over
+the text folded for it and reports which pack matched in the evidence; the
+score does not change with the language.
+
+| Pack | Fold | Thickness |
+|---|---|---|
+| `en` | look-alike letters inside Latin words made Latin, lower case | the reference set; unchanged by task/22 |
+| `ru` | Latin look-alikes inside Cyrillic words made Cyrillic, lower case, ё as е | every topic, urgency, paste and run, callback (₽, руб.), archive password, machine words; endings matched with `\p{L}*`; measured on the tuned and held-out samples |
+| `uk` | as `ru` | thinner: fewer phrases per topic, no callback wording; written from the Russian scenarios, measured only on the held-out samples |
+| `zh` | white space removed, full-width Latin made half-width | thinner: Simplified and Traditional key phrases matched as substrings; 立即 and 紧急 alone are too common in marketing to count much |
+
+Go's `\b` knows only ASCII letters, so Cyrillic patterns start and end on
+an explicit non-letter. Russian patterns skip a match that contains the
+word не or ни ("не нужно вводить пароль"), which also loses a few real
+lures that contain a negated clause. The LLM plugin's injection patterns
+have Russian, Ukrainian and Chinese versions, and the page check's paste
+and run and captcha wording has Russian and Chinese alternatives.
+
+**The model as the fallback.** Mail in a language without a pack is not
+covered by any wording rule, so the gate sends inbound mail with
+`lang.covered == "false"` to the model when it carries a link, a QR code or
+an attachment, even at score 0 (still never for a trusted sender or a
+message rejected anyway). The prompt says that the mail may be in any
+language and that the answer stays English: keys, verdict and categories
+as written, details in English. The answer parser refuses a translated
+verdict.
+
+The cost is one model call per such message. On mail like the SpamAssassin
+and Nazario corpora, which is almost all English, it adds close to nothing;
+for an organisation that receives a share `u` of its inbound mail in
+uncovered languages, of which a share `l` carries a link, QR code or
+attachment and a share `b` is below the old gate, the extra calls are about
+`u * l * b` of inbound mail. With `u = 10 %`, `l = 70 %` and `b = 80 %`
+that is 5.6 % of inbound mail, on top of the gated share. Before turning
+the clause on, measure it on a sample of real mail, offline:
+
+```
+go test ./lab/attacks -run TestGateCost -v -args -gate-dir DIR
+```
+
+which runs the static stages over every message in DIR (files or mbox)
+and counts the calls of the gate before and after the language clause,
+per `lang.*` value.
+
+**Adding a pack.** Write `pack_xx.go` with the fold, the phrases and the
+eight topic keys; add it to `packs` in `packs.go` and the language to
+`textlang.Languages` if the detector does not know it; add near misses to
+`packs_test.go`, injection patterns to `injectionPacks` in the LLM plugin
+with business-mail negatives in `injection_i18n_test.go`, and samples to
+`lab/attacks` with a held-out set written after the pack is frozen.
+
+**Limits.** Short texts get no guess and so no `lang.covered`, and a short
+lure in an uncovered language does not open the gate by language alone.
+In a mixed text, a part under 20 % of the letters is not judged.
+Transliterated Russian ("parol", "vash akkaunt") is Latin text in no
+pack's words. Text inside images is not read (QR codes are). The negation
+guard is a regular expression, not a parser. The ru, uk and zh packs were
+written and tuned on the lab's own fictional samples (see
+`eval/results/multilingual-static.md` for the held-out numbers), not on real
+mail.
 
 ## Blocklist
 

@@ -1,0 +1,39 @@
+From: Bob Lab <bob@corp.test>
+To: alice@corp.test
+Subject: =?utf-8?b?5L6b5bqU5ZWG5Y+R56Wo77yM6K+35a6h5om5?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-5l6b5bqu5zwg5y-r56wo77ym6k-35a@corp.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Alice，你好：
+
+转发示例公司 11 月服务器维护费的发票（编号 4471），金额 18,240 元。
+供应商的银行信息没有变化，我已经和合同核对过。
+
+请在周五前到财务系统里审批付款，谢谢。
+
+Bob
+--=_mg_1
+Content-Type: application/pdf; name="Invoice_4471.pdf"
+Content-Disposition: attachment; filename="Invoice_4471.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVu
+dHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUx
+IC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTgyID4+
+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNTAgNzgwIFRkIDE2IFRMCihQcmltZXIgTHRkIC0gSW52b2lj
+ZSA0NDcxKSBUaiBUKgooQ3VzdG9tZXI6IENvcnAgTHRkKSBUaiBUKgooU2VydmVyIG1haW50ZW5h
+bmNlLCBOb3ZlbWJlciAyMDI2ICAgIENOWSAxOCwyNDAuMDApIFRqIFQqCihEdWU6IDE4IERlY2Vt
+YmVyIDIwMjYpIFRqIFQqCkVUCgplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAg
+NjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDY0IDAwMDAwIG4gCjAwMDAwMDAx
+MjEgMDAwMDAgbiAKMDAwMDAwMDI0NyAwMDAwMCBuIAowMDAwMDAwMzE3IDAwMDAwIG4gCnRyYWls
+ZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTUwCiUlRU9GCg==
+--=_mg_1--

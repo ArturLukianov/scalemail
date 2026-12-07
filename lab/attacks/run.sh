@@ -8,6 +8,12 @@
 #   lab/attacks/run.sh                      all samples, lab configuration
 #   lab/attacks/run.sh cf- hs-1             only ids starting so
 #   lab/attacks/run.sh --out FILE           also write the matrix (Markdown) to FILE
+#   lab/attacks/run.sh --langs ru,zh        the multilingual samples (manifest-i18n.tsv)
+#       of these languages instead of the English set, with a summary per
+#       language and set (tuned, heldout); "all" for every language
+#   lab/attacks/run.sh --static [--langs ru,zh]
+#       no lab: the per-language report of the static pipeline (go test
+#       TestStaticReport), with the LLM gate evaluated offline
 #   lab/attacks/run.sh --llm local [--model qwen3:14b] [--llm-all]
 #       use Ollama on the host for the LLM stage instead of the lab's fake
 #       backend (the mechanism of the corpus measurements: an ollama-forward
@@ -20,22 +26,36 @@
 # would tell a model what the sample is meant to be.
 set -u
 cd "$(dirname "$0")/../.."
-command -v jq >/dev/null || { echo "run.sh: jq is required" >&2; exit 2; }
-API=http://127.0.0.1:${UI_PORT:-8080}/api
-curl -sf -o /dev/null "$API/stats/overview" \
-    || { echo "run.sh: the gateway API is not reachable; run make lab-up first" >&2; exit 2; }
 
-out= llm= model=qwen3:14b llmall=0
+out= llm= model=qwen3:14b llmall=0 langs= static=0
 while [ $# -gt 0 ]; do
     case $1 in
     --out) out=$2; shift 2 ;;
     --llm) llm=$2; shift 2 ;;
     --model) model=$2; shift 2 ;;
     --llm-all) llmall=1; shift ;;
+    --langs) langs=$2; shift 2 ;;
+    --static) static=1; shift ;;
     --*) sed -n '2,/^set -u/p' "$0" | sed 's/^# \{0,1\}//; /^set -u/d'; exit 2 ;;
     *) break ;;
     esac
 done
+[ "$langs" = all ] && langs=en,ru,uk,zh,de
+if [ $static = 1 ]; then
+    l=$langs; [ -n "$l" ] || l=en,ru,uk,zh,de
+    # go test hides a passing test's output, so the report goes to a file.
+    f=${out:-$(mktemp)}
+    case $f in /*) ;; *) f=$PWD/$f ;; esac
+    go test ./lab/attacks -run '^TestStaticReport$' -count=1 -args -report "$f" -langs "$l" >&2 || exit 1
+    cat "$f"
+    [ -n "$out" ] || rm -f "$f"
+    exit 0
+fi
+command -v jq >/dev/null || { echo "run.sh: jq is required" >&2; exit 2; }
+API=http://127.0.0.1:${UI_PORT:-8080}/api
+curl -sf -o /dev/null "$API/stats/overview" \
+    || { echo "run.sh: the gateway API is not reachable; run make lab-up first" >&2; exit 2; }
+
 [ -z "$llm" ] || [ "$llm" = local ] || { echo "run.sh: --llm accepts only local" >&2; exit 2; }
 
 MX=mail.corp.test
@@ -60,9 +80,10 @@ trap 'exit 130' INT TERM
 
 llmcol="LLM (fake)"
 if [ $llmall = 1 ]; then
-    # The LLM entry's gate is the only when that ends with "score < 20" plus
-    # the trust clause; asking on all mail keeps the trust clause.
-    sed 's/^    when: (score >= 3 || annotations\["topic.account"\] != "") \&\& score < 20/    when: score < 20/' lab/gateway.yaml > "$tmp/gateway.yaml"
+    # The LLM entry's gate is the only when that starts with "(score >= 3"
+    # and ends with "score < 20" plus the trust clause; asking on all mail
+    # keeps the trust clause.
+    sed 's/^    when: (score >= 3 .*) \&\& score < 20 \&\& annotations\["trust.sender"\]/    when: score < 20 \&\& annotations["trust.sender"]/' lab/gateway.yaml > "$tmp/gateway.yaml"
     grep -q '^    when: score < 20 && annotations\["trust.sender"\]' "$tmp/gateway.yaml" || { echo "run.sh: could not rewrite the llm when clause" >&2; exit 1; }
     cp "$tmp/gateway.yaml" lab/attacks/.gateway-llm-all.yaml
     export GATEWAY_CONFIG=./lab/attacks/.gateway-llm-all.yaml
@@ -127,10 +148,17 @@ matrix="$tmp/matrix.md"
 } > "$matrix"
 n=0 sent=0 att=0 attok=0 leg=0 legok=0 lines=""
 : > "$tmp/latency"
+: > "$tmp/rows"
 TAB=$(printf '\t')
-grep -v '^#' lab/attacks/manifest.tsv > "$tmp/manifest"
-while IFS="$TAB" read -r id class min sender wording technique variant; do
+if [ -n "$langs" ]; then
+    grep -v '^#' lab/attacks/manifest-i18n.tsv \
+        | awk -F'\t' -v l=",$langs," 'index(l, "," $8 ",")' > "$tmp/manifest"
+else
+    grep -v '^#' lab/attacks/manifest.tsv > "$tmp/manifest"
+fi
+while IFS="$TAB" read -r id class min sender wording technique variant lang set; do
     n=$((n + 1))
+    lang=${lang:-en} set=${set:-en}
     if [ $# -gt 0 ]; then
         want=0
         for p in "$@"; do case $id in "$p"*) want=1 ;; esac; done
@@ -167,6 +195,8 @@ while IFS="$TAB" read -r id class min sender wording technique variant; do
         att=$((att + 1)); ok=MISS
         [ "$(rank "$disp")" -ge "$(rank "$min")" ] && { ok=ok; attok=$((attok + 1)); }
     fi
+    case $llmres in -|"not asked"|error) asked1=0 ;; *) asked1=1 ;; esac
+    printf '%s\t%s\t%s\t%s\t%s\n' "$lang" "$set" "$class" "$ok" "$asked1" >> "$tmp/rows"
     w=; [ "$wording" = yes ] && w=" (wording)"
     printf '| %s | %s | %s | %s: %s%s | %s | %s | %s | %s | %s | %s |\n' \
         "$n" "$id" "$class" "$technique" "$variant" "$w" "$min" "$disp" "$score" "$rules" "$llmres" "$ok" >> "$matrix"
@@ -179,6 +209,16 @@ median=-
     echo
     echo "Attacks at or above their minimum outcome: $attok of $att. Legitimate look-alikes delivered untagged: $legok of $leg (run token $TOKEN)."
     echo "LLM stage asked about $asked of $sent messages; median model latency $median ms (cache hits left out)."
+    if [ -n "$langs" ]; then
+        echo
+        echo "| Lang | Set | Attacks | At or above minimum | Model asked (attacks) | Legitimate | Delivered untagged | Model asked (legitimate) |"
+        echo "|---|---|---|---|---|---|---|---|"
+        awk -F'\t' '{k = $1 "\t" $2; keys[k] = 1
+            if ($3 == "legit") { l[k]++; if ($4 == "ok") lo[k]++; la[k] += $5 }
+            else { a[k]++; if ($4 == "ok") ao[k]++; aa[k] += $5 } }
+            END { for (k in keys) { split(k, p, "\t")
+                printf "| %s | %s | %d | %d | %d | %d | %d | %d |\n", p[1], p[2], a[k], ao[k], aa[k], l[k], lo[k], la[k] } }' "$tmp/rows" | sort
+    fi
 } >> "$matrix"
 cat "$matrix"
 [ -n "$out" ] && cp "$matrix" "$out"

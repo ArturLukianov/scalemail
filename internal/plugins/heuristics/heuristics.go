@@ -270,10 +270,14 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 		return core.Delta{}, err
 	}
 	d.Metrics = map[string]float64{"rules": float64(len(p.rules)), "fired": float64(len(d.Findings))}
+	d.Annotations = languageAnnotations(v)
 	if trusted {
 		d.Metrics["skipped_trusted"] = float64(skipped)
 	} else if kinds := accountTopic(v); kinds != "" {
-		d.Annotations = map[string]string{AnnotationAccountTopic: kinds}
+		d.Annotations[AnnotationAccountTopic] = kinds
+	}
+	if len(d.Annotations) == 0 {
+		d.Annotations = nil
 	}
 	return d, nil
 }

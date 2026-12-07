@@ -340,6 +340,7 @@ func TestRemoteHeaderAnnotationsDropped(t *testing.T) {
 		"llm.verdict":                   "phish",
 		"auth.dmarc":                    "pass",
 		"trust.sender":                  "true",
+		"lang.covered":                  "true",
 	}}
 	e := mustEngine(t,
 		entry("local", "cheap", &fake{delta: core.Delta{Annotations: map[string]string{"header:X-Local": "1"}}}),
@@ -350,8 +351,8 @@ func TestRemoteHeaderAnnotationsDropped(t *testing.T) {
 	if _, ok := a["header:Authentication-Results"]; ok {
 		t.Error("header annotation from remote plugin kept")
 	}
-	if a["auth.dmarc"] != "" || a["trust.sender"] != "" {
-		t.Error("auth or trust annotation from remote plugin kept")
+	if a["auth.dmarc"] != "" || a["trust.sender"] != "" || a["lang.covered"] != "" {
+		t.Error("auth, trust or lang annotation from remote plugin kept")
 	}
 	if a["llm.verdict"] != "phish" {
 		t.Error("ordinary annotation from remote plugin dropped")

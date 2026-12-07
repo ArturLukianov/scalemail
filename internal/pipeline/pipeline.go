@@ -358,10 +358,12 @@ func isHeaderAnnotation(k string) bool {
 // auth plugin, trust.* from the trust plugin). A remote plugin that sets
 // auth.dmarc=pass must not make a sender trusted. blocklist.* names the
 // blocklist entries the console links a message to. reports.discard makes
-// the milter drop a delivered message.
+// the milter drop a delivered message. lang.* (heuristics) feeds the LLM
+// gate: a remote plugin that set lang.covered=true could keep mail in an
+// unknown language from the model.
 func builtinOnly(k string) bool {
 	return isHeaderAnnotation(k) || strings.HasPrefix(k, "auth.") || strings.HasPrefix(k, "trust.") ||
-		strings.HasPrefix(k, "blocklist.") || strings.HasPrefix(k, "reports.")
+		strings.HasPrefix(k, "blocklist.") || strings.HasPrefix(k, "reports.") || strings.HasPrefix(k, "lang.")
 }
 
 func (e *Engine) verdict(m *core.Message, tempfail string) core.Verdict {

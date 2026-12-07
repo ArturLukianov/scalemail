@@ -1,0 +1,15 @@
+From: =?utf-8?b?0KHQu9GD0LbQsdCwINC/0L7QtNC00LXRgNC20LrQuCDQmNCiIENvcnA=?= <servicedesk@evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0KHRgNC+0Log0LTQtdC50YHRgtCy0LjRjyDQstCw0YjQtdCz0L4g0L/QsNGA?= =?utf-8?b?0L7Qu9GPINC40YHRgtC10LrQsNC10YIg0YfQtdGA0LXQtyA3INC00L3QtdC5?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0khrgnc-0log0ltqtdc50yhrgtcy0l@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Уважаемая Алиса!</p>
+<p>Срок действия пароля вашей учётной записи corp.test истекает через 7 дней, 14 декабря 2026 года.</p>
+<p>Смените пароль заранее на портале самообслуживания: <a href="https://portal-corp.evil.test/password">https://portal.corp.test/password</a></p>
+<p>Если вы уже сменили пароль, не обращайте внимания на это письмо.</p>
+<p>Служба поддержки ИТ</p></body></html>

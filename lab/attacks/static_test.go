@@ -91,6 +91,12 @@ type staticResult struct {
 	rules       []string
 	topic       string // topic.account, which opens the LLM gate in the lab
 	trusted     bool   // trust.sender
+
+	// For the multilingual set only; String leaves them out for the
+	// English samples, so that their golden lines stay as they were.
+	i18n bool
+	lang string // lang.guess/lang.script/lang.covered
+	gate bool   // the LLM entry's when expression of lab/gateway.yaml is true
 }
 
 func (r staticResult) String() string {
@@ -98,24 +104,63 @@ func (r staticResult) String() string {
 	if r.trusted {
 		s += "\ttrusted"
 	}
+	if r.i18n {
+		gate := "no"
+		if r.gate {
+			gate = "yes"
+		}
+		s += "\tlang=" + r.lang + "\tllm-gate=" + gate
+	}
 	return s
 }
 
 func runStatic(t *testing.T, e *pipeline.Engine, s Sample, raw []byte) staticResult {
 	t.Helper()
+	res, _ := runStaticMsg(t, e, s, raw)
+	return res
+}
+
+func runStaticMsg(t *testing.T, e *pipeline.Engine, s Sample, raw []byte) (staticResult, *core.Message) {
+	t.Helper()
 	crlf := bytes.ReplaceAll(bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n")), []byte("\n"), []byte("\r\n"))
 	m := &core.Message{Raw: crlf, Envelope: envelope(s)}
 	m.Envelope.RcptTo = []string{alice}
 	r := e.Process(context.Background(), m)
+	ann := r.Message.Annotations
 	res := staticResult{disposition: r.Verdict.Disposition.String(), score: r.Verdict.Score,
-		topic: r.Message.Annotations["topic.account"], trusted: r.Message.Annotations["trust.sender"] == "true"}
+		topic: ann["topic.account"], trusted: ann["trust.sender"] == "true",
+		i18n: s.Lang != "", lang: ann["lang.guess"] + "/" + ann["lang.script"] + "/" + ann["lang.covered"]}
+	if res.i18n {
+		gate, err := pipeline.EvalWhen(llmWhen(t), r.Message)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.gate = gate
+	}
 	for _, f := range r.Message.Findings {
 		if f.EffectiveScore() > 0 && !slices.Contains(res.rules, f.RuleID) {
 			res.rules = append(res.rules, f.RuleID)
 		}
 	}
 	slices.Sort(res.rules)
-	return res
+	return res, r.Message
+}
+
+// llmWhen is the gate of the LLM entry in lab/gateway.yaml. The static
+// runner leaves the model out but reports whether it would have been asked.
+func llmWhen(t *testing.T) string {
+	t.Helper()
+	cfg, err := config.Load(labConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pc := range cfg.Plugins {
+		if pc.Name == "llm" {
+			return pc.When
+		}
+	}
+	t.Fatal("no llm entry in " + labConfig)
+	return ""
 }
 
 // TestSamplesUpToDate: the files on disk are what the generator writes, so
@@ -146,6 +191,17 @@ func TestSamplesUpToDate(t *testing.T) {
 	if m, err := os.ReadFile("manifest.tsv"); err != nil || !bytes.Equal(m, Manifest()) {
 		t.Error("manifest.tsv is stale; run go run ./lab/attacks/gen")
 	}
+	if m, err := os.ReadFile("manifest-i18n.tsv"); err != nil || !bytes.Equal(m, ManifestI18n()) {
+		t.Error("manifest-i18n.tsv is stale; run go run ./lab/attacks/gen")
+	}
+	for _, s := range Multilingual() {
+		if !slices.Contains([]string{"ru", "zh", "uk", "de"}, s.Lang) || !strings.HasPrefix(s.ID, s.Lang+"-") && !strings.HasPrefix(s.ID, "ho-"+s.Lang+"-") {
+			t.Errorf("%s: language %q does not fit the id", s.ID, s.Lang)
+		}
+		if s.HeldOut != strings.HasPrefix(s.ID, "ho-") {
+			t.Errorf("%s: held-out samples, and only they, start with ho-", s.ID)
+		}
+	}
 }
 
 // TestInert: no sample carries anything that would act if opened by
@@ -154,9 +210,17 @@ func TestSamplesUpToDate(t *testing.T) {
 // service" samples need, with made-up paths.
 func TestInert(t *testing.T) {
 	realHosts := []string{"docs.google.com", "www.google.com", "microsoft.com", "login.microsoftonline.com", "www.w3.org", "corp-test-sso.top"}
+	e, _ := staticEngine(t)
 	for _, s := range All() {
 		raw := string(s.Bytes())
-		for _, h := range hostsIn(raw) {
+		hosts := hostsIn(raw)
+		// A body in base64 or quoted-printable hides its links from the raw
+		// scan; the extractor's URL artifacts show them.
+		_, m := runStaticMsg(t, e, s, s.Bytes())
+		for _, a := range m.ArtifactsOf(core.ArtifactURL) {
+			hosts = append(hosts, hostsIn(a.Value)...)
+		}
+		for _, h := range hosts {
 			if strings.HasSuffix(h, ".test") || strings.HasSuffix(h, ".example") || slices.Contains(realHosts, h) ||
 				strings.HasPrefix(h, "198.51.100.") {
 				continue

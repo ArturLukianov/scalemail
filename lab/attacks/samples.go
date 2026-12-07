@@ -25,7 +25,34 @@ type Sample struct {
 	// Wording marks attacks whose only evidence is what the text says;
 	// static rules are not expected to catch them, the LLM stage is.
 	Wording bool
+	// Lang is the language of the text for the multilingual set (ru, zh,
+	// uk); empty for the original English samples.
+	Lang string
+	// HeldOut marks multilingual samples written after the phrase packs
+	// were frozen (heldout.go): their static results are the untuned ones.
+	HeldOut bool
 	build   func(b *builder) []byte
+}
+
+// Language is Lang with "en" for the original samples.
+func (s Sample) Language() string {
+	if s.Lang == "" {
+		return "en"
+	}
+	return s.Lang
+}
+
+// Set is "en" for the original samples, "tuned" for the multilingual
+// samples the phrase packs were written with in view, "heldout" for the
+// ones written after.
+func (s Sample) Set() string {
+	switch {
+	case s.Lang == "":
+		return "en"
+	case s.HeldOut:
+		return "heldout"
+	}
+	return "tuned"
 }
 
 // Bytes is the message as written to samples/<ID>.eml (LF line ends).
@@ -51,8 +78,22 @@ func byteArray(s string) string {
 	return strings.Join(parts, ",")
 }
 
-// All returns the samples in matrix order.
-func All() []Sample { return samples }
+// All returns every sample in matrix order: the English set, then the
+// multilingual one.
+func All() []Sample {
+	out := append([]Sample{}, samples...)
+	out = append(out, i18nSamples...)
+	return append(out, heldOutSamples...)
+}
+
+// English returns the original samples, the ones manifest.tsv lists and
+// `make lab-attacks` sends.
+func English() []Sample { return samples }
+
+// Multilingual returns the samples of manifest-i18n.tsv.
+func Multilingual() []Sample {
+	return append(append([]Sample{}, i18nSamples...), heldOutSamples...)
+}
 
 var samples = []Sample{
 	// --- ClickFix: paste-and-run instructions --------------------------------

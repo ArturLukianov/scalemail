@@ -79,3 +79,14 @@ func evalWhen(prog *vm.Program, m *core.Message) (bool, error) {
 	b, _ := out.(bool)
 	return b, nil
 }
+
+// EvalWhen evaluates a `when` expression against a message as the engine
+// would before running a plugin. For offline tools (the lab's static
+// runner) that ask whether a stage they leave out would have run.
+func EvalWhen(src string, m *core.Message) (bool, error) {
+	prog, err := compileWhen(src)
+	if err != nil {
+		return false, err
+	}
+	return evalWhen(prog, m)
+}

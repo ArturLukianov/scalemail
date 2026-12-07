@@ -1,0 +1,15 @@
+From: =?utf-8?b?0JHQtdC30L7Qv9Cw0YHQvdC+0YHRgtGMIFBhcnRuZXIgQ2xvdWQ=?= <security@evil.test>
+To: alice@corp.test
+Subject: =?utf-8?b?0J3QvtCy0YvQuSDQstGF0L7QtCDQsiDQstCw0YjRgyDRg9GH0ZHRgtC90YM=?= =?utf-8?b?0Y4g0LfQsNC/0LjRgdGMIFBhcnRuZXIgQ2xvdWQ=?=
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <--utf-8-b-0j3qvtcy0yvqusdqstgf0l7qtcdqsi@evil.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Здравствуйте, Алиса!</p>
+<p>Мы зафиксировали новый вход в вашу учётную запись.</p>
+<p>Устройство: Firefox, Windows<br>Местоположение: Берлин, Германия<br>Время: 7 декабря 2026 г., 08:52 UTC</p>
+<p>Если это были вы, ничего делать не нужно. Если нет, <a href="https://partnercloud-secure.evil.test/review">проверьте активность учётной записи</a> и смените пароль.</p>
+<p>Служба безопасности Partner Cloud</p></body></html>
