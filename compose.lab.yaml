@@ -94,6 +94,8 @@ services:
     build:
       context: .
       dockerfile: lab/rdap/Dockerfile
+    environment:
+      LAB_EVIL_AGE_DAYS: ${LAB_EVIL_AGE_DAYS:-}
     restart: unless-stopped
     networks:
       mail:

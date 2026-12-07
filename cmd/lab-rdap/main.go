@@ -10,9 +10,11 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -36,6 +38,16 @@ func main() {
 	listen := flag.String("listen", ":8080", "listen address")
 	health := flag.String("healthcheck", "", "GET this URL and exit 0 on 200 (for the container health check)")
 	flag.Parse()
+	// LAB_EVIL_AGE_DAYS makes the attacker's domain aged, to measure
+	// detection without the help of the domain-age rule.
+	if v := os.Getenv("LAB_EVIL_AGE_DAYS"); v != "" {
+		d, err := strconv.Atoi(v)
+		if err != nil || d < 0 {
+			fmt.Fprintln(os.Stderr, "lab-rdap: LAB_EVIL_AGE_DAYS must be a number of days")
+			os.Exit(2)
+		}
+		ages["evil.test"] = time.Duration(d) * 24 * time.Hour
+	}
 	if *health != "" {
 		resp, err := http.Get(*health)
 		if err != nil || resp.StatusCode != http.StatusOK {
