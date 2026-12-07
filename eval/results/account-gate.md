@@ -229,3 +229,25 @@ targets against trusted hosts that redirect elsewhere.
     make test
     make lab-up && make lab-smoke && make lab-scenarios && make lab-attacks
     lab/attacks/run.sh --llm local --model qwen3:14b   # three times
+
+## Rerun on the merged tree (with domain-age)
+
+After this branch was merged with the domain-age and pagecheck plugins
+(pagecheck stays off in the lab configuration), and after one change to the
+cap: a "payment" topic (update your card, payment declined) is now capped
+like other account mail; only a change of bank details stays uncapped. That
+change was made after seeing lg-16 tagged, so lg-16 is no longer an untuned
+sample.
+
+| Configuration | Attacks at minimum | Legitimate tagged |
+|---|---|---|
+| Lab, fake LLM | 55 of 55 | 0 of 17 |
+| Lab, qwen3:14b, before the cap change | 55 of 55 | 1 of 17 (lg-16) |
+| Lab, qwen3:14b, after the cap change | 55 of 55 | 0 of 17 |
+
+These attack numbers are flattered by the lab: the stand-in RDAP server
+reports evil.test and c0rp.test as a few days old, so every attack sent from
+them gets DOMAIN-NEW-SENDER (+5) before any other rule. Real attackers also
+use aged or compromised domains, where this rule gives nothing; the rows of
+the earlier tables, measured without domain-age, are the fair estimate for
+those. Matrix: `account-gate-merged-qwen.md`. Single run.

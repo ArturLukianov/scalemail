@@ -104,9 +104,10 @@ func fromDomain(m *core.Message) string {
 // every fact the gateway can check: the sender is authenticated (DMARC
 // pass, or an authenticated submission), its domain is listed in the
 // company context (own, service, partner or trusted), and every link stays
-// on the sender's organisational domain. A change of bank or payment
-// details never counts: such requests come from compromised genuine
-// accounts too, which is why payment procedures ask for a call-back.
+// on the sender's organisational domain. A change of bank details never
+// counts: such requests come from compromised genuine accounts too, which
+// is why payment procedures ask for a call-back. A "payment" topic (update
+// your card, payment declined) is ordinary account mail and does count.
 //
 // The listed-sender condition is what keeps this from helping an attacker
 // who registers a domain, sets up DMARC and links to it: that domain is not
@@ -116,7 +117,7 @@ func consistentAccountMail(m *core.Message, mi modelInput, gateBelow int) bool {
 	if kinds == "" || m.Score >= gateBelow {
 		return false
 	}
-	if strings.Contains(kinds, "bank-change") || strings.Contains(kinds, "payment") {
+	if strings.Contains(kinds, "bank-change") {
 		return false
 	}
 	if mi.Sender == nil || mi.Sender.Domain == "" || len(mi.Sender.Listed) == 0 {

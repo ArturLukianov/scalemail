@@ -173,6 +173,7 @@ func TestConsistentAccountMailCapped(t *testing.T) {
 			m.links = [][2]string{{"https://partnercloud-support.evil.test/account/reset", "Reset password"}}
 		}), VerdictPhishing, 8},
 		{"bank-detail change is never capped", consistentMail(func(m *mail) { m.annotations["topic.account"] = "bank-change" }), VerdictFraud, 8},
+		{"card or payment-method notice is capped like other account mail", consistentMail(func(m *mail) { m.annotations["topic.account"] = "payment" }), VerdictPhishing, 3},
 		{"no account topic", consistentMail(func(m *mail) { delete(m.annotations, "topic.account") }), VerdictPhishing, 8},
 	}
 	for _, c := range cases {

@@ -403,7 +403,7 @@ only through the topic (static score below `scores.account_gate`), from an
 authenticated sender listed in the context whose links all stay on its own
 organisational domain, a phishing or fraud verdict adds at most
 `scores.consistent_account_max` (3) and a suspicious one nothing, so the
-model alone cannot tag it. A change of bank or payment details is never
+model alone cannot tag it. A change of bank details is never
 capped.
 
 ## Security rules for all code
