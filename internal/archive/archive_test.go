@@ -22,7 +22,7 @@ func TestStoreAndOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := time.Date(2026, 12, 7, 23, 30, 0, 0, time.FixedZone("x", 3*3600))
-	rel, err := a.Store(&core.Message{ID: "01JABCDEF", ReceivedAt: at, Raw: []byte("Subject: hi\r\n\r\nbody\r\n")})
+	rel, err := a.Store(&core.Result{Message: &core.Message{ID: "01JABCDEF", ReceivedAt: at, Raw: []byte("Subject: hi\r\n\r\nbody\r\n")}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,14 +50,18 @@ func TestStoreAndOpen(t *testing.T) {
 		t.Errorf("read back %q", b)
 	}
 	entries, _ := os.ReadDir(filepath.Join(dir, "2026/12/07"))
-	if len(entries) != 1 {
-		t.Errorf("temporary files left: %v", entries)
+	if len(entries) != 2 {
+		t.Errorf("want the message and its sidecar, got %v", entries)
+	}
+	sc, err := ReadSidecar(filepath.Join(dir, rel))
+	if err != nil || sc.ID != "01JABCDEF" {
+		t.Errorf("sidecar %+v %v", sc, err)
 	}
 }
 
 func TestRefusesPaths(t *testing.T) {
 	a, _ := New(Options{Dir: t.TempDir(), Logger: quiet()})
-	if _, err := a.Store(&core.Message{ID: "../x", Raw: []byte("x")}); err == nil {
+	if _, err := a.Store(&core.Result{Message: &core.Message{ID: "../x", Raw: []byte("x")}}); err == nil {
 		t.Error("stored a message with a path in its ID")
 	}
 	for _, rel := range []string{"../etc/passwd", "2026/12/07/../../x.eml", "/etc/passwd", "2026/12/07/a.txt"} {
@@ -76,7 +80,7 @@ func TestStoreFailureIsAnError(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "2026"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.Store(&core.Message{ID: "01A", ReceivedAt: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC), Raw: []byte("x")}); err == nil {
+	if _, err := a.Store(&core.Result{Message: &core.Message{ID: "01A", ReceivedAt: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC), Raw: []byte("x")}}); err == nil {
 		t.Error("no error")
 	}
 }
@@ -86,9 +90,15 @@ func TestPrune(t *testing.T) {
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	a, _ := New(Options{Dir: dir, MaxAge: 5 * 24 * time.Hour, MaxBytesTotal: 25, Logger: quiet()})
 	a.now = func() time.Time { return now }
+	// Raw files only, so the sizes are exact; sidecars are pruned the same way.
 	put := func(id string, day time.Time, size int) {
 		t.Helper()
-		if _, err := a.Store(&core.Message{ID: id, ReceivedAt: day, Raw: make([]byte, size)}); err != nil {
+		rel, _ := RelPath(id, day)
+		p := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, make([]byte, size), 0o640); err != nil {
 			t.Fatal(err)
 		}
 	}

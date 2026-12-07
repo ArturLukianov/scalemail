@@ -49,9 +49,9 @@ type Config struct {
 	Archive Archiver
 }
 
-// Archiver stores a raw message and returns where; *archive.Archive.
+// Archiver stores a processed message and returns where; *archive.Archive.
 type Archiver interface {
-	Store(m *core.Message) (string, error)
+	Store(r *core.Result) (string, error)
 }
 
 const (

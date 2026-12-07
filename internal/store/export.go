@@ -12,6 +12,8 @@ type ExportRow struct {
 	ID            string
 	ReceivedAt    time.Time
 	Direction     string
+	ClientIP      string
+	Helo          string
 	MailFrom      string
 	HeaderFrom    string
 	RcptTo        []string
@@ -41,7 +43,7 @@ func (s *DB) Export(ctx context.Context, from, to time.Time, fn func(ExportRow) 
 	for {
 		var ms []Message
 		q := s.db.WithContext(ctx).
-			Select("id, received_at, direction, mail_from, header_from, rcpt_to, subject, size, score, disposition, reason, findings_count, monitored, trap, archive_path").
+			Select("id, received_at, direction, client_ip, helo, mail_from, header_from, rcpt_to, subject, size, score, disposition, reason, findings_count, monitored, trap, archive_path").
 			Where("received_at >= ? AND received_at < ?", dbTime(from), dbTime(to))
 		if afterID != "" {
 			q = q.Where("received_at > ? OR (received_at = ? AND id > ?)", afterT, afterT, afterID)
@@ -67,7 +69,7 @@ func (s *DB) Export(ctx context.Context, from, to time.Time, fn func(ExportRow) 
 		}
 		for _, m := range ms {
 			err := fn(ExportRow{
-				ID: m.ID, ReceivedAt: m.ReceivedAt, Direction: m.Direction, MailFrom: m.MailFrom, HeaderFrom: m.HeaderFrom,
+				ID: m.ID, ReceivedAt: m.ReceivedAt, Direction: m.Direction, ClientIP: m.ClientIP, Helo: m.Helo, MailFrom: m.MailFrom, HeaderFrom: m.HeaderFrom,
 				RcptTo: m.RcptTo, Subject: m.Subject, Size: m.Size, Score: m.Score, Disposition: m.Disposition,
 				Reason: m.Reason, FindingsCount: m.FindingsCount, Monitored: m.Monitored, Trap: m.Trap,
 				ArchivePath: m.ArchivePath, Rules: rules[m.ID],

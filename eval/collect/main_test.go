@@ -40,7 +40,7 @@ func fixture(t *testing.T) (dbPath, archDir string) {
 			Raw:      []byte("Subject: hi\r\n\r\ny\r\n")},
 			Verdict: core.Verdict{Disposition: core.Accept}},
 	} {
-		rel, err := arch.Store(r.Message)
+		rel, err := arch.Store(r)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -126,6 +126,9 @@ func TestExportWithRaw(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(out, "raw", "m1.eml")); !strings.Contains(string(b), "Subject: Jane") {
 		t.Errorf("raw copy %q", b)
+	}
+	if sc, err := archive.ReadSidecar(filepath.Join(out, "raw", "m1.eml")); err != nil || sc.Disposition != "reject" || sc.Envelope.MailFrom != "a@evil.test" {
+		t.Errorf("sidecar copy %+v %v", sc, err)
 	}
 	if _, err := run(context.Background(), options{db: dbPath, out: filepath.Join(t.TempDir(), "x"), withRaw: true, anonymise: true}); err == nil {
 		t.Error("-with-raw and -anonymise together accepted")

@@ -18,7 +18,8 @@ type memArchive struct {
 	fail bool
 }
 
-func (a *memArchive) Store(m *core.Message) (string, error) {
+func (a *memArchive) Store(r *core.Result) (string, error) {
+	m := r.Message
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.fail {

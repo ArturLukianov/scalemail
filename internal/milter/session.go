@@ -176,7 +176,7 @@ func (t *session) EndOfMessage(m milter.Modifier) (*milter.Response, error) {
 	res := cfg.Pipeline.Process(ctx, msg)
 	if cfg.Archive != nil {
 		// Best effort: a full disk must not stop the mail.
-		if rel, aerr := cfg.Archive.Store(msg); aerr != nil {
+		if rel, aerr := cfg.Archive.Store(res); aerr != nil {
 			cfg.Log.Error("archiving message failed", "message", msg.ID, "error", aerr)
 		} else {
 			res.ArchivePath = rel

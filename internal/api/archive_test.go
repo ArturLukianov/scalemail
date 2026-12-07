@@ -24,7 +24,7 @@ func TestArchiveTrapMonitor(t *testing.T) {
 		Envelope:    core.Envelope{MailFrom: "x@evil.test", RcptTo: []string{"trap@corp.test"}},
 		Raw:         []byte("Subject: <b>win</b>\r\n\r\n<script>x</script>\r\n"),
 		Annotations: map[string]string{"trap": "true"}}
-	rel, err := arch.Store(m)
+	rel, err := arch.Store(&core.Result{Message: m})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,9 @@
 //	                disposition, score, rules, campaign, trap flag, sizes
 //	                and an empty "label" to fill in by hand
 //	daily.csv       counts per day and disposition
-//	raw/<id>.eml    the raw messages, only with -with-raw
+//	raw/<id>.eml    the raw messages, only with -with-raw, each with its
+//	raw/<id>.json   sidecar (envelope, recorded annotations and findings)
+//	                for eval/replay
 //
 // It only reads. Run it on a copy of the database (the nightly backup) or
 // on the live one, which it opens with query_only. With -anonymise the
@@ -52,6 +54,8 @@ type Record struct {
 	ReceivedAt  time.Time          `json:"received_at"`
 	Day         string             `json:"day"`
 	Direction   string             `json:"direction"`
+	ClientIP    string             `json:"client_ip,omitempty"`
+	Helo        string             `json:"helo,omitempty"`
 	Disposition string             `json:"disposition"` // what enforce mode does (would-be in monitor mode)
 	Monitored   bool               `json:"monitored"`
 	Score       int                `json:"score"`
@@ -182,7 +186,7 @@ func run(ctx context.Context, o options) (int, error) {
 func toRecord(r store.ExportRow, campaign string, anon bool, salt []byte) Record {
 	rec := Record{
 		ID: r.ID, ReceivedAt: r.ReceivedAt.UTC(), Day: r.ReceivedAt.UTC().Format("2006-01-02"),
-		Direction: r.Direction, Disposition: r.Disposition, Monitored: r.Monitored, Score: r.Score, Reason: r.Reason,
+		Direction: r.Direction, ClientIP: r.ClientIP, Helo: r.Helo, Disposition: r.Disposition, Monitored: r.Monitored, Score: r.Score, Reason: r.Reason,
 		Rules: r.Rules, CampaignID: campaign, Trap: r.Trap, Size: r.Size, Recipients: []string{},
 	}
 	if rec.Rules == nil {
@@ -247,7 +251,22 @@ func copyRaw(a *archive.Archive, r store.ExportRow, dst string) error {
 		f.Close()
 		return err
 	}
-	return f.Close()
+	if err := f.Close(); err != nil {
+		return err
+	}
+	// The sidecar, when the message has one.
+	side, err := a.SidecarPath(r.ArchivePath)
+	if err != nil {
+		return err
+	}
+	b, err := os.ReadFile(side)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(strings.TrimSuffix(dst, ".eml")+".json", b, 0o640)
 }
 
 var dailyCols = []string{"total", "accept", "tag", "quarantine", "reject", "tempfail", "trap"}

@@ -6,6 +6,7 @@ package archive
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -35,8 +36,12 @@ var ErrNotFound = errors.New("archive: not archived")
 // turned into a path.
 var validID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
 
-// validRel is the only shape a stored relative path may have.
-var validRel = regexp.MustCompile(`^[0-9]{4}/[0-9]{2}/[0-9]{2}/[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.eml$`)
+// validRel is the only shape a stored relative path may have; prunable
+// also matches the sidecars.
+var (
+	validRel = regexp.MustCompile(`^[0-9]{4}/[0-9]{2}/[0-9]{2}/[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.eml$`)
+	prunable = regexp.MustCompile(`^[0-9]{4}/[0-9]{2}/[0-9]{2}/[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(?:eml|json)$`)
+)
 
 type Options struct {
 	Dir string
@@ -75,10 +80,14 @@ func RelPath(id string, t time.Time) (string, error) {
 	return fmt.Sprintf("%04d/%02d/%02d/%s.eml", t.Year(), int(t.Month()), t.Day(), id), nil
 }
 
-// Store writes the raw message atomically and returns its relative path.
-// The caller logs the error and carries on: the archive never decides
-// whether mail is delivered.
-func (a *Archive) Store(m *core.Message) (string, error) {
+// Store writes the raw message and its sidecar atomically and returns the
+// message's relative path. The sidecar <id>.json holds what the raw bytes
+// do not: the envelope, the verdict and the recorded annotations and
+// findings, so that an offline replay (eval/replay) can rebuild the
+// message's context. The caller logs the error and carries on: the
+// archive never decides whether mail is delivered.
+func (a *Archive) Store(r *core.Result) (string, error) {
+	m := r.Message
 	t := m.ReceivedAt
 	if t.IsZero() {
 		t = a.now()
@@ -90,6 +99,13 @@ func (a *Archive) Store(m *core.Message) (string, error) {
 	p := filepath.Join(a.opts.Dir, filepath.FromSlash(rel))
 	if err := os.MkdirAll(filepath.Dir(p), dirMode); err != nil {
 		return "", fmt.Errorf("archive: %w", err)
+	}
+	side, err := json.Marshal(NewSidecar(r))
+	if err != nil {
+		return "", fmt.Errorf("archive: %s: %w", m.ID, err)
+	}
+	if err := writeAtomic(strings.TrimSuffix(p, ".eml")+".json", side); err != nil {
+		return "", fmt.Errorf("archive: %s: %w", m.ID, err)
 	}
 	if err := writeAtomic(p, m.Raw); err != nil {
 		return "", fmt.Errorf("archive: %s: %w", m.ID, err)
@@ -146,6 +162,15 @@ func (a *Archive) Open(rel string) (io.ReadCloser, int64, error) {
 	return f, st.Size(), nil
 }
 
+// SidecarPath is the file path of the sidecar of a stored message, or
+// ErrNotFound for a path that is not one.
+func (a *Archive) SidecarPath(rel string) (string, error) {
+	if !validRel.MatchString(rel) {
+		return "", ErrNotFound
+	}
+	return filepath.Join(a.opts.Dir, filepath.FromSlash(strings.TrimSuffix(rel, ".eml")+".json")), nil
+}
+
 type file struct {
 	rel  string
 	size int64
@@ -177,7 +202,7 @@ func (a *Archive) Prune(ctx context.Context) error {
 			return nil
 		}
 		rel = filepath.ToSlash(rel)
-		if !validRel.MatchString(rel) {
+		if !prunable.MatchString(rel) {
 			return nil // not ours (a temporary file, an operator's note)
 		}
 		day, err := time.Parse("2006/01/02", rel[:10])
