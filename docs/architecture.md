@@ -17,8 +17,9 @@ Internet ─25/587─> postfix ──milter──> gateway ──gRPC──> rem
 All services are containers on one network, 10.77.0.0/24 (`compose.yaml`):
 postfix .10, dovecot .11, gateway .20. The lab (`compose.lab.yaml`) adds a DNS
 server .53 with the zones `corp.test` (ours), `partner.test` (legitimate
-sender, .30) and `evil.test` (attacker, .66), and generates certificates and
-DKIM keys. `make lab-up`, `make lab-smoke`, `lab/dc <compose args>`.
+sender, .30) and `evil.test` (attacker, .66, which also serves inert web
+pages), a stand-in RDAP server .40, and generates certificates and DKIM
+keys. The optional page checker is .22 (profile `pagecheck`). `make lab-up`, `make lab-smoke`, `lab/dc <compose args>`.
 
 ## Repository layout and who owns what
 
@@ -39,6 +40,8 @@ DKIM keys. `make lab-up`, `make lab-smoke`, `lab/dc <compose args>`.
 | `internal/store`, `internal/quarantine`, `internal/api` | GORM store, quarantine, REST API | 7 |
 | `web/` | React front end | 8 |
 | `lab/`, `eval/`, `cmd/replay` | Scenarios, corpus replay, measurements | 9 |
+| `internal/plugins/domainage`, `cmd/lab-rdap` | Domain age (RDAP), lab RDAP server | 14 |
+| `internal/plugins/pagecheck`, `cmd/plugin-pagecheck` | Page check as a remote plugin | 14 |
 | `cmd/gateway/main.go`, `lab/gateway.yaml`, `compose*.yaml` | Wiring | shared, see below |
 
 State: packages 0 to 3 and 5 to 7 are merged; `make lab-smoke` covers them.
@@ -129,7 +132,7 @@ Modelled on ModSecurity anomaly scoring.
   for the severity: notice 2, warning 3, error 4, critical 5. `info` never
   scores. Negative scores are treated as 0: no plugin can lower the total.
 - Rule IDs are `FAMILY-NAME` in upper case. Families: `AUTH`, `HEUR`, `IOC`,
-  `LLM`, `DLP`, `EXTRACT`. Declare every rule in `PluginInfo.Rules`.
+  `LLM`, `DLP`, `EXTRACT`, `DOMAIN` (domain age), `PAGE` (page check). Declare every rule in `PluginInfo.Rules`.
 - `Title` is one line for a list; `Evidence` says what matched. Both are plain
   text and may contain attacker-controlled data: never treat them as markup.
 - `Action` asks for at least quarantine or rejection regardless of the total.
@@ -138,7 +141,8 @@ Modelled on ModSecurity anomaly scoring.
 ### Annotations
 
 Key/value facts about the message, namespaced by family: `auth.spf`,
-`auth.dkim`, `auth.dmarc`, `auth.from_domain`, `llm.model`, `llm.verdict`.
+`auth.dkim`, `auth.dmarc`, `auth.from_domain`, `llm.model`, `llm.verdict`,
+`domain.age.min_days`, `domain.newest`, `page.fetched`, `page.final_host`.
 Later plugins and `when` expressions may read them.
 
 Annotations named `header:<Name>` ask the milter to add that header to a
@@ -229,6 +233,114 @@ force.
   context reaches the LLM backend, which may be an external service, so it
   must not contain secrets.
 
+## Domain age and page check
+
+Two plugins that look outside the message. Both are optional.
+
+### domain-age (built-in, phase `network`)
+
+For the registrable domain of the From address, the envelope sender,
+Reply-To and every URL and domain artifact, it asks the registry's RDAP
+server (RFC 9082/9083) when the domain was registered. The server for each
+TLD comes from the IANA bootstrap file (`bootstrap_url`, kept on disk and
+downloaded again weekly) or from `servers` (TLD or suffix to base URL),
+which also serves TLDs missing from the bootstrap and the lab's `.test`.
+
+- Findings: `DOMAIN-NEW-SENDER` for the sender's domains and
+  `DOMAIN-NEW-LINK` for other domains (a link to the sender's own domain
+  does not count twice). One finding per rule, for the youngest domain;
+  the evidence names all young domains, their registration date, age and
+  where they appeared. Default scores: under 7 days 5 (tags on its own),
+  under 30 days 3, under 90 days an info finding. A score above 9 is
+  refused, and the shipped entries set `max_score: 8`, so domain age alone
+  never quarantines.
+- Also: annotations `domain.age.min_days` and `domain.newest`, attributes
+  `registered` and `age_days` on the domain artifacts, metrics `lookups`,
+  `cache_hits`, `unknown`, `no_server`, `skipped`, `capped`, `latency_ms`.
+- Never looked up: own, service and partner domains of the company
+  context, `skip_domains`, IP hosts, reserved names (`.test`, `.example`,
+  `.local`, `.onion`, ...) unless `servers` names them.
+- Limits: `max_lookups` RDAP requests per message (default 8, sender
+  domains first, then links in order; cache hits are free), a per-lookup
+  timeout, a `budget` for the whole message well below the plugin timeout,
+  256 KiB per answer, 3 redirects. One request per domain is in flight at a
+  time (singleflight); a lookup the message stops waiting for still fills
+  the cache. HTTP 429 stops requests to that RDAP server for its
+  Retry-After (one registry's limit does not stop the others).
+- Cache: registration dates 30 days, "no answer" 6 hours, errors 10
+  minutes, in memory (LRU) and in a JSON file. Not in the gateway database:
+  a built-in plugin gets only its settings from the registry, and SQLite's
+  single connection belongs to the recorder.
+- Unknown is not suspicious: no RDAP answer gives no finding. About 170
+  ccTLDs publish no RDAP server in the IANA bootstrap (among them `.de`,
+  `.ru`, `.cn`, `.jp`, `.io`, `.co`, `.eu`, `.ch`, `.it`, `.es`, `.us`); there
+  is no WHOIS fallback.
+- Privacy: each lookup tells the TLD's registry which registrable domain we
+  are interested in, never the URL, the address or the recipient.
+
+### pagecheck (remote plugin, phase `expensive`, off by default)
+
+`cmd/plugin-pagecheck` fetches the pages behind links and inspects them
+statically. It is a separate container (`deploy/plugin-pagecheck`, compose
+profile `pagecheck`) because it is the one component that connects to
+servers chosen by attackers. This is a deliberate exception to the rule
+below that no plugin fetches URLs; it applies only when the operator
+enables the plugin.
+
+- When: inbound mail below the reject threshold
+  (`direction == "inbound" && score < 20`), not only mail that already
+  looks suspicious: a plain GET does not consume a properly built one-time
+  link (those need a second step), and mail clients and other scanners
+  preview links anyway.
+- Which links: up to `max_urls` (5), each URL once, at most 2 per host;
+  links from QR codes and attachments first, then links whose text asks to
+  sign in, verify or view a document, then links on domains domain-age
+  found new, then the rest. Never own, service, partner or `skip_domains`
+  links, never unsubscribe links (List-Unsubscribe, or "unsubscribe" in the
+  link text or path), the one common link whose GET has an effect.
+- How: GET only, no cookies, no JavaScript, no form submission, the user
+  part of a URL dropped, a browser-like User-Agent that names neither the
+  organisation nor the recipient. http and https on ports 80 and 443, 5
+  redirects, 1 MiB per page, 5 s per page, 8 s per message, HTML and text
+  only. A page is fetched once per hour whatever the number of recipients.
+- SSRF protection: the plugin resolves the host itself, refuses the name
+  if any address is loopback, private, link-local, CGNAT, multicast,
+  reserved or metadata (169.254.169.254) or an IPv6 equivalent, dials the
+  checked address (not the name, so DNS rebinding cannot redirect it), and
+  checks the socket address again just before connect. Every redirect hop
+  goes through the same path. `allow_private_cidrs` exists only for the
+  lab network and logs a warning; link-local stays refused even then.
+- Findings: `PAGE-FAKE-CAPTCHA` (7: a captcha imitation, by wording or
+  widget class names, without a real captcha script from Google, hCaptcha
+  or Cloudflare, plus a clipboard write in script or Win+R, Ctrl+V or
+  terminal steps), `PAGE-PASTE-AND-RUN` (6: the same steps without the
+  captcha dressing), `PAGE-CREDENTIAL-FORM` (5; 6 when the form posts to
+  another domain; 7 when the page names the organisation, a listed service
+  or partner, or a well-known brand on a host that is not theirs; nothing
+  on listed or brand domains, or on the sender's own domain when it passed
+  DMARC and is not new), `PAGE-DOWNLOAD-SCRIPT` (5: HTML smuggling),
+  `PAGE-REDIRECT-CHAIN` (2: a redirect or meta refresh to another
+  organisation or an IP address). A page that does not load gives nothing;
+  an empty or script-only page is counted in `page.unknown`, never called
+  benign. Annotations `page.fetched`, `page.final_host`; the gateway entry
+  caps the plugin at 9.
+- External scripts are not fetched unless `fetch_scripts` is set (then at
+  most 2 from the page's own host, same rules). Without it, a fake captcha
+  whose clipboard code is in an external file is found only when its text
+  also gives the run steps.
+- Optional model judgement (`llm.enabled`, default off; any
+  OpenAI-compatible endpoint such as Ollama, never an API key): only the
+  final host, redirect hosts, title, visible text (4000 characters) and a
+  form summary are sent, as an untrusted block apart from the operator's
+  facts. A page whose text addresses a model gets `PAGE-LLM-INJECTION` (3)
+  and is not sent. The answer is strict JSON; `PAGE-LLM-PHISHING` adds at
+  most `max_score` (4). Answers are cached by content hash; metrics
+  `tokens_in`, `tokens_out`, `cost_usd`, `llm_latency_ms`.
+- Side effects that remain: the sender sees a request from the gateway's
+  address and learns that the mail was scanned, and a page can show a
+  scanner different content than a person (by address, User-Agent or
+  time), so a clean page proves nothing.
+
 ## Security rules for all code
 
 - Everything in a message is attacker-controlled: headers, file names, URLs,
@@ -238,7 +350,9 @@ force.
   add score, and is capped by `max_score`.
 - No plugin makes a network request to a host named in a message (no fetching
   of URLs, no unshortening). DNS lookups for mail authentication are the
-  exception.
+  exception, and so is the optional pagecheck plugin, under the rules in
+  "Domain age and page check". domain-age asks registries about domains
+  but never contacts the domain itself.
 - Secrets (API keys, DKIM private keys) come from files or the environment,
   never from the repository, and are never logged.
 - Containers run as an unprivileged user where the software allows it.
