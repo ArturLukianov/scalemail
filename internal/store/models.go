@@ -45,6 +45,13 @@ type Message struct {
 	FindingsCount int     `gorm:"not null;default:0"`
 	TopSeverity   string  `gorm:"not null;default:''"`
 	ProcessingMs  float64 `gorm:"not null;default:0"`
+	// Monitored: recorded in policy.mode monitor, so Disposition is what
+	// enforce mode would have done and the message was delivered.
+	Monitored bool `gorm:"not null;default:false"`
+	// Trap: every recipient was a trap address (annotation trap=true).
+	Trap bool `gorm:"not null;default:false;index"`
+	// ArchivePath is the raw message's path under archive.dir, or empty.
+	ArchivePath string `gorm:"not null;default:''"`
 
 	Headers       []Header          `gorm:"type:text;serializer:json"`
 	Annotations   map[string]string `gorm:"type:text;serializer:json"`
@@ -131,6 +138,10 @@ type QuarantineEntry struct {
 	HeldAt    time.Time  `gorm:"not null;index"`
 	UpdatedAt time.Time  `gorm:"not null"`
 	LastError string     `gorm:"type:text;not null;default:''"`
+	// Outbound: the message came from a logged-in user, so a release may
+	// go to outside recipients. Inbound mail is released to local
+	// recipients only.
+	Outbound bool `gorm:"not null;default:false"`
 }
 
 // StringList is stored as newline-separated text. Its elements are envelope
