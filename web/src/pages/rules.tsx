@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link, useNavigate } from "react-router"
 import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, BookOpenIcon, ChevronsUpDownIcon, InboxIcon, ListChecksIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { SEVERITIES, type Rule, type Window } from "@/api/client"
 import { useMessages, useRules } from "@/api/hooks"
@@ -21,7 +22,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { WindowPicker } from "@/components/window-picker"
 import { useHotkeys } from "@/hooks/use-hotkeys"
 import { useWindow } from "@/hooks/use-window"
-import { fmtDateTime, fmtInt, fmtRelative, parseAddress, WINDOW_TEXT } from "@/lib/format"
+import { rich, slot } from "@/i18n/rich"
+import { fmtDateTime, fmtInt, fmtRelative, parseAddress } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const FILTER_KEYS = ["q", "plugin", "severity", "fired"] as const
@@ -58,16 +60,17 @@ function SortHead({
       <button
         type="button"
         onClick={() => onSort(k)}
-        className={cn("inline-flex items-center gap-1 hover:text-foreground", on && "text-foreground")}
+        className={cn("inline-flex items-center gap-1 text-left whitespace-normal hover:text-foreground", on && "text-foreground")}
       >
         {children}
-        <Icon className={cn("size-3", !on && "opacity-40")} />
+        <Icon className={cn("size-3 shrink-0", !on && "opacity-40")} />
       </button>
     </TableHead>
   )
 }
 
 function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const q = useMessages({ rule: rule.id })
   const recent = q.data?.pages[0]?.items.slice(0, 12) ?? []
@@ -77,38 +80,40 @@ function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
         <div className="flex flex-wrap items-center gap-2">
           <SeverityBadge value={rule.default_severity} />
           <span className="text-sm text-muted-foreground">
-            from plugin <span className="font-mono text-foreground">{rule.plugin}</span>
+            {rich(t("rules.fromPlugin", { plugin: slot("p") }), {
+              p: <span className="font-mono text-foreground">{rule.plugin}</span>,
+            })}
           </span>
         </div>
         <h2 className="font-mono text-xl font-semibold break-all">{rule.id}</h2>
       </div>
       <Card>
-        <CardHeader title="What it means" icon={BookOpenIcon} />
+        <CardHeader title={t("rules.meaning")} icon={BookOpenIcon} />
         <CardContent className="flex flex-col gap-2">
           <p className="text-base leading-relaxed">
-            {rule.description || <span className="text-muted-foreground">The plugin gives no description for this rule.</span>}
+            {rule.description || <span className="text-muted-foreground">{t("rules.noDescription")}</span>}
           </p>
         </CardContent>
       </Card>
       <div className="grid grid-cols-2 gap-4">
-        <StatTile icon={ListChecksIcon} label="Fired" value={fmtInt(rule.count)} sub={WINDOW_TEXT[win]} />
+        <StatTile icon={ListChecksIcon} label={t("rules.fired")} value={fmtInt(rule.count)} sub={t(`window.phrase.${win}`)} />
         <StatTile
           icon={InboxIcon}
-          label="Last seen"
-          value={<span className="text-2xl">{rule.last_seen ? fmtRelative(rule.last_seen) : "never"}</span>}
-          sub={rule.last_seen ? fmtDateTime(rule.last_seen) : "in the stored history"}
+          label={t("rules.lastSeen")}
+          value={<span className="text-2xl">{rule.last_seen ? fmtRelative(rule.last_seen) : t("common.never")}</span>}
+          sub={rule.last_seen ? fmtDateTime(rule.last_seen) : t("rules.inHistory")}
         />
       </div>
       <Card>
         <CardHeader
-          title="Recent messages"
+          title={t("rules.recent")}
           icon={InboxIcon}
           action={
             <Link
               to={`/messages?rule=${encodeURIComponent(rule.id)}`}
               className={buttonVariants({ variant: "outline", size: "xs" })}
             >
-              All messages <ArrowRightIcon />
+              {t("rules.allMessages")} <ArrowRightIcon />
             </Link>
           }
         />
@@ -118,8 +123,8 @@ function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
           ) : q.isError ? (
             <ErrorState error={q.error} onRetry={() => void q.refetch()} />
           ) : !recent.length ? (
-            <EmptyState title="No messages" className="py-8">
-              This rule has not fired on any stored message.
+            <EmptyState title={t("rules.noMessages")} className="py-8">
+              {t("rules.noMessagesText")}
             </EmptyState>
           ) : (
             <ul className="flex flex-col divide-y overflow-hidden rounded-lg border bg-row">
@@ -135,7 +140,7 @@ function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
                       className="grid w-full grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-left hover:bg-row-hover"
                     >
                       <span className="truncate text-sm">
-                        {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+                        {m.subject || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
                       </span>
                       <span className="flex items-center gap-1 justify-self-end">
                         <span className="mr-1 font-mono text-xs tabular-nums">{m.score}</span>
@@ -159,6 +164,7 @@ function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
 }
 
 export function RulesPage() {
+  const { t } = useTranslation()
   const [win, setWin] = useWindow()
   const q = useRules(win)
   const [params, set] = useParam()
@@ -217,22 +223,22 @@ export function RulesPage() {
     <Page
       aside={
         openId && (
-          <SidePanel label="Rule" title="Rule details" onClose={() => open(undefined)}>
+          <SidePanel label={t("rules.rule")} title={t("rules.details")} onClose={() => open(undefined)}>
             {openRule ? (
               <RulePanel rule={openRule} win={win} />
             ) : q.isPending ? (
               <LoadingBlock />
             ) : (
-              <EmptyState title="Unknown rule">No loaded plugin declares a rule with this ID.</EmptyState>
+              <EmptyState title={t("rules.unknown")}>{t("rules.unknownText")}</EmptyState>
             )}
           </SidePanel>
         )
       }
     >
       <PageHeader
-        crumbs={[{ label: "Overview", to: "/" }, { label: "Rules" }]}
-        title="Rules"
-        description="Checks defined by the loaded plugins and how often each fired."
+        crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.rules") }]}
+        title={t("rules.title")}
+        description={t("rules.description")}
         actions={<WindowPicker value={win} onChange={setWin} />}
       />
       <FilterBar
@@ -240,33 +246,37 @@ export function RulesPage() {
           <>
             {!!all.length && (
               <span className="text-sm whitespace-nowrap text-muted-foreground">
-                {rows.length === all.length ? `${fmtInt(all.length)} rules` : `${fmtInt(rows.length)} of ${fmtInt(all.length)}`}
+                {rows.length === all.length
+                  ? t("rules.count", { count: all.length })
+                  : t("common.shownOf", { shown: rows.length, total: all.length })}
               </span>
             )}
             <RefreshButton keys={[["rules"]]} />
           </>
         }
-        search={<SearchInput value={text} onCommit={commitQ} placeholder="Search ID, plugin or description" label="Filter rules" />}
+        search={
+          <SearchInput value={text} onCommit={commitQ} placeholder={t("rules.searchPlaceholder")} label={t("rules.searchLabel")} />
+        }
       >
         <FacetMenu
-          label="Plugin"
+          label={t("rules.plugin")}
           value={plugin}
           onChange={(v) => set({ plugin: v })}
           options={plugins.map((p) => ({ value: p, label: <span className="font-mono">{p}</span> }))}
         />
         <FacetMenu
-          label="Severity"
+          label={t("rules.severity")}
           value={severity}
           onChange={(v) => set({ severity: v })}
           options={[...SEVERITIES].reverse().map((s) => ({ value: s, label: <SeverityBadge value={s} className="h-5" /> }))}
         />
         <FacetMenu
-          label="Fired"
+          label={t("rules.fired")}
           value={fired}
           onChange={(v) => set({ fired: v })}
           options={[
-            { value: "yes", label: "fired in window" },
-            { value: "no", label: "did not fire" },
+            { value: "yes", label: t("rules.firedYes") },
+            { value: "no", label: t("rules.firedNo") },
           ]}
         />
         <ResetFilters count={active} onReset={reset} />
@@ -276,21 +286,33 @@ export function RulesPage() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !rows.length ? (
-        <EmptyState title={all.length ? "No rule matches" : "No rules"} icon={ListChecksIcon}>
-          {all.length
-            ? "No rule matches these filters."
-            : "The loaded plugins declare no rules. Rules appear here once plugins that report findings are enabled in the gateway's configuration."}
+        <EmptyState title={all.length ? t("rules.noMatch") : t("rules.empty")} icon={ListChecksIcon}>
+          {all.length ? t("rules.noMatchText") : t("rules.emptyText")}
         </EmptyState>
       ) : (
         <>
           <Table>
             <TableHeader>
               <tr>
-                <SortHead k="rule" sort={sort} dir={dir} onSort={sortBy} className="w-full">Rule</SortHead>
-                {!openId && <SortHead k="plugin" sort={sort} dir={dir} onSort={sortBy} className="w-28">Plugin</SortHead>}
-                <SortHead k="severity" sort={sort} dir={dir} onSort={sortBy} className="w-28">Severity</SortHead>
-                <SortHead k="fired" sort={sort} dir={dir} onSort={sortBy} className="w-24 [&>button]:float-right">Fired</SortHead>
-                {!openId && <SortHead k="seen" sort={sort} dir={dir} onSort={sortBy} className="w-32">Last seen</SortHead>}
+                <SortHead k="rule" sort={sort} dir={dir} onSort={sortBy} className="w-full">
+                  {t("rules.rule")}
+                </SortHead>
+                {!openId && (
+                  <SortHead k="plugin" sort={sort} dir={dir} onSort={sortBy} className="w-28">
+                    {t("rules.plugin")}
+                  </SortHead>
+                )}
+                <SortHead k="severity" sort={sort} dir={dir} onSort={sortBy} className="w-28">
+                  {t("rules.severity")}
+                </SortHead>
+                <SortHead k="fired" sort={sort} dir={dir} onSort={sortBy} className="w-24 [&>button]:float-right">
+                  {t("rules.fired")}
+                </SortHead>
+                {!openId && (
+                  <SortHead k="seen" sort={sort} dir={dir} onSort={sortBy} className="w-32">
+                    {t("rules.lastSeen")}
+                  </SortHead>
+                )}
               </tr>
             </TableHeader>
             <TableBody>
@@ -313,7 +335,8 @@ export function RulesPage() {
                       {r.id}
                     </div>
                     <div className={cn("mt-0.5 text-sm text-label", openId && "line-clamp-2")}>
-                      {r.description || <span className="text-muted-foreground">Not declared by a loaded plugin</span>}
+                      {r.description || <span className="text-muted-foreground">{t("rules.notDeclared")}</span>}
+
                     </div>
                   </TableCell>
                   {!openId && <TableCell className="font-mono text-xs">{r.plugin}</TableCell>}

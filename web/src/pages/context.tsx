@@ -13,6 +13,7 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { useMe } from "@/api/auth"
 import { ApiError, type ContextState } from "@/api/client"
@@ -28,7 +29,8 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { fmtDateTime, fmtRelative } from "@/lib/format"
+import { fmtDateTime, fmtInt, fmtRelative } from "@/lib/format"
+
 import {
   clean,
   domainProblem,
@@ -40,44 +42,44 @@ import {
 } from "@/lib/org-context"
 import { cn } from "@/lib/utils"
 
+type TabKey = "organisation" | "trusted" | "people" | "partners" | "services" | "procedures"
+
 const TABS: {
-  key: string
-  label: string
+  key: TabKey
   icon: React.ComponentType<{ className?: string }>
   fields: string[]
   count?: (c: OrgContext) => number
 }[] = [
-  { key: "organisation", label: "Organisation", icon: Building2Icon, fields: ["name", "domains", "notes"] },
-  { key: "trusted", label: "Trusted domains", icon: ShieldCheckIcon, fields: ["trusted_domains"], count: (c) => c.trusted_domains.length },
-  { key: "people", label: "People", icon: UsersIcon, fields: ["people"], count: (c) => c.people.length },
-  { key: "partners", label: "Partners", icon: HandshakeIcon, fields: ["partners"], count: (c) => c.partners.length },
-  { key: "services", label: "Services", icon: KeyRoundIcon, fields: ["services"], count: (c) => c.services.length },
-  { key: "procedures", label: "Procedures", icon: ScrollTextIcon, fields: ["procedures"], count: (c) => c.procedures.length },
+  { key: "organisation", icon: Building2Icon, fields: ["name", "domains", "notes"] },
+  { key: "trusted", icon: ShieldCheckIcon, fields: ["trusted_domains"], count: (c) => c.trusted_domains.length },
+  { key: "people", icon: UsersIcon, fields: ["people"], count: (c) => c.people.length },
+  { key: "partners", icon: HandshakeIcon, fields: ["partners"], count: (c) => c.partners.length },
+  { key: "services", icon: KeyRoundIcon, fields: ["services"], count: (c) => c.services.length },
+  { key: "procedures", icon: ScrollTextIcon, fields: ["procedures"], count: (c) => c.procedures.length },
 ]
 
-const crumbs = [{ label: "Overview", to: "/" }, { label: "Policy", to: "/policy" }, { label: "Company context" }]
-
 function Header({ state, actions }: { state?: ContextState; actions?: React.ReactNode }) {
+  const { t } = useTranslation()
   return (
     <PageHeader
-      crumbs={crumbs}
-      title="Company context"
+      crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.policy"), to: "/policy" }, { label: t("nav.companyContext") }]}
+      title={t("context.title")}
       extra={
         state &&
         (state.source === "edited" ? (
-          <Chip tone="purple" title="Stored in the database; the configuration file's value is kept for a reset">
-            edited in the console
+          <Chip tone="purple" title={t("context.editedTitle")}>
+            {t("context.edited")}
           </Chip>
         ) : (
-          <Chip tone="gray">from the configuration file</Chip>
+          <Chip tone="gray">{t("context.fromConfig")}</Chip>
         ))
       }
       description={
         <>
-          Used by the heuristics and sent to the LLM backend, which may be an external service. Do not enter secrets.
+          {t("context.description")}
           {state?.updated_at && (
             <span className="ml-1">
-              Saved {fmtDateTime(state.updated_at)} ({fmtRelative(state.updated_at)}).
+              {t("context.saved", { date: fmtDateTime(state.updated_at), relative: fmtRelative(state.updated_at) })}
             </span>
           )}
         </>
@@ -145,11 +147,9 @@ function Field({
   )
 }
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
 function Counter({ value, max }: { value: string; max: number }) {
   const n = Array.from(value).length
-  return <span className={cn("tabular-nums", n > max && "text-tone-red")}>{`${n} / ${max}`}</span>
+  return <span className={cn("tabular-nums", n > max && "text-tone-red")}>{`${fmtInt(n)} / ${fmtInt(max)}`}</span>
 }
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -169,6 +169,7 @@ function AddButton({ children, onClick, disabled }: { children: React.ReactNode;
 }
 
 function Editor({ state }: { state: ContextState }) {
+  const { t } = useTranslation()
   const lim = state.limits
   const [draft, setDraft] = React.useState<OrgContext>(state.context)
   const [serverProblems, setServerProblems] = React.useState<Problem[]>([])
@@ -187,7 +188,7 @@ function Editor({ state }: { state: ContextState }) {
   }, [problems, serverProblems])
   const err = (f: string) => errors.get(f)
   const [params, setParam] = useParam()
-  const tab = TABS.some((t) => t.key === params.get("tab")) ? (params.get("tab") as string) : "organisation"
+  const tab = TABS.some((x) => x.key === params.get("tab")) ? (params.get("tab") as TabKey) : "organisation"
   // Errors of a list's entries ("domains[2]") shown under the list.
   const listErr = (f: string) =>
     [...errors].filter(([k]) => k === f || k.startsWith(`${f}[`)).map(([, v]) => v).join("; ") || undefined
@@ -219,7 +220,7 @@ function Editor({ state }: { state: ContextState }) {
     m.mutate(
       { kind: "save", value: clean(draft) },
       {
-        onSuccess: () => toast("success", "Company context saved; it applies from the next message."),
+        onSuccess: () => toast("success", t("context.savedToast")),
         onError: (e) => {
           if (e instanceof ApiError && e.problems.length) setServerProblems(e.problems)
           toast("error", e instanceof Error ? e.message : String(e))
@@ -230,7 +231,7 @@ function Editor({ state }: { state: ContextState }) {
     m.mutate(
       { kind: "reset" },
       {
-        onSuccess: () => toast("success", "Back to the configuration file's company context."),
+        onSuccess: () => toast("success", t("context.resetToast")),
         onError: (e) => toast("error", e instanceof Error ? e.message : String(e)),
       }
     )
@@ -249,17 +250,17 @@ function Editor({ state }: { state: ContextState }) {
               size="sm"
               disabled={state.source !== "edited" || m.isPending}
               onClick={() => setConfirmReset(true)}
-              title={state.source === "edited" ? undefined : "The configuration file's value is in force already"}
+              title={state.source === "edited" ? undefined : t("context.configInForce")}
             >
-              <RotateCcwIcon /> Reset to configuration file
+              <RotateCcwIcon /> {t("context.resetToConfig")}
             </Button>
             {dirty && (
               <Button variant="ghost" size="sm" onClick={() => edit(() => state.context)} disabled={m.isPending}>
-                Discard changes
+                {t("context.discard")}
               </Button>
             )}
             <Button size="sm" onClick={save} disabled={!dirty || problems.length > 0 || m.isPending}>
-              <SaveIcon /> {m.isPending ? "Saving…" : "Save"}
+              <SaveIcon /> {m.isPending ? t("common.saving") : t("common.save")}
             </Button>
           </>
         }
@@ -271,28 +272,32 @@ function Editor({ state }: { state: ContextState }) {
         </p>
       )}
 
-      <div role="tablist" aria-label="Sections" className="flex w-full border-b">
-        {TABS.map((t) => {
-          const n = t.count?.(draft)
-          const bad = [...errors.keys()].some((k) => t.fields.some((f) => k === f || k.startsWith(`${f}[`) || k.startsWith(`${f}.`)))
+      <div role="tablist" aria-label={t("context.sections")} className="flex w-full border-b">
+        {TABS.map((x) => {
+          const n = x.count?.(draft)
+          const bad = [...errors.keys()].some((k) => x.fields.some((f) => k === f || k.startsWith(`${f}[`) || k.startsWith(`${f}.`)))
+          const label = t(`context.tabs.${x.key}`)
           return (
             <button
-              key={t.key}
+              key={x.key}
               type="button"
               role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => setParam({ tab: t.key === "organisation" ? undefined : t.key })}
+              aria-selected={tab === x.key}
+              title={label}
+              onClick={() => setParam({ tab: x.key === "organisation" ? undefined : x.key })}
               className={cn(
-                "-mb-px inline-flex h-11 flex-1 items-center justify-center gap-2 border-b-2 border-transparent px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                tab === t.key && "border-[#22a34a] text-foreground"
+                "-mb-px inline-flex h-11 min-w-0 flex-auto items-center justify-center gap-2 border-b-2 border-transparent px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                tab === x.key && "border-[#22a34a] text-foreground"
               )}
             >
-              <t.icon className="size-4" />
-              {t.label}
+              <x.icon className="size-4 shrink-0" />
+              <span className="min-w-0 truncate">{label}</span>
               {n !== undefined && (
-                <span className="rounded-full bg-segment px-1.5 font-mono text-[11px] font-normal text-muted-foreground">{n}</span>
+                <span className="shrink-0 rounded-full bg-segment px-1.5 font-mono text-[11px] font-normal text-muted-foreground">
+                  {n}
+                </span>
               )}
-              {bad && <span className="size-1.5 rounded-full bg-tone-red" aria-label="has errors" />}
+              {bad && <span className="size-1.5 shrink-0 rounded-full bg-tone-red" aria-label={t("context.hasErrors")} />}
             </button>
           )
         })}
@@ -301,28 +306,24 @@ function Editor({ state }: { state: ContextState }) {
       <fieldset disabled={readOnly} className="min-w-0">
         <div hidden={tab !== "organisation"} className={cn("flex-col gap-6", tab === "organisation" && "flex")}>
           <Card>
-            <CardHeader title="Organisation" icon={Building2Icon} />
+            <CardHeader title={t("context.organisation")} icon={Building2Icon} />
             <CardContent className="flex flex-col gap-4">
-              <Field label="Name" htmlFor="ctx-name" error={err("name")}>
+              <Field label={t("context.name")} htmlFor="ctx-name" error={err("name")}>
                 <Input
                   id="ctx-name"
                   value={draft.name}
                   aria-invalid={!!err("name")}
-                  placeholder="Corp Test Ltd"
+                  placeholder={t("context.namePlaceholder")}
                   onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))}
                 />
               </Field>
-              <Field
-                label="Own domains"
-                error={listErr("domains")}
-                hint="Mail and web domains of the organisation. Left empty, the policy's local domains are used."
-              >
+              <Field label={t("context.ownDomains")} error={listErr("domains")} hint={t("context.ownDomainsHint")}>
                 <ChipInput
-                  label="Own domains"
+                  label={t("context.ownDomains")}
                   values={draft.domains}
                   invalid={domainCheck}
                   max={lim.domains}
-                  placeholder="corp.example, then Enter"
+                  placeholder={t("context.ownDomainsPlaceholder")}
                   aria-invalid={!!listErr("domains")}
                   onChange={(v) => edit((d) => ({ ...d, domains: v }))}
                 />
@@ -330,20 +331,18 @@ function Editor({ state }: { state: ContextState }) {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader title="Notes" icon={NotebookPenIcon}>
-              <span className="text-xs text-muted-foreground">anything else the model should know</span>
+            <CardHeader title={t("context.notes")} icon={NotebookPenIcon}>
+              <span className="text-xs text-muted-foreground">{t("context.notesSub")}</span>
             </CardHeader>
             <CardContent>
               <Field
-                label="Notes"
+                label={t("context.notes")}
                 htmlFor="ctx-notes"
                 error={err("notes")}
                 hint={
                   <>
                     <Counter value={draft.notes} max={lim.notes_runes} />
-                    <span className="ml-3">
-                      whole context {bytes.toLocaleString()} of {lim.max_bytes.toLocaleString()} bytes
-                    </span>
+                    <span className="ml-3">{t("context.wholeContext", { bytes, max: lim.max_bytes })}</span>
                   </>
                 }
               >
@@ -360,15 +359,13 @@ function Editor({ state }: { state: ContextState }) {
         </div>
         <div hidden={tab !== "trusted"} className={cn("flex-col gap-6", tab === "trusted" && "flex")}>
           <Card>
-            <CardHeader title="Trusted domains" icon={ShieldCheckIcon} count={draft.trusted_domains.length}>
-              <span className="text-xs text-muted-foreground">
-                Mail that passes DMARC for these domains skips wording checks and the LLM.
-              </span>
+            <CardHeader title={t("context.trusted")} icon={ShieldCheckIcon} count={draft.trusted_domains.length}>
+              <span className="text-xs text-muted-foreground">{t("context.trustedSub")}</span>
             </CardHeader>
             <CardContent>
-              <Field label="Trusted domains" error={listErr("trusted_domains")}>
+              <Field label={t("context.trusted")} error={listErr("trusted_domains")}>
                 <ChipInput
-                  label="Trusted domains"
+                  label={t("context.trusted")}
                   values={draft.trusted_domains}
                   invalid={domainCheck}
                   max={lim.trusted_domains}
@@ -383,7 +380,7 @@ function Editor({ state }: { state: ContextState }) {
         <div hidden={tab !== "people"} className={cn("flex-col gap-6", tab === "people" && "flex")}>
           <Card>
             <CardHeader
-              title="People"
+              title={t("context.people")}
               icon={UsersIcon}
               count={draft.people.length}
               action={
@@ -391,17 +388,17 @@ function Editor({ state }: { state: ContextState }) {
                   disabled={draft.people.length >= lim.people}
                   onClick={() => edit((d) => ({ ...d, people: [...d.people, { name: "", address: "", role: "" }] }))}
                 >
-                  Add person
+                  {t("context.addPerson")}
                 </AddButton>
               }
             >
-              <span className="text-xs text-muted-foreground">names worth impersonating: executives, finance, IT</span>
+              <span className="text-xs text-muted-foreground">{t("context.peopleSub")}</span>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              {draft.people.length === 0 && <p className="text-sm text-muted-foreground">Nobody listed.</p>}
+              {draft.people.length === 0 && <p className="text-sm text-muted-foreground">{t("context.nobody")}</p>}
               {draft.people.map((p, i) => (
                 <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-start gap-2">
-                  <Field label="Name" htmlFor={`ctx-person-${i}-name`} error={err(`people[${i}].name`)}>
+                  <Field label={t("context.personName")} htmlFor={`ctx-person-${i}-name`} error={err(`people[${i}].name`)}>
                     <Input
                       id={`ctx-person-${i}-name`}
                       value={p.name}
@@ -409,7 +406,7 @@ function Editor({ state }: { state: ContextState }) {
                       onChange={(e) => setAt("people", i, { name: e.target.value })}
                     />
                   </Field>
-                  <Field label="Address" htmlFor={`ctx-person-${i}-address`} error={err(`people[${i}].address`)}>
+                  <Field label={t("context.address")} htmlFor={`ctx-person-${i}-address`} error={err(`people[${i}].address`)}>
                     <Input
                       id={`ctx-person-${i}-address`}
                       value={p.address}
@@ -418,14 +415,14 @@ function Editor({ state }: { state: ContextState }) {
                       onChange={(e) => setAt("people", i, { address: e.target.value })}
                     />
                   </Field>
-                  <Field label="Role" htmlFor={`ctx-person-${i}-role`} error={err(`people[${i}].role`)}>
+                  <Field label={t("context.role")} htmlFor={`ctx-person-${i}-role`} error={err(`people[${i}].role`)}>
                     <Input
                       id={`ctx-person-${i}-role`}
                       value={p.role}
                       onChange={(e) => setAt("people", i, { role: e.target.value })}
                     />
                   </Field>
-                  <RemoveButton label={`Remove person ${i + 1}`} onClick={() => removeAt("people", i)} />
+                  <RemoveButton label={t("context.removePerson", { n: i + 1 })} onClick={() => removeAt("people", i)} />
                 </div>
               ))}
             </CardContent>
@@ -434,7 +431,7 @@ function Editor({ state }: { state: ContextState }) {
         <div hidden={tab !== "partners"} className={cn("flex-col gap-6", tab === "partners" && "flex")}>
           <Card>
             <CardHeader
-              title="Partners"
+              title={t("context.partners")}
               icon={HandshakeIcon}
               count={draft.partners.length}
               action={
@@ -442,17 +439,17 @@ function Editor({ state }: { state: ContextState }) {
                   disabled={draft.partners.length >= lim.partners}
                   onClick={() => edit((d) => ({ ...d, partners: [...d.partners, { name: "", domains: [] }] }))}
                 >
-                  Add partner
+                  {t("context.addPartner")}
                 </AddButton>
               }
             >
-              <span className="text-xs text-muted-foreground">suppliers and customers you exchange mail with</span>
+              <span className="text-xs text-muted-foreground">{t("context.partnersSub")}</span>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              {draft.partners.length === 0 && <p className="text-sm text-muted-foreground">No partners listed.</p>}
+              {draft.partners.length === 0 && <p className="text-sm text-muted-foreground">{t("context.noPartners")}</p>}
               {draft.partners.map((p, i) => (
                 <div key={i} className="grid grid-cols-[1fr_2fr_auto] items-start gap-2">
-                  <Field label="Name" htmlFor={`ctx-partner-${i}-name`} error={err(`partners[${i}].name`)}>
+                  <Field label={t("context.name")} htmlFor={`ctx-partner-${i}-name`} error={err(`partners[${i}].name`)}>
                     <Input
                       id={`ctx-partner-${i}-name`}
                       value={p.name}
@@ -460,9 +457,9 @@ function Editor({ state }: { state: ContextState }) {
                       onChange={(e) => setAt("partners", i, { name: e.target.value })}
                     />
                   </Field>
-                  <Field label="Domains" error={listErr(`partners[${i}].domains`)}>
+                  <Field label={t("context.domains")} error={listErr(`partners[${i}].domains`)}>
                     <ChipInput
-                      label={`Domains of partner ${i + 1}`}
+                      label={t("context.partnerDomains", { n: i + 1 })}
                       values={p.domains}
                       invalid={domainCheck}
                       max={lim.entry_domains}
@@ -471,7 +468,7 @@ function Editor({ state }: { state: ContextState }) {
                       onChange={(v) => setAt("partners", i, { domains: v })}
                     />
                   </Field>
-                  <RemoveButton label={`Remove partner ${i + 1}`} onClick={() => removeAt("partners", i)} />
+                  <RemoveButton label={t("context.removePartner", { n: i + 1 })} onClick={() => removeAt("partners", i)} />
                 </div>
               ))}
             </CardContent>
@@ -480,7 +477,7 @@ function Editor({ state }: { state: ContextState }) {
         <div hidden={tab !== "services"} className={cn("flex-col gap-6", tab === "services" && "flex")}>
           <Card>
             <CardHeader
-              title="Services"
+              title={t("context.services")}
               icon={KeyRoundIcon}
               count={draft.services.length}
               action={
@@ -488,19 +485,17 @@ function Editor({ state }: { state: ContextState }) {
                   disabled={draft.services.length >= lim.services}
                   onClick={() => edit((d) => ({ ...d, services: [...d.services, { name: "", domains: [], note: "" }] }))}
                 >
-                  Add service
+                  {t("context.addService")}
                 </AddButton>
               }
             >
-              <span className="text-xs text-muted-foreground">
-                where staff really sign in or get mail from: identity provider, webmail, HR, file sharing
-              </span>
+              <span className="text-xs text-muted-foreground">{t("context.servicesSub")}</span>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              {draft.services.length === 0 && <p className="text-sm text-muted-foreground">No services listed.</p>}
+              {draft.services.length === 0 && <p className="text-sm text-muted-foreground">{t("context.noServices")}</p>}
               {draft.services.map((s, i) => (
                 <div key={i} className="grid grid-cols-[1fr_2fr_auto] items-start gap-2 rounded-md border bg-row p-3">
-                  <Field label="Name" htmlFor={`ctx-service-${i}-name`} error={err(`services[${i}].name`)}>
+                  <Field label={t("context.name")} htmlFor={`ctx-service-${i}-name`} error={err(`services[${i}].name`)}>
                     <Input
                       id={`ctx-service-${i}-name`}
                       value={s.name}
@@ -508,9 +503,9 @@ function Editor({ state }: { state: ContextState }) {
                       onChange={(e) => setAt("services", i, { name: e.target.value })}
                     />
                   </Field>
-                  <Field label="Domains" error={listErr(`services[${i}].domains`)}>
+                  <Field label={t("context.domains")} error={listErr(`services[${i}].domains`)}>
                     <ChipInput
-                      label={`Domains of service ${i + 1}`}
+                      label={t("context.serviceDomains", { n: i + 1 })}
                       values={s.domains}
                       invalid={domainCheck}
                       max={lim.entry_domains}
@@ -519,9 +514,9 @@ function Editor({ state }: { state: ContextState }) {
                       onChange={(v) => setAt("services", i, { domains: v })}
                     />
                   </Field>
-                  <RemoveButton label={`Remove service ${i + 1}`} onClick={() => removeAt("services", i)} />
+                  <RemoveButton label={t("context.removeService", { n: i + 1 })} onClick={() => removeAt("services", i)} />
                   <Field
-                    label="Note"
+                    label={t("context.note")}
                     htmlFor={`ctx-service-${i}-note`}
                     error={err(`services[${i}].note`)}
                     className="col-span-2"
@@ -530,7 +525,7 @@ function Editor({ state }: { state: ContextState }) {
                     <Input
                       id={`ctx-service-${i}-note`}
                       value={s.note}
-                      placeholder="Sends password reset links from no-reply@login.corp.example"
+                      placeholder={t("context.notePlaceholder")}
                       onChange={(e) => setAt("services", i, { note: e.target.value })}
                     />
                   </Field>
@@ -542,7 +537,7 @@ function Editor({ state }: { state: ContextState }) {
         <div hidden={tab !== "procedures"} className={cn("flex-col gap-6", tab === "procedures" && "flex")}>
           <Card>
             <CardHeader
-              title="Procedures"
+              title={t("context.procedures")}
               icon={ScrollTextIcon}
               count={draft.procedures.length}
               action={
@@ -550,33 +545,27 @@ function Editor({ state }: { state: ContextState }) {
                   disabled={draft.procedures.length >= lim.procedures}
                   onClick={() => edit((d) => ({ ...d, procedures: [...d.procedures, { topic: "", text: "" }] }))}
                 >
-                  Add procedure
+                  {t("context.addProcedure")}
                 </AddButton>
               }
             >
-              <span className="text-xs text-muted-foreground">
-                how things are really done; the most important first (the model may get only the first ones)
-              </span>
+              <span className="text-xs text-muted-foreground">{t("context.proceduresSub")}</span>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              {draft.procedures.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  None yet. Examples: password resets, payments and changes of bank details, how IT contacts staff.
-                </p>
-              )}
+              {draft.procedures.length === 0 && <p className="text-sm text-muted-foreground">{t("context.noProcedures")}</p>}
               {draft.procedures.map((p, i) => (
                 <div key={i} className="grid grid-cols-[minmax(10rem,1fr)_3fr_auto] items-start gap-2">
-                  <Field label="Topic" htmlFor={`ctx-proc-${i}-topic`} error={err(`procedures[${i}].topic`)}>
+                  <Field label={t("context.topic")} htmlFor={`ctx-proc-${i}-topic`} error={err(`procedures[${i}].topic`)}>
                     <Input
                       id={`ctx-proc-${i}-topic`}
                       value={p.topic}
-                      placeholder="Password reset"
+                      placeholder={t("context.topicPlaceholder")}
                       aria-invalid={!!err(`procedures[${i}].topic`)}
                       onChange={(e) => setAt("procedures", i, { topic: e.target.value })}
                     />
                   </Field>
                   <Field
-                    label="How it is done"
+                    label={t("context.howDone")}
                     htmlFor={`ctx-proc-${i}-text`}
                     error={err(`procedures[${i}].text`)}
                     hint={<Counter value={p.text} max={lim.procedure_runes} />}
@@ -586,11 +575,11 @@ function Editor({ state }: { state: ContextState }) {
                       value={p.text}
                       rows={3}
                       aria-invalid={!!err(`procedures[${i}].text`)}
-                      placeholder="Staff reset passwords themselves at https://login.corp.example/reset. IT never asks for a password by e-mail."
+                      placeholder={t("context.howDonePlaceholder")}
                       onChange={(e) => setAt("procedures", i, { text: e.target.value })}
                     />
                   </Field>
-                  <RemoveButton label={`Remove procedure ${i + 1}`} onClick={() => removeAt("procedures", i)} />
+                  <RemoveButton label={t("context.removeProcedure", { n: i + 1 })} onClick={() => removeAt("procedures", i)} />
                 </div>
               ))}
             </CardContent>
@@ -601,17 +590,27 @@ function Editor({ state }: { state: ContextState }) {
       <Confirm
         open={confirmReset}
         onOpenChange={setConfirmReset}
-        title="Reset to the configuration file?"
-        confirmLabel="Reset"
+        title={t("context.resetTitle")}
+        confirmLabel={t("common.reset")}
         destructive
         onConfirm={reset}
       >
-        The edited context is replaced by the configuration file&apos;s ({count(cfg.domains.length, "domain")},{" "}
-        {count(cfg.people.length, "person", "people")}, {count(cfg.partners.length, "partner")},{" "}
-        {count(cfg.services.length, "service")}, {count(cfg.procedures.length, "procedure")},{" "}
-        {count(cfg.trusted_domains.length, "trusted domain")}) from the next
-        message on.
-        {dirty && " Unsaved changes on this page are lost."} The edited value stays in the database history.
+        {[
+          t("context.resetText", {
+            summary: [
+              t("context.n.domains", { count: cfg.domains.length }),
+              t("context.n.people", { count: cfg.people.length }),
+              t("context.n.partners", { count: cfg.partners.length }),
+              t("context.n.services", { count: cfg.services.length }),
+              t("context.n.procedures", { count: cfg.procedures.length }),
+              t("context.n.trusted", { count: cfg.trusted_domains.length }),
+            ].join(", "),
+          }),
+          dirty && t("context.resetUnsaved"),
+          t("context.resetHistory"),
+        ]
+          .filter(Boolean)
+          .join(" ")}
       </Confirm>
       <Confirm
         open={blocker.state === "blocked"}
@@ -619,15 +618,15 @@ function Editor({ state }: { state: ContextState }) {
           if (!open && !proceeded.current && blocker.state === "blocked") blocker.reset()
           proceeded.current = false
         }}
-        title="Leave without saving?"
-        confirmLabel="Leave"
+        title={t("context.leaveTitle")}
+        confirmLabel={t("context.leave")}
         destructive
         onConfirm={() => {
           proceeded.current = true
           blocker.proceed?.()
         }}
       >
-        The changes to the company context on this page are not saved.
+        {t("context.leaveText")}
       </Confirm>
     </Page>
   )

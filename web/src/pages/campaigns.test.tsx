@@ -19,7 +19,8 @@ const hostile = '<img src=x onerror="window.__pwned=1"> Reset <b>now</b>'
 
 const base: Campaign = {
   id: "c1",
-  description: "it@c0rp.test sent 7 messages to 4 recipients with a fake password reset in a QR code; 2 were delivered",
+  // The console builds the sentence from the fields; this is what the server sends too.
+  description: "it@c0rp.test and 1 other sender sent 7 messages to 4 recipients with a fake password reset in a QR code, imitating corp.test; 2 were delivered (1 tagged)",
   messages: 7,
   recipients: 4,
   first_seen: "2026-12-07T08:00:00Z",
@@ -51,6 +52,7 @@ const other: Campaign = {
   senders: ["billing@evil.test"],
   senders_total: 1,
   techniques: ["callback_phone"],
+  account_topics: [],
   lookalikes: [],
   subjects: ["Your renewal"],
   rules: [{ rule_id: "HEUR-CALLBACK-PHONE", count: 3 }],

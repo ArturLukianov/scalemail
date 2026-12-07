@@ -130,6 +130,20 @@ describe("login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many failed attempts")
   })
 
+  it("switches the language from the select at the foot of the page", async () => {
+    const user = userEvent.setup()
+    mockApi((c) => (c.path === "/api/auth/me" ? json({ error: "sign in first" }, 401) : undefined))
+    renderRoutes([{ path: "/login", Component: LoginPage }], "/login")
+    expect(await screen.findByRole("heading", { name: "Sign in to Scalemail" })).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "ru")
+    expect(await screen.findByRole("heading", { name: "Вход в Scalemail" })).toBeInTheDocument()
+    expect(screen.getByLabelText("Имя пользователя")).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: "Язык" })).toHaveValue("ru")
+    expect(localStorage.getItem("scalemail-lang")).toBe("ru")
+    expect(document.documentElement.lang).toBe("ru")
+    expect(document.title).toBe("Вход · Scalemail")
+  })
+
   it("goes straight on when there is no login (auth mode none)", async () => {
     mockApi((c) => (c.path === "/api/auth/me" ? json({ name: "anonymous", role: "admin", auth_mode: "none" }) : undefined))
     renderRoutes(
@@ -345,6 +359,37 @@ describe("sidebar", () => {
     } finally {
       localStorage.removeItem("scalemail-sidebar")
     }
+  })
+
+  it("switches the language from the user menu, remembers it and sets the page language", async () => {
+    mockApi(meAs("admin", "root"))
+    const user = userEvent.setup()
+    layout()
+    await user.click(await screen.findByRole("button", { name: "Signed in as root" }))
+    await user.click(await screen.findByRole("menuitemradio", { name: "Русский" }))
+    expect(await screen.findByRole("link", { name: "Обзор" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Пользователи" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Users" })).toBeNull()
+    expect(localStorage.getItem("scalemail-lang")).toBe("ru")
+    expect(document.documentElement.lang).toBe("ru")
+    expect(document.title).toBe("Обзор · Scalemail")
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+
+    await user.click(screen.getByRole("button", { name: "Вы вошли как root" }))
+    await user.click(await screen.findByRole("menuitemradio", { name: "English" }))
+    expect(await screen.findByRole("link", { name: "Overview" })).toBeInTheDocument()
+    expect(localStorage.getItem("scalemail-lang")).toBe("en")
+    expect(document.documentElement.lang).toBe("en")
+  })
+
+  it("offers the language without login", async () => {
+    mockApi((c) => (c.path === "/api/auth/me" ? json({ name: "anonymous", role: "admin", auth_mode: "none" }) : undefined))
+    const user = userEvent.setup()
+    layout()
+    await user.click(await screen.findByRole("button", { name: "Language: English" }))
+    await user.click(await screen.findByRole("menuitemradio", { name: "Русский" }))
+    expect(await screen.findByRole("button", { name: "Язык: Русский" })).toBeInTheDocument()
+    expect(localStorage.getItem("scalemail-lang")).toBe("ru")
   })
 
   it("has no user menu without login", async () => {

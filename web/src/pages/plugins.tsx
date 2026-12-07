@@ -10,6 +10,8 @@ import {
   TimerIcon,
   TriangleAlertIcon,
 } from "lucide-react"
+import type { TFunction } from "i18next"
+import { useTranslation } from "react-i18next"
 
 import type { PluginStats, PolicyView, Window } from "@/api/client"
 import { usePluginErrors, usePluginStats, usePolicy, useRules } from "@/api/hooks"
@@ -24,22 +26,24 @@ import { WindowPicker } from "@/components/window-picker"
 import { useHotkeys } from "@/hooks/use-hotkeys"
 import { useOpenItem } from "@/hooks/use-param"
 import { useWindow } from "@/hooks/use-window"
-import { fmtDateTime, fmtInt, fmtMs, fmtRelative, fmtUsd, WINDOW_TEXT } from "@/lib/format"
+import { rich, slot } from "@/i18n/rich"
+import { fmtDateTime, fmtInt, fmtMs, fmtPct, fmtRelative, fmtUsd } from "@/lib/format"
 import type { Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 
 type PluginConf = NonNullable<PolicyView["plugins"]>[number]
 
 function Health({ type, enabled, healthy, bare }: { type: string; enabled: boolean; healthy?: boolean; bare?: boolean }) {
+  const { t } = useTranslation()
   const [tone, text]: [Tone, string] = !enabled
-    ? ["gray", "disabled"]
+    ? ["gray", t("plugins.health.disabled")]
     : type !== "grpc"
-      ? ["green", "in process"]
+      ? ["green", t("plugins.health.inProcess")]
       : healthy === undefined
-        ? ["gray", "unknown"]
+        ? ["gray", t("plugins.health.unknown")]
         : healthy
-          ? ["green", "healthy"]
-          : ["red", "failing"]
+          ? ["green", t("plugins.health.healthy")]
+          : ["red", t("plugins.health.failing")]
   // Beside the side panel only the dot is shown; the word stays for screen readers and as a tooltip.
   return (
     <span title={bare ? text : undefined}>
@@ -55,14 +59,16 @@ function hasTokens(p: PluginStats) {
 }
 
 function errorRate(p: PluginStats) {
-  return p.runs ? `${((p.errors / p.runs) * 100).toFixed(1)}%` : "-"
+  return p.runs ? fmtPct(p.errors, p.runs) : "-"
 }
+
+const ofRuns = (t: TFunction, p: PluginStats) => t("plugins.ofRuns", { rate: errorRate(p) })
 
 /** One labelled value in a dense grid. */
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <div className={cn("flex min-h-9 min-w-0 items-center justify-between gap-3 border-b py-1.5", wide && "col-span-full")}>
-      <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
+      <dt className="min-w-0 text-sm text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right text-sm break-words">{children}</dd>
     </div>
   )
@@ -82,7 +88,9 @@ function Metric({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-md border px-3 py-2">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="truncate text-xs text-muted-foreground" title={label}>
+        {label}
+      </span>
       <span className={cn("text-xl whitespace-nowrap tabular-nums", tone)}>{value}</span>
       {sub && <span className="text-[11px] text-muted-foreground tabular-nums">{sub}</span>}
     </div>
@@ -90,6 +98,7 @@ function Metric({
 }
 
 function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf; pos?: number; win: Window }) {
+  const { t } = useTranslation()
   const rules = useRules(win)
   const errs = usePluginErrors(p.plugin, win, (p.errors ?? 0) > 0)
   const own = (rules.data?.items ?? [])
@@ -107,7 +116,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
           <Chip tone="blue" className="font-mono text-[11px]">
             {p.phase}
           </Chip>
-          {pos !== undefined && <span className="text-sm text-muted-foreground">position {pos + 1}</span>}
+          {pos !== undefined && <span className="text-sm text-muted-foreground">{t("plugins.position", { n: pos + 1 })}</span>}
         </div>
         <h2 className="flex flex-wrap items-baseline gap-2 font-mono text-xl font-semibold break-all">
           {p.plugin}
@@ -116,69 +125,73 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
       </div>
 
       <Card>
-        <CardHeader title="Settings" icon={SettingsIcon} />
+        <CardHeader title={t("plugins.settings")} icon={SettingsIcon} />
         <CardContent>
           {conf ? (
             <dl className="grid gap-x-8 sm:grid-cols-2">
-              <Field label="Enabled">
-                {conf.enabled ? <Chip tone="green">yes</Chip> : <Chip tone="gray">no</Chip>}
+              <Field label={t("plugins.enabled")}>
+                {conf.enabled ? <Chip tone="green">{t("common.yes")}</Chip> : <Chip tone="gray">{t("common.no")}</Chip>}
               </Field>
-              <Field label="Timeout">
+              <Field label={t("plugins.timeout")}>
                 <span className="font-mono">{fmtMs(conf.timeout_ms)}</span>
               </Field>
-              <Field label="On error">
+              <Field label={t("plugins.onError")}>
                 <span className="font-mono">{conf.on_error || "-"}</span>
               </Field>
-              <Field label="May block">
-                {conf.allow_blocking ? <Chip tone="red">yes</Chip> : <span className="text-muted-foreground">no</span>}
+              <Field label={t("plugins.mayBlock")}>
+                {conf.allow_blocking ? (
+                  <Chip tone="red">{t("common.yes")}</Chip>
+                ) : (
+                  <span className="text-muted-foreground">{t("common.no")}</span>
+                )}
               </Field>
-              <Field label="Max score">
-                <span className="font-mono">{conf.max_score || "no cap"}</span>
+              <Field label={t("plugins.maxScore")}>
+                <span className="font-mono">{conf.max_score || t("plugins.noCap")}</span>
               </Field>
-              <Field label="Runs when" wide>
+              <Field label={t("plugins.runsWhen")} wide>
                 {conf.when ? (
                   <code className="font-mono text-xs">{conf.when}</code>
                 ) : (
-                  <span className="text-muted-foreground">always</span>
+                  <span className="text-muted-foreground">{t("plugins.always")}</span>
                 )}
               </Field>
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">Not in the configuration in force.</p>
+            <p className="text-sm text-muted-foreground">{t("plugins.notConfigured")}</p>
           )}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader title="Activity" icon={ActivityIcon}>
-          <span className="text-xs text-muted-foreground">{WINDOW_TEXT[win]}</span>
+        <CardHeader title={t("plugins.activity")} icon={ActivityIcon}>
+          <span className="text-xs text-muted-foreground">{t(`window.phrase.${win}`)}</span>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
-            <Metric label="Runs" value={fmtInt(p.runs)} />
-            <Metric label="Skipped" value={fmtInt(p.skipped)} />
+            <Metric label={t("plugins.runs")} value={fmtInt(p.runs)} />
+            <Metric label={t("plugins.skipped")} value={fmtInt(p.skipped)} />
             <Metric
-              label="Errors"
+              label={t("plugins.errors")}
               value={fmtInt(p.errors)}
-              sub={`${errorRate(p)} of runs`}
+              sub={ofRuns(t, p)}
               tone={p.errors ? "text-tone-red" : undefined}
             />
-            <Metric label="Findings" value={fmtInt(p.findings ?? 0)} />
-            <Metric label="Score added" value={fmtInt(p.score_total ?? 0)} />
+            <Metric label={t("plugins.findings")} value={fmtInt(p.findings ?? 0)} />
+            <Metric label={t("plugins.scoreAdded")} value={fmtInt(p.score_total ?? 0)} />
             <Metric label="p50" value={p.runs ? fmtMs(p.duration_ms_p50) : "-"} />
             <Metric label="p95" value={p.runs ? fmtMs(p.duration_ms_p95) : "-"} />
             {hasTokens(p) && (
-              <Metric label="Tokens in / out" value={`${fmtInt(m.tokens_in ?? 0)} / ${fmtInt(m.tokens_out ?? 0)}`} />
+              <Metric label={t("plugins.tokens")} value={`${fmtInt(m.tokens_in ?? 0)} / ${fmtInt(m.tokens_out ?? 0)}`} />
             )}
-            {m.cost_usd !== undefined && <Metric label="Cost" value={fmtUsd(m.cost_usd)} />}
+            {m.cost_usd !== undefined && <Metric label={t("plugins.cost")} value={fmtUsd(m.cost_usd)} />}
           </div>
         </CardContent>
       </Card>
 
       {(p.errors ?? 0) > 0 && (
         <Card>
-          <CardHeader title="Errors" icon={TriangleAlertIcon} count={errs.data?.items?.length}>
-            <span className="text-xs text-muted-foreground">{WINDOW_TEXT[win]}</span>
+          <CardHeader title={t("plugins.errors")} icon={TriangleAlertIcon} count={errs.data?.items?.length}>
+            <span className="text-xs text-muted-foreground">{t(`window.phrase.${win}`)}</span>
           </CardHeader>
           <CardContent>
             {errs.isPending ? (
@@ -195,14 +208,14 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
                     <div className="min-w-0 flex-1">
                       <div className="font-mono text-xs break-words">{e.error}</div>
                       <div className="mt-0.5 text-[11px] text-muted-foreground" title={fmtDateTime(e.last_seen)}>
-                        last {fmtRelative(e.last_seen)}
+                        {t("plugins.last", { time: fmtRelative(e.last_seen) })}
                       </div>
                     </div>
                     <Link
                       to={`/messages?id=${encodeURIComponent(e.message_id)}`}
                       className={buttonVariants({ variant: "outline", size: "xs" })}
                     >
-                      Message <ArrowRightIcon />
+                      {t("plugins.message")} <ArrowRightIcon />
                     </Link>
                   </li>
                 ))}
@@ -214,7 +227,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
 
       <Card>
         <CardHeader
-          title="Rules"
+          title={t("plugins.rules")}
           icon={ListChecksIcon}
           count={rules.data ? own.length : undefined}
           action={
@@ -222,7 +235,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
               to={`/rules?plugin=${encodeURIComponent(p.plugin)}&since=${win}`}
               className={buttonVariants({ variant: "outline", size: "xs" })}
             >
-              On the Rules page <ArrowRightIcon />
+              {t("plugins.onRulesPage")} <ArrowRightIcon />
             </Link>
           }
         />
@@ -232,8 +245,8 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
           ) : rules.isError ? (
             <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />
           ) : !own.length ? (
-            <EmptyState title="No rules" className="py-6">
-              This plugin declares no rules and none of its findings are stored.
+            <EmptyState title={t("plugins.noRules")} className="py-6">
+              {t("plugins.noRulesText")}
             </EmptyState>
           ) : (
             <ul className="flex flex-col divide-y overflow-hidden rounded-lg border bg-row">
@@ -241,7 +254,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
                 <li key={r.id}>
                   <Link
                     to={`/rules?rule=${encodeURIComponent(r.id)}&since=${win}`}
-                    className="grid grid-cols-[1fr_5.5rem_3rem] items-center gap-x-3 px-3 py-2 hover:bg-row-hover"
+                    className="grid grid-cols-[1fr_auto_3rem] items-center gap-x-3 px-3 py-2 hover:bg-row-hover"
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className={cn("truncate font-mono text-[13px] font-semibold", !r.count && "text-muted-foreground")}>
@@ -254,7 +267,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
                     </span>
                     <span
                       className={cn("text-right tabular-nums", !r.count && "text-muted-foreground")}
-                      title="Fired in this window"
+                      title={t("plugins.firedInWindow")}
                     >
                       {fmtInt(r.count)}
                     </span>
@@ -270,6 +283,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
 }
 
 export function PluginsPage() {
+  const { t } = useTranslation()
   const [win, setWin] = useWindow()
   const q = usePluginStats(win)
   const policy = usePolicy()
@@ -310,22 +324,22 @@ export function PluginsPage() {
     <Page
       aside={
         openId && (
-          <SidePanel label="Plugin" title="Plugin details" onClose={() => open(undefined)}>
+          <SidePanel label={t("plugins.plugin")} title={t("plugins.details")} onClose={() => open(undefined)}>
             {openPlugin ? (
               <PluginPanel p={openPlugin} conf={conf.get(openPlugin.plugin)} pos={order.get(openPlugin.plugin)} win={win} />
             ) : q.isPending ? (
               <LoadingBlock />
             ) : (
-              <EmptyState title="Unknown plugin">No configured plugin has this name.</EmptyState>
+              <EmptyState title={t("plugins.unknown")}>{t("plugins.unknownText")}</EmptyState>
             )}
           </SidePanel>
         )
       }
     >
       <PageHeader
-        crumbs={[{ label: "Overview", to: "/" }, { label: "Plugins" }]}
-        title="Plugins"
-        description="The pipeline in configuration order."
+        crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.plugins") }]}
+        title={t("plugins.title")}
+        description={t("plugins.description")}
         actions={
           <>
             <WindowPicker value={win} onChange={setWin} />
@@ -338,10 +352,8 @@ export function PluginsPage() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !rows.length ? (
-        <EmptyState title="No plugins are configured" icon={BlocksIcon}>
-          The gateway&apos;s configuration file has no entries under <code className="font-mono">plugins:</code>, so
-          every message passes with score 0. Add the built-in plugins (mime, urls, idn, heuristics, auth, ioc) to the
-          configuration and restart the gateway.
+        <EmptyState title={t("plugins.empty")} icon={BlocksIcon}>
+          {rich(t("plugins.emptyText", { key: slot("k") }), { k: <code className="font-mono">plugins:</code> })}
         </EmptyState>
       ) : (
         <>
@@ -350,23 +362,23 @@ export function PluginsPage() {
               <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
                 <StatTile
                   icon={BlocksIcon}
-                  label="Enabled plugins"
+                  label={t("plugins.enabledPlugins")}
                   value={`${rows.filter((p) => p.enabled).length} / ${rows.length}`}
-                  sub="in the configuration"
+                  sub={t("plugins.inConfig")}
                 />
-                <StatTile icon={ActivityIcon} label="Runs" value={fmtInt(runs)} sub="all plugins" />
+                <StatTile icon={ActivityIcon} label={t("plugins.runs")} value={fmtInt(runs)} sub={t("plugins.allPlugins")} />
                 <StatTile
                   icon={TriangleAlertIcon}
-                  label="Errors"
+                  label={t("plugins.errors")}
                   value={fmtInt(errors)}
-                  sub={runs ? `${((errors / runs) * 100).toFixed(1)}% of runs` : "no runs"}
+                  sub={runs ? t("plugins.ofRuns", { rate: fmtPct(errors, runs) }) : t("plugins.noRuns")}
                   tone={errors ? "text-tone-red" : undefined}
                 />
                 <StatTile
                   icon={cost ? CoinsIcon : TimerIcon}
-                  label={cost ? "Cost" : "Slowest p95"}
+                  label={cost ? t("plugins.cost") : t("plugins.slowest")}
                   value={cost ? fmtUsd(cost) : fmtMs(slowest)}
-                  sub={WINDOW_TEXT[win]}
+                  sub={t(`window.phrase.${win}`)}
                 />
               </div>
             </div>
@@ -375,18 +387,18 @@ export function PluginsPage() {
             <TableHeader>
               <tr>
                 {wide && <TableHead className="w-10 text-right">#</TableHead>}
-                <TableHead>Plugin</TableHead>
-                {wide && <TableHead>Phase</TableHead>}
-                <TableHead>Health</TableHead>
-                {wide && <TableHead className="text-right">Runs</TableHead>}
-                {wide && <TableHead className="text-right">Skipped</TableHead>}
-                <TableHead className="text-right">Errors</TableHead>
-                {wide && <TableHead className="text-right">Findings</TableHead>}
-                {wide && <TableHead className="text-right">Score</TableHead>}
+                <TableHead>{t("plugins.col.plugin")}</TableHead>
+                {wide && <TableHead>{t("plugins.col.phase")}</TableHead>}
+                <TableHead>{t("plugins.col.health")}</TableHead>
+                {wide && <TableHead className="text-right">{t("plugins.col.runs")}</TableHead>}
+                {wide && <TableHead className="text-right">{t("plugins.col.skipped")}</TableHead>}
+                <TableHead className="text-right">{t("plugins.col.errors")}</TableHead>
+                {wide && <TableHead className="text-right">{t("plugins.col.findings")}</TableHead>}
+                {wide && <TableHead className="text-right">{t("plugins.col.score")}</TableHead>}
                 {wide && <TableHead className="text-right">p50</TableHead>}
                 <TableHead className="text-right">p95</TableHead>
-                {wide && tokens && <TableHead className="text-right">Tokens in/out</TableHead>}
-                {wide && costs && <TableHead className="text-right">Cost</TableHead>}
+                {wide && tokens && <TableHead className="text-right">{t("plugins.col.tokens")}</TableHead>}
+                {wide && costs && <TableHead className="text-right">{t("plugins.col.cost")}</TableHead>}
               </tr>
             </TableHeader>
             <TableBody>
@@ -428,7 +440,8 @@ export function PluginsPage() {
                     {wide && <TableCell className="text-right tabular-nums text-label">{fmtInt(p.skipped)}</TableCell>}
                     <TableCell
                       className={cn("text-right tabular-nums", p.errors > 0 && "text-tone-red")}
-                      title={p.runs ? `${errorRate(p)} of runs` : undefined}
+                      title={p.runs ? ofRuns(t, p) : undefined}
+
                     >
                       {fmtInt(p.errors)}
                     </TableCell>

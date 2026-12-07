@@ -1,4 +1,5 @@
 import * as React from "react"
+import { useTranslation } from "react-i18next"
 
 import { DISPOSITIONS } from "@/api/client"
 import { useRules } from "@/api/hooks"
@@ -16,6 +17,7 @@ export function MessageFilterBar({
   state: ReturnType<typeof useMessageFilter>
   end?: React.ReactNode
 }) {
+  const { t } = useTranslation()
   const { filter, params, set, active, reset } = state
   const rules = useRules("30d")
   const commitQ = React.useCallback((v: string) => set({ q: v.trim() || undefined }), [set])
@@ -31,21 +33,21 @@ export function MessageFilterBar({
         <SearchInput
           value={params.get("q") ?? ""}
           onCommit={commitQ}
-          placeholder="Search sender, recipient or subject"
-          label="Search"
+          placeholder={t("messages.searchPlaceholder")}
+          label={t("filters.search")}
         />
       }
     >
       {mode === "messages" ? (
         <FacetMenu
-          label="Verdict"
+          label={t("messages.verdict")}
           value={filter.disposition}
           onChange={(v) => set({ disposition: v })}
           options={DISPOSITIONS.map((d) => ({ value: d, label: <DispositionBadge value={d} className="h-5" /> }))}
         />
       ) : (
         <FacetMenu
-          label="State"
+          label={t("messages.state")}
           value={filter.state}
           onChange={(v) => set({ state: v === "held" ? undefined : v })}
           options={HELD_STATES.map((s) => ({ value: s, label: <StateBadge value={s} /> }))}
@@ -53,16 +55,16 @@ export function MessageFilterBar({
         />
       )}
       <FacetMenu
-        label="Direction"
+        label={t("messages.direction")}
         value={filter.direction}
         onChange={(v) => set({ direction: v })}
         options={[
-          { value: "inbound", label: "inbound" },
-          { value: "outbound", label: "outbound" },
+          { value: "inbound", label: t("direction.inbound") },
+          { value: "outbound", label: t("direction.outbound") },
         ]}
       />
       <FacetInput
-        label="Rule"
+        label={t("messages.rule")}
         value={filter.rule}
         onChange={(v) => set({ rule: v })}
         placeholder="HEUR-DISPLAY-NAME-SPOOF"
@@ -71,16 +73,17 @@ export function MessageFilterBar({
         mono
       />
       <FacetInput
-        label="Min score"
+        label={t("messages.minScore")}
         value={filter.min_score !== undefined ? String(filter.min_score) : undefined}
         onChange={(v) => set({ min_score: v })}
         placeholder="10"
         inputMode="numeric"
         validate={(v) => /^-?\d+$/.test(v)}
         suggestions={[
-          { value: "5", hint: "tag" },
-          { value: "10", hint: "quarantine" },
-          { value: "20", hint: "reject" },
+          { value: "5", hint: t("disposition.tag") },
+          { value: "10", hint: t("disposition.quarantine") },
+          { value: "20", hint: t("disposition.reject") },
+
         ]}
       />
       <ResetFilters count={active} onReset={reset} />

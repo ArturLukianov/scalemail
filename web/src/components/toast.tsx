@@ -1,5 +1,6 @@
 import * as React from "react"
 import { CheckIcon, CircleXIcon, XIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 // A small replacement for sonner: sonner injects its stylesheet with a
 // <style> element at import time, which the gateway's Content-Security-Policy
@@ -20,6 +21,7 @@ export function useToast(): Push {
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { t: tr } = useTranslation()
   const [toasts, setToasts] = React.useState<Toast[]>([])
   const next = React.useRef(1)
 
@@ -52,14 +54,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <CircleXIcon className="size-5 shrink-0 text-tone-red" strokeWidth={2.25} />
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="text-sm font-semibold">{t.kind === "success" ? "Done" : "Failed"}</span>
+              <span className="text-sm font-semibold">{t.kind === "success" ? tr("toast.done") : tr("toast.failed")}</span>
               <span className="text-sm break-words text-muted-foreground">{t.text}</span>
             </div>
             <button
               type="button"
               className="text-muted-foreground hover:text-foreground"
               onClick={() => dismiss(t.id)}
-              aria-label="Dismiss"
+              aria-label={tr("toast.dismiss")}
+
             >
               <XIcon className="size-4" />
             </button>

@@ -1,19 +1,23 @@
 import * as React from "react"
 import { CheckIcon, CopyIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 
 /** Copies the original (not defanged) value to the clipboard. */
 export function CopyButton({
   value,
-  label = "Copy original",
+  label: labelProp,
   className,
 }: {
   value: string
   label?: string
   className?: string
 }) {
+  const { t } = useTranslation()
+  const label = labelProp ?? t("common.copyOriginal")
   const [done, setDone] = React.useState(false)
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value)

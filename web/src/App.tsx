@@ -2,6 +2,7 @@ import * as React from "react"
 import { createBrowserRouter, Link, RouterProvider } from "react-router"
 
 import { CompassIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { setUnauthorizedHandler } from "@/api/client"
 import { Layout } from "@/components/layout"
@@ -10,19 +11,20 @@ import { EmptyState, LoadingRows } from "@/components/states"
 import { buttonVariants } from "@/components/ui/button"
 
 function NotFound() {
+  const { t } = useTranslation()
   return (
     <Page>
-      <PageHeader crumbs={[{ label: "Overview", to: "/" }, { label: "Not found" }]} title="Not found" />
+      <PageHeader crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.notFound") }]} title={t("nav.notFound")} />
       <EmptyState
-        title="No such page"
+        title={t("nav.noSuchPage")}
         icon={CompassIcon}
         action={
           <Link to="/" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            Back to the overview
+            {t("nav.backToOverview")}
           </Link>
         }
       >
-        The address does not match any page of the console.
+        {t("nav.noSuchPageText")}
       </EmptyState>
     </Page>
   )

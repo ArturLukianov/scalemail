@@ -1,4 +1,5 @@
 import type * as React from "react"
+import { useTranslation } from "react-i18next"
 
 import {
   AlertDialog,
@@ -66,6 +67,7 @@ export function FormDialog({
   onSubmit: () => void
   children: React.ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -94,7 +96,8 @@ export function FormDialog({
             </p>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+            <AlertDialogCancel type="button">{t("common.cancel")}</AlertDialogCancel>
+
             <Button type="submit" disabled={!canSubmit || busy}>
               {submitLabel}
             </Button>

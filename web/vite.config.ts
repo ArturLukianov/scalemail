@@ -35,10 +35,11 @@ export default defineConfig({
     emptyOutDir: true,
     assetsInlineLimit: 0,
     sourcemap: false,
-    // The shared chunk (React, Base UI, TanStack Query, the router) is about
-    // 540 kB, 175 kB gzipped, served from loopback; pages and the charts
-    // library load on demand.
-    chunkSizeWarningLimit: 600,
+    // The shared chunk (React, Base UI, TanStack Query, the router, i18next
+    // and the bundled texts of every language) is about 655 kB, 210 kB
+    // gzipped, served from loopback; pages and the charts library load on
+    // demand.
+    chunkSizeWarningLimit: 700,
   },
   server: {
     port: 5173,

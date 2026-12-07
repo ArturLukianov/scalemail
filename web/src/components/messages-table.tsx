@@ -1,5 +1,6 @@
 import * as React from "react"
 import { ChevronLeftIcon, ChevronRightIcon, InboxIcon, ListFilterIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { MessageQuery, MessageSummary } from "@/api/client"
 import { useMessages } from "@/api/hooks"
@@ -47,6 +48,7 @@ function SenderCell({ m }: { m: MessageSummary }) {
 
 /** Narrow layout beside an open panel: sender and time over the subject. */
 function CompactCell({ m }: { m: MessageSummary }) {
+  const { t } = useTranslation()
   const shown = parseAddress(m.header_from)
   const name = shown.name || shown.address || m.mail_from || "<>"
   return (
@@ -58,17 +60,18 @@ function CompactCell({ m }: { m: MessageSummary }) {
         </span>
       </div>
       <span className="truncate text-label">
-        {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+        {m.subject || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
       </span>
     </div>
   )
 }
 
 function HeadLabel({ children, on }: { children: React.ReactNode; on?: boolean }) {
+  const { t } = useTranslation()
   return (
-    <span className={cn("inline-flex items-center gap-1", on && "text-active")}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", on && "text-active")}>
       {children}
-      {on && <ListFilterIcon className="size-3" aria-label="filtered" />}
+      {on && <ListFilterIcon className="size-3" aria-label={t("common.filtered")} />}
     </span>
   )
 }
@@ -81,12 +84,13 @@ export function MessagesTable({
   selectable,
   selected,
   onSelectedChange,
-  emptyTitle = "No messages",
-  emptyText = "Nothing matches these filters.",
+  emptyTitle,
+  emptyText,
   emptyAction,
   filtered = {},
   omitUniformVerdict,
 }: Props) {
+  const { t } = useTranslation()
   const q = useMessages(filter)
   const pages = React.useMemo(() => q.data?.pages ?? [], [q.data])
   // Paging belongs to one filter: a new filter starts on the first page.
@@ -128,8 +132,8 @@ export function MessagesTable({
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
   if (!rows.length)
     return (
-      <EmptyState title={emptyTitle} icon={InboxIcon} action={emptyAction}>
-        {emptyText}
+      <EmptyState title={emptyTitle ?? t("messages.empty")} icon={InboxIcon} action={emptyAction}>
+        {emptyText ?? t("common.nothingMatches")}
       </EmptyState>
     )
 
@@ -162,7 +166,7 @@ export function MessagesTable({
             {selectable && (
               <TableHead className="w-10">
                 <Checkbox
-                  aria-label="Select all on this page"
+                  aria-label={t("messages.selectAll")}
                   checked={allOn}
                   indeterminate={someOn && !allOn}
                   onCheckedChange={(on) => {
@@ -177,32 +181,32 @@ export function MessagesTable({
               </TableHead>
             )}
             {compact ? (
-              <TableHead className="w-full">Message</TableHead>
+              <TableHead className="w-full">{t("messages.col.message")}</TableHead>
             ) : (
               <>
-                <TableHead className="w-28">Received</TableHead>
+                <TableHead className="w-28">{t("messages.col.received")}</TableHead>
                 <TableHead className="w-12">
-                  <HeadLabel on={filtered.direction}>Dir</HeadLabel>
+                  <HeadLabel on={filtered.direction}>{t("messages.col.dir")}</HeadLabel>
                 </TableHead>
-                <TableHead className="w-52">From</TableHead>
-                <TableHead className="w-40">To</TableHead>
-                <TableHead className="w-full">Subject</TableHead>
+                <TableHead className="w-52">{t("messages.col.from")}</TableHead>
+                <TableHead className="w-40">{t("messages.col.to")}</TableHead>
+                <TableHead className="w-full">{t("messages.col.subject")}</TableHead>
               </>
             )}
             <TableHead className="w-16 text-right">
-              <HeadLabel on={filtered.score}>Score</HeadLabel>
+              <HeadLabel on={filtered.score}>{t("messages.col.score")}</HeadLabel>
             </TableHead>
             {hideVerdict ? (
               <TableHead className="w-24">
-                <HeadLabel on={filtered.state}>State</HeadLabel>
+                <HeadLabel on={filtered.state}>{t("messages.col.state")}</HeadLabel>
               </TableHead>
             ) : (
               <TableHead className="w-36">
-                <HeadLabel on={filtered.disposition}>Verdict</HeadLabel>
+                <HeadLabel on={filtered.disposition}>{t("messages.col.verdict")}</HeadLabel>
               </TableHead>
             )}
-            {!compact && <TableHead className="w-24">Severity</TableHead>}
-            {!compact && <TableHead className="w-20 text-right">Findings</TableHead>}
+            {!compact && <TableHead className="w-24">{t("messages.col.severity")}</TableHead>}
+            {!compact && <TableHead className="w-20 text-right">{t("messages.col.findings")}</TableHead>}
           </tr>
         </TableHeader>
         <TableBody>
@@ -226,7 +230,7 @@ export function MessagesTable({
                 {selectable && (
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <Checkbox
-                      aria-label="Select message"
+                      aria-label={t("messages.select")}
                       checked={selected?.has(m.id) ?? false}
                       onCheckedChange={(on) => toggle(m.id, on)}
                     />
@@ -249,7 +253,7 @@ export function MessagesTable({
                     </TableCell>
                     <TableCell className="max-w-40 truncate font-mono text-xs text-label">{m.rcpt_to.join(", ")}</TableCell>
                     <TableCell className="max-w-0 truncate">
-                      {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+                      {m.subject || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
                     </TableCell>
                   </>
                 )}
@@ -275,19 +279,21 @@ export function MessagesTable({
       </Table>
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <span>
-          Showing {first + 1}-{first + rows.length}
-          {hasNext ? "" : ` of ${first + rows.length}`}
-          {q.isFetching && !q.isFetchingNextPage ? " · refreshing" : ""}
+          {hasNext
+            ? t("common.showing", { from: first + 1, to: first + rows.length })
+            : t("common.showingOf", { from: first + 1, to: first + rows.length, total: first + rows.length })}
+          {q.isFetching && !q.isFetchingNextPage ? ` · ${t("common.refreshing")}` : ""}
         </span>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
-            <ChevronLeftIcon /> Previous
+            <ChevronLeftIcon /> {t("common.previous")}
           </Button>
           <span className="flex h-9 min-w-9 items-center justify-center rounded-md border bg-secondary px-2 font-medium text-foreground tabular-nums">
             {pageIndex + 1}
           </span>
           <Button variant="outline" size="sm" disabled={!hasNext || q.isFetchingNextPage} onClick={() => void next()}>
-            {q.isFetchingNextPage ? "Loading…" : "Next"} <ChevronRightIcon />
+            {q.isFetchingNextPage ? t("common.loadingMore") : t("common.next")} <ChevronRightIcon />
+
           </Button>
         </div>
       </div>

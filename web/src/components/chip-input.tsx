@@ -1,5 +1,6 @@
 import * as React from "react"
 import { XIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 
@@ -29,6 +30,7 @@ export function ChipInput({
   className?: string
   "aria-invalid"?: boolean
 }) {
+  const { t } = useTranslation()
   const [text, setText] = React.useState("")
 
   const add = (raw: string) => {
@@ -50,13 +52,13 @@ export function ChipInput({
         className
       )}
     >
-      <ul className="contents" aria-label={`${label}: entered values`}>
+      <ul className="contents" aria-label={t("chips.entered", { label })}>
         {values.map((v) => {
           const problem = invalid?.(v) ?? null
           return (
             <li
               key={v}
-              title={problem ? `${v} ${problem}` : v}
+              title={problem ?? v}
               className={cn(
                 "inline-flex h-6 max-w-full items-center gap-1 rounded-md pr-1 pl-2 font-mono text-xs",
                 problem ? "bg-tone-red-bg text-tone-red" : "bg-secondary text-secondary-foreground"
@@ -65,7 +67,8 @@ export function ChipInput({
               <span className="truncate">{v}</span>
               <button
                 type="button"
-                aria-label={`Remove ${v}`}
+                aria-label={t("chips.remove", { value: v })}
+
                 className="rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={(e) => {
                   e.preventDefault()

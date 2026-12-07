@@ -8,6 +8,7 @@ import {
   ClockIcon,
   TagIcon,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { Disposition, QuarantineState, Severity } from "@/api/client"
 import { DISP_TONE, SEV_TONE, TONE, TONE_FILL, TONE_TEXT, type Tone } from "@/lib/tones"
@@ -50,41 +51,55 @@ const DISP_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   tempfail: ClockIcon,
 }
 
+/** Upper-cases the first letter only ("Временный отказ", not "Временный Отказ"). */
+function Cap({ children }: { children: React.ReactNode }) {
+  return <span className="inline-block first-letter:uppercase">{children}</span>
+}
+
 export function DispositionBadge({ value, className }: { value: Disposition; className?: string }) {
+  const { t } = useTranslation()
   const DispIcon = DISP_ICON[value]
   return (
-    <Chip tone={DISP_TONE[value] ?? "gray"} className={cn("capitalize", className)}>
+    <Chip tone={DISP_TONE[value] ?? "gray"} className={className}>
       {DispIcon && <DispIcon className="size-3" />}
-      {value}
+      <Cap>{t(`disposition.${value}`, { defaultValue: value })}</Cap>
     </Chip>
   )
 }
 
 export function SeverityBadge({ value, className }: { value?: Severity; className?: string }) {
+  const { t } = useTranslation()
   if (!value) return <span className="text-muted-foreground">-</span>
   return (
-    <Chip tone={SEV_TONE[value] ?? "gray"} className={cn("capitalize", className)}>
-      {value}
+    <Chip tone={SEV_TONE[value] ?? "gray"} className={className}>
+      <Cap>{t(`severity.${value}`, { defaultValue: value })}</Cap>
     </Chip>
   )
 }
 
 export function StateBadge({ value }: { value: QuarantineState }) {
+  const { t } = useTranslation()
   if (value === "none") return null
-  if (value === "held") return <Chip tone="amber">held</Chip>
-  if (value === "released") return <Chip tone="green">released</Chip>
+  if (value === "held") return <Chip tone="amber">{t("state.held")}</Chip>
+  if (value === "released") return <Chip tone="green">{t("state.released")}</Chip>
   return (
     <Chip tone="gray" className="line-through">
-      {value}
+      {t(`state.${value}`, { defaultValue: value })}
     </Chip>
   )
 }
 
 export function DirectionBadge({ value }: { value: string }) {
+  const { t } = useTranslation()
+  const out = value === "outbound"
   return (
-    <Chip tone={value === "outbound" ? "blue" : "gray"} className="gap-0.5 px-1.5 font-mono text-[11px]" title={value}>
-      {value === "outbound" ? <ArrowUpRightIcon className="size-3" /> : <ArrowDownLeftIcon className="size-3" />}
-      {value === "outbound" ? "out" : "in"}
+    <Chip
+      tone={out ? "blue" : "gray"}
+      className="gap-0.5 px-1.5 font-mono text-[11px]"
+      title={out ? t("direction.outbound") : t("direction.inbound")}
+    >
+      {out ? <ArrowUpRightIcon className="size-3" /> : <ArrowDownLeftIcon className="size-3" />}
+      {out ? t("direction.out") : t("direction.in")}
     </Chip>
   )
 }

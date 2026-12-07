@@ -211,6 +211,30 @@ console is served under a strict Content-Security-Policy. `gateway -seed N`
 fills the database with made-up messages, including hostile subjects and
 names, for front-end work.
 
+### Console languages
+
+The console speaks English (the source) and Russian, through i18next and
+react-i18next with the texts bundled in `web/src/i18n/locales/`: nothing is
+fetched and interpolation is plain replacement, so the CSP stays as it is.
+The choice is kept in the browser (`localStorage`, key `scalemail-lang`),
+else taken from `navigator.languages`, else English; the server stores
+nothing. Rule IDs, plugin names, config keys, server error strings and data
+from messages or operators are shown as they are. The campaign sentence is
+built in the console from the campaign's fields; the API's English
+`description` is the fallback.
+
+To add a language:
+
+1. Copy `web/src/i18n/locales/ru.ts` to `<code>.ts` and translate it. Type it
+   as `Translation<...>` with the language's plural categories (those of
+   `new Intl.PluralRules("<code>").resolvedOptions().pluralCategories`), so a
+   missing or extra key is a type error.
+2. Add one line to `LANGUAGES` in `web/src/i18n/index.ts`:
+   `<code>: { name: "<name in that language>", resources: <code> }`.
+
+`pnpm typecheck` and `src/i18n/i18n.test.ts` then check the keys, the plural
+forms, the interpolation values and that no value is empty.
+
 ## Authentication and roles
 
 The `auth:` block of the gateway configuration chooses the mode.

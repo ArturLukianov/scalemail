@@ -24,6 +24,8 @@ import {
   UsersIcon,
 } from "lucide-react"
 
+import { useTranslation } from "react-i18next"
+
 import { useMe } from "@/api/auth"
 import { ApiError } from "@/api/client"
 import { useOverview, useProblems } from "@/api/hooks"
@@ -33,6 +35,8 @@ import { cn } from "@/lib/utils"
 
 // Loaded on demand: its menu and dialog are not needed to show a page.
 const UserMenu = React.lazy(async () => ({ default: (await import("@/components/user-menu")).UserMenu }))
+// Without sign-in there is no user menu; the language choice stands alone.
+const LanguageMenu = React.lazy(async () => ({ default: (await import("@/components/user-menu")).LanguageMenu }))
 
 type Icon = React.ComponentType<{ className?: string }>
 
@@ -58,21 +62,21 @@ type Entry = Item | Section
 
 const isSection = (e: Entry): e is Section => "items" in e
 
-const TITLES: [RegExp, string][] = [
-  [/^\/$/, "Overview"],
-  [/^\/messages\/.+/, "Message"],
-  [/^\/messages/, "Messages"],
-  [/^\/quarantine/, "Quarantine"],
-  [/^\/campaigns/, "Campaigns"],
-  [/^\/rules/, "Rules"],
-  [/^\/plugins/, "Plugins"],
-  [/^\/feeds/, "Feeds"],
-  [/^\/policy\/context/, "Company context"],
-  [/^\/policy\/blocklist/, "Blocklist"],
-  [/^\/admin\/users/, "Users"],
-  [/^\/admin\/audit/, "Audit log"],
-  [/^\/policy/, "Policy"],
-]
+const TITLES = [
+  [/^\/$/, "overview"],
+  [/^\/messages\/.+/, "message"],
+  [/^\/messages/, "messages"],
+  [/^\/quarantine/, "quarantine"],
+  [/^\/campaigns/, "campaigns"],
+  [/^\/rules/, "rules"],
+  [/^\/plugins/, "plugins"],
+  [/^\/feeds/, "feeds"],
+  [/^\/policy\/context/, "companyContext"],
+  [/^\/policy\/blocklist/, "blocklist"],
+  [/^\/admin\/users/, "users"],
+  [/^\/admin\/audit/, "audit"],
+  [/^\/policy/, "verdicts"],
+] as const
 
 const SIDEBAR_KEY = "scalemail-sidebar"
 
@@ -140,7 +144,7 @@ function ExpandedSection({ s, pathname }: { s: Section; pathname: string }) {
           <s.icon />
           {s.dot && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-tone-red" />}
         </span>
-        <span className="flex-1 text-left">{s.label}</span>
+        <span className="min-w-0 flex-1 truncate text-left">{s.label}</span>
         <ChevronRightIcon className={cn("text-muted-foreground transition-transform", open && "rotate-90")} />
       </button>
       {open && (
@@ -156,7 +160,9 @@ function ExpandedSection({ s, pathname }: { s: Section; pathname: string }) {
                 isActive(pathname, it) && "bg-nav-active font-medium text-foreground"
               )}
             >
-              {it.label}
+              <span className="min-w-0 truncate" title={it.label}>
+                {it.label}
+              </span>
               {it.badge ? <Badge n={it.badge} /> : null}
             </NavLink>
           ))}
@@ -170,6 +176,7 @@ const THEME_NEXT: Record<Theme, Theme> = { light: "dark", dark: "system", system
 const THEME_ICON: Record<Theme, Icon> = { light: SunIcon, dark: MoonIcon, system: MonitorIcon }
 
 function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v: boolean) => void }) {
+  const { t } = useTranslation()
   const { pathname } = useLocation()
   const overview = useOverview("24h")
   const held = overview.data?.quarantine_held ?? 0
@@ -182,62 +189,75 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
   const local = me?.auth_mode === "local"
 
   const admin: Item[] = [
-    ...(local && can("admin") ? [{ to: "/admin/users", label: "Users", icon: UsersIcon }] : []),
-    ...(can("audit") ? [{ to: "/admin/audit", label: "Audit log", icon: ScrollTextIcon }] : []),
+    ...(local && can("admin") ? [{ to: "/admin/users", label: t("nav.users"), icon: UsersIcon }] : []),
+    ...(can("audit") ? [{ to: "/admin/audit", label: t("nav.audit"), icon: ScrollTextIcon }] : []),
   ]
 
   const nav: Entry[][] = [
     [
-      { to: "/", label: "Overview", icon: LayoutDashboardIcon, end: true },
+      { to: "/", label: t("nav.overview"), icon: LayoutDashboardIcon, end: true },
       {
         id: "mail",
-        label: "Mail",
+        label: t("nav.mail"),
         icon: MailIcon,
         dot: held > 0,
         items: [
-          { to: "/messages", label: "Messages", icon: InboxIcon },
-          { to: "/quarantine", label: "Quarantine", icon: ArchiveIcon, badge: held, badgeLabel: `${held} held` },
-          { to: "/campaigns", label: "Campaigns", icon: MegaphoneIcon },
+          { to: "/messages", label: t("nav.messages"), icon: InboxIcon },
+          {
+            to: "/quarantine",
+            label: t("nav.quarantine"),
+            icon: ArchiveIcon,
+            badge: held,
+            badgeLabel: t("nav.held", { count: held }),
+          },
+          { to: "/campaigns", label: t("nav.campaigns"), icon: MegaphoneIcon },
         ],
       },
       {
         id: "detection",
-        label: "Detection",
+        label: t("nav.detection"),
         icon: RadarIcon,
         dot: pluginProblems + feedProblems > 0,
         items: [
-          { to: "/rules", label: "Rules", icon: ListChecksIcon },
+          { to: "/rules", label: t("nav.rules"), icon: ListChecksIcon },
           {
             to: "/plugins",
-            label: "Plugins",
+            label: t("nav.plugins"),
             icon: BlocksIcon,
             badge: pluginProblems,
-            badgeLabel: `${pluginProblems} with problems`,
+            badgeLabel: t("nav.pluginProblems", { count: pluginProblems }),
           },
-          { to: "/feeds", label: "Feeds", icon: RssIcon, badge: feedProblems, badgeLabel: `${feedProblems} failing` },
+          {
+            to: "/feeds",
+            label: t("nav.feeds"),
+            icon: RssIcon,
+            badge: feedProblems,
+            badgeLabel: t("nav.feedProblems", { count: feedProblems }),
+          },
         ],
       },
     ],
     [
       {
         id: "policy",
-        label: "Policy",
+        label: t("nav.policy"),
         icon: SlidersHorizontalIcon,
         items: [
-          { to: "/policy", label: "Verdicts", icon: ScaleIcon, end: true },
-          { to: "/policy/context", label: "Company context", icon: Building2Icon },
-          { to: "/policy/blocklist", label: "Blocklist", icon: ShieldBanIcon },
+          { to: "/policy", label: t("nav.verdicts"), icon: ScaleIcon, end: true },
+          { to: "/policy/context", label: t("nav.companyContext"), icon: Building2Icon },
+          { to: "/policy/blocklist", label: t("nav.blocklist"), icon: ShieldBanIcon },
         ],
       },
-      ...(admin.length ? [{ id: "admin", label: "Administration", icon: ShieldIcon, items: admin }] : []),
+      ...(admin.length ? [{ id: "admin", label: t("nav.administration"), icon: ShieldIcon, items: admin }] : []),
     ],
   ]
 
   const status = overview.isError
-    ? { cls: "bg-tone-red", label: "API unreachable" }
+    ? { cls: "bg-tone-red", label: t("nav.apiUnreachable") }
     : overview.isPending
-      ? { cls: "bg-tone-purple", label: "Connecting" }
-      : { cls: "bg-tone-green", label: "Gateway online" }
+      ? { cls: "bg-tone-purple", label: t("nav.connecting") }
+      : { cls: "bg-tone-green", label: t("nav.online") }
+  const themeLabel = t("nav.theme", { theme: t(`nav.themes.${theme}`) })
 
   const statusDot = <span className={cn("size-2.5 shrink-0 rounded-full ring-3 ring-current/20", status.cls)} />
 
@@ -247,7 +267,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
         "fixed inset-y-0 left-0 z-30 flex flex-col border-r bg-background transition-[width] duration-200",
         expanded ? "w-60" : "w-14"
       )}
-      aria-label="Main navigation"
+      aria-label={t("nav.main")}
     >
       <div className={cn("flex h-14 shrink-0 items-center border-b", expanded ? "px-4" : "justify-center")}>
         {expanded ? (
@@ -260,19 +280,19 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
               type="button"
               onClick={() => setExpanded(false)}
               className="ml-auto rounded p-1 text-muted-foreground hover:text-brand focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
+              aria-label={t("nav.collapse")}
+              title={t("nav.collapse")}
             >
               <ChevronsLeftIcon className="size-5" />
             </button>
           </>
         ) : (
-          <IconTip label="Expand sidebar">
+          <IconTip label={t("nav.expand")}>
             <button
               type="button"
               onClick={() => setExpanded(true)}
               className="rounded p-1 text-muted-foreground hover:text-brand focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="Expand sidebar"
+              aria-label={t("nav.expand")}
             >
               <ChevronsLeftIcon className="size-5 rotate-180" />
             </button>
@@ -296,7 +316,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
                     className={cn(navBase, isActive(pathname, e) && "border-nav-border")}
                   >
                     <e.icon />
-                    {e.label}
+                    <span className="min-w-0 truncate">{e.label}</span>
                   </NavLink>
                 )
               ) : (
@@ -330,10 +350,15 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
               <span className="flex size-5 items-center justify-center">{statusDot}</span>
               <span className="truncate">{status.label}</span>
             </output>
-            <button type="button" className={navBase} onClick={() => setTheme(THEME_NEXT[theme])} aria-label={`Theme: ${theme}`}>
+            <button type="button" className={navBase} onClick={() => setTheme(THEME_NEXT[theme])} aria-label={themeLabel}>
               <ThemeIcon />
-              <span className="capitalize">Theme: {theme}</span>
+              <span className="min-w-0 truncate">{themeLabel}</span>
             </button>
+            {!local && (
+              <React.Suspense fallback={null}>
+                <LanguageMenu expanded itemClass={navBase} />
+              </React.Suspense>
+            )}
           </>
         ) : (
           <>
@@ -342,16 +367,23 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
                 {statusDot}
               </output>
             </IconTip>
-            <IconTip label={`Theme: ${theme} (click for ${THEME_NEXT[theme]})`}>
+            <IconTip
+              label={t("nav.themeNext", { theme: t(`nav.themes.${theme}`), next: t(`nav.themes.${THEME_NEXT[theme]}`) })}
+            >
               <button
                 type="button"
                 className={cn(navBase, "size-10 justify-center px-0")}
                 onClick={() => setTheme(THEME_NEXT[theme])}
-                aria-label={`Theme: ${theme}`}
+                aria-label={themeLabel}
               >
                 <ThemeIcon />
               </button>
             </IconTip>
+            {!local && (
+              <React.Suspense fallback={null}>
+                <LanguageMenu expanded={false} itemClass={navBase} />
+              </React.Suspense>
+            )}
           </>
         )}
         {local && me && (
@@ -390,8 +422,10 @@ export function Logo({ className }: { className?: string }) {
 }
 
 export function Layout() {
+  const { t } = useTranslation()
   const { pathname } = useLocation()
-  const title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? "Scalemail"
+  const key = TITLES.find(([re]) => re.test(pathname))?.[1]
+  const title = key ? t(`nav.${key}`) : "Scalemail"
   const [expanded, setExpanded] = useSidebarState()
 
   React.useEffect(() => {
