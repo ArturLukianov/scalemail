@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 func TestBuildInput(t *testing.T) {

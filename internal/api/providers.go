@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // FeedStatus is the state of one indicator feed, as the feeds package

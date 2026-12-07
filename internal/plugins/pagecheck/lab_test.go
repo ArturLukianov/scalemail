@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/config"
+	"scalemail/internal/config"
 )
 
 // TestGatewayEntries keeps the gateway entries in step with the plugin's

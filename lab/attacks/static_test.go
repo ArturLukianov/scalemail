@@ -13,15 +13,15 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
-	"mailgate/internal/pipeline"
-	"mailgate/internal/plugins"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
+	"scalemail/internal/pipeline"
+	"scalemail/internal/plugins"
 
-	_ "mailgate/internal/plugins/extract"
-	_ "mailgate/internal/plugins/heuristics"
-	_ "mailgate/internal/plugins/normalize"
-	_ "mailgate/internal/plugins/trust"
+	_ "scalemail/internal/plugins/extract"
+	_ "scalemail/internal/plugins/heuristics"
+	_ "scalemail/internal/plugins/normalize"
+	_ "scalemail/internal/plugins/trust"
 )
 
 // update rewrites static.golden from the current results:

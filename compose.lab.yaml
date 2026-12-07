@@ -47,9 +47,9 @@ services:
   gateway:
     volumes:
       - ./lab/resolv.conf:/etc/resolv.conf:ro
-      - dkim:/etc/mailgate/dkim:ro
+      - dkim:/etc/scalemail/dkim:ro
       - certs:/certs:ro
-      - ./lab/feeds:/etc/mailgate/feeds:ro
+      - ./lab/feeds:/etc/scalemail/feeds:ro
     depends_on:
       lab-init:
         condition: service_completed_successfully
@@ -71,7 +71,7 @@ services:
       PLUGIN_LLM_ORDER: ${PLUGIN_LLM_ORDER:-fake}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
     volumes:
-      - ./deploy/plugin-llm/config.example.yaml:/etc/mailgate/plugin-llm.yaml:ro
+      - ./deploy/plugin-llm/config.example.yaml:/etc/scalemail/plugin-llm.yaml:ro
     extra_hosts:
       - host.docker.internal:host-gateway # Ollama on the Docker host
     networks:

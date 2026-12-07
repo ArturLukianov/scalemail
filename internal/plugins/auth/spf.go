@@ -8,7 +8,7 @@ import (
 	"blitiri.com.ar/go/spf"
 	"github.com/emersion/go-msgauth/authres"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 const (

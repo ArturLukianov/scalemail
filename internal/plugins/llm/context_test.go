@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
-	"mailgate/internal/orgctx"
-	"mailgate/internal/pipeline"
-	"mailgate/internal/plugins/extract"
-	"mailgate/internal/plugins/heuristics"
-	"mailgate/internal/plugins/normalize"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
+	"scalemail/internal/orgctx"
+	"scalemail/internal/pipeline"
+	"scalemail/internal/plugins/extract"
+	"scalemail/internal/plugins/heuristics"
+	"scalemail/internal/plugins/normalize"
 )
 
 // The fixtures in testdata/context are the company context of the

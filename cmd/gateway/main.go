@@ -21,28 +21,28 @@ import (
 	"syscall"
 	"time"
 
-	"mailgate/internal/api"
-	"mailgate/internal/config"
-	"mailgate/internal/core"
-	"mailgate/internal/feeds"
-	"mailgate/internal/milter"
-	"mailgate/internal/orgctx"
-	"mailgate/internal/pipeline"
-	"mailgate/internal/pluginrpc"
-	"mailgate/internal/plugins"
-	"mailgate/internal/quarantine"
-	"mailgate/internal/store"
-	"mailgate/web"
+	"scalemail/internal/api"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
+	"scalemail/internal/feeds"
+	"scalemail/internal/milter"
+	"scalemail/internal/orgctx"
+	"scalemail/internal/pipeline"
+	"scalemail/internal/pluginrpc"
+	"scalemail/internal/plugins"
+	"scalemail/internal/quarantine"
+	"scalemail/internal/store"
+	"scalemail/web"
 
-	_ "mailgate/internal/plugins/auth"
-	_ "mailgate/internal/plugins/debug"
-	_ "mailgate/internal/plugins/dkimsign"
-	_ "mailgate/internal/plugins/domainage" // domain-age
-	_ "mailgate/internal/plugins/extract" // extract-mime, extract-urls, extract-qr
-	_ "mailgate/internal/plugins/heuristics"
-	_ "mailgate/internal/plugins/ioc"
-	_ "mailgate/internal/plugins/normalize" // normalize-idn
-	_ "mailgate/internal/plugins/trust"
+	_ "scalemail/internal/plugins/auth"
+	_ "scalemail/internal/plugins/debug"
+	_ "scalemail/internal/plugins/dkimsign"
+	_ "scalemail/internal/plugins/domainage" // domain-age
+	_ "scalemail/internal/plugins/extract" // extract-mime, extract-urls, extract-qr
+	_ "scalemail/internal/plugins/heuristics"
+	_ "scalemail/internal/plugins/ioc"
+	_ "scalemail/internal/plugins/normalize" // normalize-idn
+	_ "scalemail/internal/plugins/trust"
 )
 
 // shutdownGrace is how long messages in progress get to finish. It is above
@@ -50,7 +50,7 @@ import (
 const shutdownGrace = 55 * time.Second
 
 func main() {
-	configPath := flag.String("config", "/etc/mailgate/config.yaml", "path to the configuration file")
+	configPath := flag.String("config", "/etc/scalemail/config.yaml", "path to the configuration file")
 	check := flag.Bool("check", false, "check the configuration and exit")
 	flag.IntVar(&seedN, "seed", 0, "record N made-up messages in the database and exit (front-end work)")
 	flag.IntVar(&retentionDays, "retention-days", 30, "delete held mail and records older than this many days; 0 keeps them")

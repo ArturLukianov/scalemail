@@ -7,7 +7,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 func addFixtures(f *testing.F) {

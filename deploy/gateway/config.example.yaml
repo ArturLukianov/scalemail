@@ -7,10 +7,10 @@ listen:
 
 database:
   driver: sqlite
-  dsn: /var/lib/mailgate/mailgate.db
+  dsn: /var/lib/scalemail/scalemail.db
 
 quarantine:
-  dir: /var/lib/mailgate/quarantine
+  dir: /var/lib/scalemail/quarantine
   reinject: postfix:10025
 
 policy:
@@ -19,7 +19,7 @@ policy:
     quarantine: 10
     reject: 20
   local_domains: [corp.test]
-  header_prefix: X-Mailgate
+  header_prefix: X-Scalemail
 
 # Company context: what plugins know about the organisation. heuristics adds
 # the domains to its protected domains, the people's names to its protected
@@ -102,7 +102,7 @@ plugins:
     phase: network
     enabled: false
     settings:
-      cache_dir: /var/lib/mailgate/feeds
+      cache_dir: /var/lib/scalemail/feeds
       refresh: 1h
       feeds: [urlhaus, threatfox, openphish]
   # Registration date (RDAP) of the sender's domains (From, envelope sender,
@@ -136,9 +136,9 @@ plugins:
       negative_ttl: 6h # not found, no RDAP server, no date
       error_ttl: 10m # timeout, server error, malformed answer
       cache_size: 20000
-      cache_file: /var/lib/mailgate/domain-age/cache.json
+      cache_file: /var/lib/scalemail/domain-age/cache.json
       bootstrap_url: https://data.iana.org/rdap/dns.json
-      bootstrap_file: /var/lib/mailgate/domain-age/rdap-dns.json
+      bootstrap_file: /var/lib/scalemail/domain-age/rdap-dns.json
       bootstrap_refresh: 168h
       max_response_bytes: 262144
       max_concurrent: 8 # requests in flight across all messages

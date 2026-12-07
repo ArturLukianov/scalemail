@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // Rules for current delivery techniques: active content in HTML and SVG

@@ -22,8 +22,8 @@ import (
 	"strings"
 	"time"
 
-	"mailgate/internal/config"
-	"mailgate/internal/store"
+	"scalemail/internal/config"
+	"scalemail/internal/store"
 )
 
 // Store is the part of the store the API reads.

@@ -16,11 +16,11 @@ import (
 	"slices"
 	"strings"
 
-	"mailgate/internal/core"
-	"mailgate/internal/orgctx"
-	"mailgate/internal/plugins"
-	"mailgate/internal/plugins/normalize"
-	"mailgate/internal/plugins/trust"
+	"scalemail/internal/core"
+	"scalemail/internal/orgctx"
+	"scalemail/internal/plugins"
+	"scalemail/internal/plugins/normalize"
+	"scalemail/internal/plugins/trust"
 )
 
 func init() {

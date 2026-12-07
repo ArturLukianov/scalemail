@@ -19,8 +19,8 @@ import (
 
 	"github.com/emersion/go-msgauth/authres"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
 )
 
 // Resolver is the DNS the plugin uses. *net.Resolver satisfies it; tests

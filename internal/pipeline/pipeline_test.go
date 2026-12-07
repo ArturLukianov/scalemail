@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
 )
 
 // fake is a plugin whose behaviour each test sets.

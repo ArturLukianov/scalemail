@@ -4,8 +4,8 @@ import (
 	"slices"
 	"sync/atomic"
 
-	"mailgate/internal/core"
-	"mailgate/internal/orgctx"
+	"scalemail/internal/core"
+	"scalemail/internal/orgctx"
 )
 
 // The company context (core.OrgContext) adds to the settings: its domains

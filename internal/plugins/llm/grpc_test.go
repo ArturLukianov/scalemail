@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/pluginrpc"
+	"scalemail/internal/pluginrpc"
 )
 
 // TestGRPCRoundTrip serves the plugin with pluginrpc.Serve, as

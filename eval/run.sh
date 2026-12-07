@@ -138,8 +138,8 @@ for cfg in $(echo "$configs" | tr ',' ' '); do
     sleep 3
     # Stopping the gateway closes the database cleanly before it is copied.
     ev stop gateway >/dev/null 2>&1
-    lab/dc cp "gateway:/var/lib/mailgate/$db" "$OUT/$cfg.db" >/dev/null 2>&1
-    lab/dc cp "gateway:/var/lib/mailgate/$db-wal" "$OUT/$cfg.db-wal" >/dev/null 2>&1 || true
+    lab/dc cp "gateway:/var/lib/scalemail/$db" "$OUT/$cfg.db" >/dev/null 2>&1
+    lab/dc cp "gateway:/var/lib/scalemail/$db-wal" "$OUT/$cfg.db-wal" >/dev/null 2>&1 || true
     unset PLUGIN_LLM_CONFIG PLUGIN_LLM_ORDER
 done
 finished=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -158,8 +158,8 @@ fi
 
 if [ $baseline = 1 ]; then
     log "baseline: SpamAssassin, stock rules, no network"
-    docker build -q -t mailgate-eval-spamassassin eval/spamassassin >/dev/null
-    docker run --rm --network none -v "$PWD/$OUT/sample:/sample:ro" mailgate-eval-spamassassin \
+    docker build -q -t scalemail-eval-spamassassin eval/spamassassin >/dev/null
+    docker run --rm --network none -v "$PWD/$OUT/sample:/sample:ro" scalemail-eval-spamassassin \
         > "$OUT/spamassassin.csv"
 fi
 
@@ -178,7 +178,7 @@ fi
     echo "go=$(go env GOVERSION)"
     echo "postfix=$(lab/dc exec -T postfix postconf -h mail_version 2>/dev/null)"
     echo "dovecot=$(lab/dc exec -T dovecot dovecot --version 2>/dev/null)"
-    echo "spamassassin=$(docker run --rm --entrypoint spamassassin mailgate-eval-spamassassin -V 2>/dev/null | head -1)"
+    echo "spamassassin=$(docker run --rm --entrypoint spamassassin scalemail-eval-spamassassin -V 2>/dev/null | head -1)"
     echo "ollama=$(curl -s 127.0.0.1:11434/api/version | sed 's/.*"version":"\([^"]*\)".*/\1/')"
     echo "ollama_model=$model $(curl -s 127.0.0.1:11434/api/show -d "{\"model\":\"$model\"}" | jq -r '.details | "\(.parameter_size) \(.quantization_level)"' 2>/dev/null)"
     echo "replay=-starttls -helo mail.evil.test -from replay@evil.test -to eval@corp.test, client 10.77.0.66"

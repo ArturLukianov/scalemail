@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // scanKind is the kind of static inspection an attachment gets.

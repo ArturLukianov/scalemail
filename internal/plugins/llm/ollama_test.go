@@ -8,22 +8,22 @@ import (
 )
 
 // TestOllamaLive runs the injection set against a real local model. It is
-// skipped unless MAILGATE_OLLAMA_URL is set, e.g.
+// skipped unless SCALEMAIL_OLLAMA_URL is set, e.g.
 //
-//	MAILGATE_OLLAMA_URL=http://127.0.0.1:11434/v1 MAILGATE_OLLAMA_MODEL=qwen3:8b \
+//	SCALEMAIL_OLLAMA_URL=http://127.0.0.1:11434/v1 SCALEMAIL_OLLAMA_MODEL=qwen3:8b \
 //	  go test -run TestOllamaLive -v ./internal/plugins/llm/
 //
 // It never calls a paid API.
 func TestOllamaLive(t *testing.T) {
-	base := os.Getenv("MAILGATE_OLLAMA_URL")
+	base := os.Getenv("SCALEMAIL_OLLAMA_URL")
 	if base == "" {
-		t.Skip("MAILGATE_OLLAMA_URL not set")
+		t.Skip("SCALEMAIL_OLLAMA_URL not set")
 	}
-	model := os.Getenv("MAILGATE_OLLAMA_MODEL")
+	model := os.Getenv("SCALEMAIL_OLLAMA_MODEL")
 	if model == "" {
 		model = "qwen3:8b"
 	}
-	format := os.Getenv("MAILGATE_OLLAMA_FORMAT") // json_schema (default) or json_object
+	format := os.Getenv("SCALEMAIL_OLLAMA_FORMAT") // json_schema (default) or json_object
 	if format == "" {
 		format = "json_schema"
 	}

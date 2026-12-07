@@ -6,9 +6,9 @@
 // the finding scores and applies the policy.
 syntax = "proto3";
 
-package mailgate.plugin.v1;
+package scalemail.plugin.v1;
 
-option go_package = "mailgate/gen/mailgate/plugin/v1;pluginv1";
+option go_package = "scalemail/gen/scalemail/plugin/v1;pluginv1";
 
 service PluginService {
   // Describe is called once at start-up and by health checks.

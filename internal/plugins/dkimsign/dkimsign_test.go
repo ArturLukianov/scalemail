@@ -16,7 +16,7 @@ import (
 
 	"github.com/emersion/go-msgauth/dkim"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 var rsaKey = func() *rsa.PrivateKey {

@@ -57,7 +57,7 @@ export const api = createClient<paths>({
   fetch: (req) => globalThis.fetch(req),
   // The gateway refuses POST, PUT and DELETE without this header (CSRF guard);
   // it is harmless on GET.
-  headers: { "X-Requested-With": "mailgate-ui" },
+  headers: { "X-Requested-With": "scalemail-ui" },
   credentials: "same-origin",
 })
 

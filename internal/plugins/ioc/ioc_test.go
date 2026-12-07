@@ -10,9 +10,9 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"mailgate/internal/core"
-	"mailgate/internal/feeds"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/feeds"
+	"scalemail/internal/plugins"
 )
 
 const labList = `# indicators for the test

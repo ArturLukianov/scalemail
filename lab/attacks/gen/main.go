@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"mailgate/lab/attacks"
+	"scalemail/lab/attacks"
 )
 
 func main() {

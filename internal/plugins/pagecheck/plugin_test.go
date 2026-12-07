@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 func urlArt(id, value, loc, text string) core.Artifact {

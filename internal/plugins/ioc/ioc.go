@@ -11,9 +11,9 @@ import (
 	"time"
 	"unicode"
 
-	"mailgate/internal/core"
-	"mailgate/internal/feeds"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/feeds"
+	"scalemail/internal/plugins"
 )
 
 const (
@@ -45,7 +45,7 @@ type Settings struct {
 
 func DefaultSettings() Settings {
 	return Settings{
-		CacheDir:    "/var/lib/mailgate/feeds",
+		CacheDir:    "/var/lib/scalemail/feeds",
 		Refresh:     time.Hour,
 		MaxFindings: 20,
 	}

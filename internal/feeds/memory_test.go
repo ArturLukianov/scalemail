@@ -11,15 +11,15 @@ import (
 )
 
 // TestMemory reports the heap used by feed sets. It is skipped unless
-// MAILGATE_FEED_MEMORY is set, because it takes a few seconds:
+// SCALEMAIL_FEED_MEMORY is set, because it takes a few seconds:
 //
-//	MAILGATE_FEED_MEMORY=1 go test -run TestMemory -v ./internal/feeds/
+//	SCALEMAIL_FEED_MEMORY=1 go test -run TestMemory -v ./internal/feeds/
 //
-// MAILGATE_FEED_FILES=openphish=/tmp/feed.txt,urlhaus=/tmp/recent.csv also
+// SCALEMAIL_FEED_FILES=openphish=/tmp/feed.txt,urlhaus=/tmp/recent.csv also
 // measures downloaded files with the given adapters.
 func TestMemory(t *testing.T) {
-	if os.Getenv("MAILGATE_FEED_MEMORY") == "" {
-		t.Skip("set MAILGATE_FEED_MEMORY=1 to measure")
+	if os.Getenv("SCALEMAIL_FEED_MEMORY") == "" {
+		t.Skip("set SCALEMAIL_FEED_MEMORY=1 to measure")
 	}
 	getenv = func(string) string { return "testkey123456" }
 	defer func() { getenv = os.Getenv }()
@@ -42,7 +42,7 @@ func TestMemory(t *testing.T) {
 		runtime.KeepAlive(s)
 	}
 
-	if files := os.Getenv("MAILGATE_FEED_FILES"); files != "" {
+	if files := os.Getenv("SCALEMAIL_FEED_FILES"); files != "" {
 		for _, kv := range strings.Split(files, ",") {
 			typ, path, _ := strings.Cut(kv, "=")
 			data, err := os.ReadFile(path)

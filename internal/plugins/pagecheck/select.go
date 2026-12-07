@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // The selection rule, in order:

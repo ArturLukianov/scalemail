@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // labOrg mirrors the company context of lab/gateway.yaml.

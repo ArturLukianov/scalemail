@@ -21,8 +21,8 @@ import (
 
 	"github.com/emersion/go-msgauth/dkim"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
 )
 
 // Settings is the "settings" block of the plugin's configuration entry.

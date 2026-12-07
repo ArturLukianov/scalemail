@@ -38,7 +38,7 @@ const (
 	maxBootstrap    = 1 << 20
 	maxRedirects    = 3
 	rdapContentType = "application/rdap+json, application/json;q=0.9"
-	userAgent       = "mailgate-domain-age/1.0"
+	userAgent       = "scalemail-domain-age/1.0"
 )
 
 // rdapClient looks up registration dates. It is safe for concurrent use.

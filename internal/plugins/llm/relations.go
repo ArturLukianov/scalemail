@@ -8,8 +8,8 @@ import (
 	"golang.org/x/net/idna"
 	"golang.org/x/net/publicsuffix"
 
-	"mailgate/internal/core"
-	"mailgate/internal/orgctx"
+	"scalemail/internal/core"
+	"scalemail/internal/orgctx"
 )
 
 // Relations of a domain to the message and the organisation, as the model

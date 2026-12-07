@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // mail describes a hand-built message: the header and the artifacts the

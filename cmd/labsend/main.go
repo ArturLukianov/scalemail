@@ -23,7 +23,7 @@ import (
 
 	"github.com/emersion/go-msgauth/dkim"
 
-	"mailgate/internal/plugins/dkimsign"
+	"scalemail/internal/plugins/dkimsign"
 )
 
 func main() {

@@ -3,7 +3,7 @@ package api
 import (
 	"time"
 
-	"mailgate/internal/store"
+	"scalemail/internal/store"
 )
 
 // JSON shapes of api/openapi.yaml. Required fields have no omitempty.

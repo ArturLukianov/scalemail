@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins/domainage"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins/domainage"
 )
 
 // TestWithPlugin runs the domain-age plugin against this server, the way

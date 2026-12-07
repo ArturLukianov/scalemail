@@ -7,10 +7,10 @@ listen:
 
 database:
   driver: sqlite
-  dsn: /var/lib/mailgate/mailgate.db
+  dsn: /var/lib/scalemail/scalemail.db
 
 quarantine:
-  dir: /var/lib/mailgate/quarantine
+  dir: /var/lib/scalemail/quarantine
   reinject: postfix:10025
 
 policy:
@@ -19,7 +19,7 @@ policy:
     quarantine: 10
     reject: 20
   local_domains: [corp.test]
-  header_prefix: X-Mailgate
+  header_prefix: X-Scalemail
 
 # Company context of the fictional corp.test (see docs/architecture.md,
 # "Company context"). The console can edit it; DELETE /api/context comes
@@ -135,13 +135,13 @@ plugins:
     builtin: ioc
     phase: network
     settings:
-      cache_dir: /var/lib/mailgate/feeds
+      cache_dir: /var/lib/scalemail/feeds
       refresh: 1h
       # The lab uses only its own list, so it works offline. Real feeds:
       # add "openphish" (no key) and "urlhaus", "threatfox" (need
       # ABUSECH_AUTH_KEY, free from auth.abuse.ch).
       feeds:
-        - {name: lab-evil, type: plainlist, path: /etc/mailgate/feeds/evil-test.txt, refresh: 1m}
+        - {name: lab-evil, type: plainlist, path: /etc/scalemail/feeds/evil-test.txt, refresh: 1m}
   - name: domain-age
     type: builtin
     builtin: domain-age # RDAP registration dates of sender and link domains
@@ -192,6 +192,6 @@ plugins:
     when: direction == "outbound"
     on_error: ignore # unsigned mail still passes DMARC on SPF
     settings:
-      key_file: /etc/mailgate/dkim/corp.test.lab.key # made by lab/tools/init.sh
+      key_file: /etc/scalemail/dkim/corp.test.lab.key # made by lab/tools/init.sh
       domain: corp.test
       selector: lab

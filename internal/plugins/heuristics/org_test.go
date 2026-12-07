@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
-	"mailgate/internal/orgctx"
+	"scalemail/internal/core"
+	"scalemail/internal/orgctx"
 )
 
 // contextFixtures are shared with the LLM plugin's tests: the company

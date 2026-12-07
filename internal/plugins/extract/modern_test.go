@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 func TestAnalyzeActive(t *testing.T) {

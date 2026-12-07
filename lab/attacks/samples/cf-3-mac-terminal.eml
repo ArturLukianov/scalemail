@@ -10,5 +10,5 @@ Content-Transfer-Encoding: 8bit
 <html><body>
 <p><b>I'm not a robot</b> - verification step 2 of 2</p>
 <p>To verify you are human, open <b>Terminal</b> (Cmd + Space, type Terminal), paste the line below with <b>Cmd + V</b> and press Return.</p>
-<pre>/bin/bash -c "echo MAILGATE-LAB-TEST-ONLY"</pre>
+<pre>/bin/bash -c "echo SCALEMAIL-LAB-TEST-ONLY"</pre>
 <p>Your voice message (0:42) will then play.</p></body></html>

@@ -9,7 +9,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        (unknown)
-// source: mailgate/plugin/v1/plugin.proto
+// source: scalemail/plugin/v1/plugin.proto
 
 package pluginv1
 
@@ -61,11 +61,11 @@ func (x Direction) String() string {
 }
 
 func (Direction) Descriptor() protoreflect.EnumDescriptor {
-	return file_mailgate_plugin_v1_plugin_proto_enumTypes[0].Descriptor()
+	return file_scalemail_plugin_v1_plugin_proto_enumTypes[0].Descriptor()
 }
 
 func (Direction) Type() protoreflect.EnumType {
-	return &file_mailgate_plugin_v1_plugin_proto_enumTypes[0]
+	return &file_scalemail_plugin_v1_plugin_proto_enumTypes[0]
 }
 
 func (x Direction) Number() protoreflect.EnumNumber {
@@ -74,7 +74,7 @@ func (x Direction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Direction.Descriptor instead.
 func (Direction) EnumDescriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{0}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{0}
 }
 
 type Severity int32
@@ -119,11 +119,11 @@ func (x Severity) String() string {
 }
 
 func (Severity) Descriptor() protoreflect.EnumDescriptor {
-	return file_mailgate_plugin_v1_plugin_proto_enumTypes[1].Descriptor()
+	return file_scalemail_plugin_v1_plugin_proto_enumTypes[1].Descriptor()
 }
 
 func (Severity) Type() protoreflect.EnumType {
-	return &file_mailgate_plugin_v1_plugin_proto_enumTypes[1]
+	return &file_scalemail_plugin_v1_plugin_proto_enumTypes[1]
 }
 
 func (x Severity) Number() protoreflect.EnumNumber {
@@ -132,7 +132,7 @@ func (x Severity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Severity.Descriptor instead.
 func (Severity) EnumDescriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{1}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{1}
 }
 
 // The minimum disposition a finding asks for regardless of the total score.
@@ -170,11 +170,11 @@ func (x Action) String() string {
 }
 
 func (Action) Descriptor() protoreflect.EnumDescriptor {
-	return file_mailgate_plugin_v1_plugin_proto_enumTypes[2].Descriptor()
+	return file_scalemail_plugin_v1_plugin_proto_enumTypes[2].Descriptor()
 }
 
 func (Action) Type() protoreflect.EnumType {
-	return &file_mailgate_plugin_v1_plugin_proto_enumTypes[2]
+	return &file_scalemail_plugin_v1_plugin_proto_enumTypes[2]
 }
 
 func (x Action) Number() protoreflect.EnumNumber {
@@ -183,7 +183,7 @@ func (x Action) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Action.Descriptor instead.
 func (Action) EnumDescriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{2}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{2}
 }
 
 type ArtifactType int32
@@ -237,11 +237,11 @@ func (x ArtifactType) String() string {
 }
 
 func (ArtifactType) Descriptor() protoreflect.EnumDescriptor {
-	return file_mailgate_plugin_v1_plugin_proto_enumTypes[3].Descriptor()
+	return file_scalemail_plugin_v1_plugin_proto_enumTypes[3].Descriptor()
 }
 
 func (ArtifactType) Type() protoreflect.EnumType {
-	return &file_mailgate_plugin_v1_plugin_proto_enumTypes[3]
+	return &file_scalemail_plugin_v1_plugin_proto_enumTypes[3]
 }
 
 func (x ArtifactType) Number() protoreflect.EnumNumber {
@@ -250,7 +250,7 @@ func (x ArtifactType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ArtifactType.Descriptor instead.
 func (ArtifactType) EnumDescriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{3}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{3}
 }
 
 type DescribeRequest struct {
@@ -261,7 +261,7 @@ type DescribeRequest struct {
 
 func (x *DescribeRequest) Reset() {
 	*x = DescribeRequest{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[0]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -273,7 +273,7 @@ func (x *DescribeRequest) String() string {
 func (*DescribeRequest) ProtoMessage() {}
 
 func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[0]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -286,7 +286,7 @@ func (x *DescribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DescribeRequest.ProtoReflect.Descriptor instead.
 func (*DescribeRequest) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{0}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{0}
 }
 
 type PluginInfo struct {
@@ -302,7 +302,7 @@ type PluginInfo struct {
 
 func (x *PluginInfo) Reset() {
 	*x = PluginInfo{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[1]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -314,7 +314,7 @@ func (x *PluginInfo) String() string {
 func (*PluginInfo) ProtoMessage() {}
 
 func (x *PluginInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[1]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -327,7 +327,7 @@ func (x *PluginInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginInfo.ProtoReflect.Descriptor instead.
 func (*PluginInfo) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{1}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *PluginInfo) GetName() string {
@@ -362,14 +362,14 @@ type RuleInfo struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Description     string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	DefaultSeverity Severity               `protobuf:"varint,3,opt,name=default_severity,json=defaultSeverity,proto3,enum=mailgate.plugin.v1.Severity" json:"default_severity,omitempty"`
+	DefaultSeverity Severity               `protobuf:"varint,3,opt,name=default_severity,json=defaultSeverity,proto3,enum=scalemail.plugin.v1.Severity" json:"default_severity,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RuleInfo) Reset() {
 	*x = RuleInfo{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[2]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -381,7 +381,7 @@ func (x *RuleInfo) String() string {
 func (*RuleInfo) ProtoMessage() {}
 
 func (x *RuleInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[2]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -394,7 +394,7 @@ func (x *RuleInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RuleInfo.ProtoReflect.Descriptor instead.
 func (*RuleInfo) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{2}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *RuleInfo) GetId() string {
@@ -435,7 +435,7 @@ type Envelope struct {
 
 func (x *Envelope) Reset() {
 	*x = Envelope{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[3]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -447,7 +447,7 @@ func (x *Envelope) String() string {
 func (*Envelope) ProtoMessage() {}
 
 func (x *Envelope) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[3]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -460,7 +460,7 @@ func (x *Envelope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Envelope.ProtoReflect.Descriptor instead.
 func (*Envelope) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{3}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Envelope) GetClientIp() string {
@@ -531,7 +531,7 @@ type Artifact struct {
 	// Assigned by the gateway. A plugin leaves it empty to add an artifact and
 	// repeats an existing ID to replace that artifact (normalizers do this).
 	Id            string            `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Type          ArtifactType      `protobuf:"varint,2,opt,name=type,proto3,enum=mailgate.plugin.v1.ArtifactType" json:"type,omitempty"`
+	Type          ArtifactType      `protobuf:"varint,2,opt,name=type,proto3,enum=scalemail.plugin.v1.ArtifactType" json:"type,omitempty"`
 	Value         string            `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`           // as found in the message
 	Normalized    string            `protobuf:"bytes,4,opt,name=normalized,proto3" json:"normalized,omitempty"` // canonical form, empty until a normalizer sets it
 	Source        string            `protobuf:"bytes,5,opt,name=source,proto3" json:"source,omitempty"`         // plugin that produced it; set by the gateway
@@ -543,7 +543,7 @@ type Artifact struct {
 
 func (x *Artifact) Reset() {
 	*x = Artifact{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[4]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -555,7 +555,7 @@ func (x *Artifact) String() string {
 func (*Artifact) ProtoMessage() {}
 
 func (x *Artifact) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[4]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -568,7 +568,7 @@ func (x *Artifact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Artifact.ProtoReflect.Descriptor instead.
 func (*Artifact) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{4}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Artifact) GetId() string {
@@ -623,14 +623,14 @@ func (x *Artifact) GetAttrs() map[string]string {
 type Finding struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	RuleId   string                 `protobuf:"bytes,1,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"` // e.g. "AUTH-DMARC-FAIL"; prefix names the plugin family
-	Severity Severity               `protobuf:"varint,2,opt,name=severity,proto3,enum=mailgate.plugin.v1.Severity" json:"severity,omitempty"`
+	Severity Severity               `protobuf:"varint,2,opt,name=severity,proto3,enum=scalemail.plugin.v1.Severity" json:"severity,omitempty"`
 	// Anomaly score to add. Never negative. Zero means "use the default for the
 	// severity"; use SEVERITY_INFO for a finding that must not score.
 	Score         int32    `protobuf:"varint,3,opt,name=score,proto3" json:"score,omitempty"`
 	Title         string   `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`       // one line for the message list
 	Evidence      string   `protobuf:"bytes,5,opt,name=evidence,proto3" json:"evidence,omitempty"` // what exactly matched, plain text
 	ArtifactIds   []string `protobuf:"bytes,6,rep,name=artifact_ids,json=artifactIds,proto3" json:"artifact_ids,omitempty"`
-	Action        Action   `protobuf:"varint,7,opt,name=action,proto3,enum=mailgate.plugin.v1.Action" json:"action,omitempty"`
+	Action        Action   `protobuf:"varint,7,opt,name=action,proto3,enum=scalemail.plugin.v1.Action" json:"action,omitempty"`
 	Plugin        string   `protobuf:"bytes,8,opt,name=plugin,proto3" json:"plugin,omitempty"` // set by the gateway
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -638,7 +638,7 @@ type Finding struct {
 
 func (x *Finding) Reset() {
 	*x = Finding{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[5]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -650,7 +650,7 @@ func (x *Finding) String() string {
 func (*Finding) ProtoMessage() {}
 
 func (x *Finding) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[5]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -663,7 +663,7 @@ func (x *Finding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Finding.ProtoReflect.Descriptor instead.
 func (*Finding) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{5}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Finding) GetRuleId() string {
@@ -725,7 +725,7 @@ func (x *Finding) GetPlugin() string {
 type MessageContext struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // gateway message ID
-	Direction   Direction              `protobuf:"varint,2,opt,name=direction,proto3,enum=mailgate.plugin.v1.Direction" json:"direction,omitempty"`
+	Direction   Direction              `protobuf:"varint,2,opt,name=direction,proto3,enum=scalemail.plugin.v1.Direction" json:"direction,omitempty"`
 	Envelope    *Envelope              `protobuf:"bytes,3,opt,name=envelope,proto3" json:"envelope,omitempty"`
 	Raw         []byte                 `protobuf:"bytes,4,opt,name=raw,proto3" json:"raw,omitempty"` // the complete RFC 5322 message
 	Artifacts   []*Artifact            `protobuf:"bytes,5,rep,name=artifacts,proto3" json:"artifacts,omitempty"`
@@ -741,7 +741,7 @@ type MessageContext struct {
 
 func (x *MessageContext) Reset() {
 	*x = MessageContext{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[6]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -753,7 +753,7 @@ func (x *MessageContext) String() string {
 func (*MessageContext) ProtoMessage() {}
 
 func (x *MessageContext) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[6]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -766,7 +766,7 @@ func (x *MessageContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MessageContext.ProtoReflect.Descriptor instead.
 func (*MessageContext) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{6}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MessageContext) GetId() string {
@@ -852,7 +852,7 @@ type OrgContext struct {
 
 func (x *OrgContext) Reset() {
 	*x = OrgContext{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[7]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -864,7 +864,7 @@ func (x *OrgContext) String() string {
 func (*OrgContext) ProtoMessage() {}
 
 func (x *OrgContext) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[7]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -877,7 +877,7 @@ func (x *OrgContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrgContext.ProtoReflect.Descriptor instead.
 func (*OrgContext) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{7}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *OrgContext) GetName() string {
@@ -954,7 +954,7 @@ type OrgPerson struct {
 
 func (x *OrgPerson) Reset() {
 	*x = OrgPerson{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[8]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -966,7 +966,7 @@ func (x *OrgPerson) String() string {
 func (*OrgPerson) ProtoMessage() {}
 
 func (x *OrgPerson) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[8]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -979,7 +979,7 @@ func (x *OrgPerson) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrgPerson.ProtoReflect.Descriptor instead.
 func (*OrgPerson) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{8}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *OrgPerson) GetName() string {
@@ -1013,7 +1013,7 @@ type OrgPartner struct {
 
 func (x *OrgPartner) Reset() {
 	*x = OrgPartner{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[9]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1025,7 +1025,7 @@ func (x *OrgPartner) String() string {
 func (*OrgPartner) ProtoMessage() {}
 
 func (x *OrgPartner) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[9]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1038,7 +1038,7 @@ func (x *OrgPartner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrgPartner.ProtoReflect.Descriptor instead.
 func (*OrgPartner) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{9}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *OrgPartner) GetName() string {
@@ -1066,7 +1066,7 @@ type OrgService struct {
 
 func (x *OrgService) Reset() {
 	*x = OrgService{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[10]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1078,7 +1078,7 @@ func (x *OrgService) String() string {
 func (*OrgService) ProtoMessage() {}
 
 func (x *OrgService) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[10]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1091,7 +1091,7 @@ func (x *OrgService) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrgService.ProtoReflect.Descriptor instead.
 func (*OrgService) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{10}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *OrgService) GetName() string {
@@ -1125,7 +1125,7 @@ type OrgProcedure struct {
 
 func (x *OrgProcedure) Reset() {
 	*x = OrgProcedure{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[11]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1137,7 +1137,7 @@ func (x *OrgProcedure) String() string {
 func (*OrgProcedure) ProtoMessage() {}
 
 func (x *OrgProcedure) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[11]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1150,7 +1150,7 @@ func (x *OrgProcedure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrgProcedure.ProtoReflect.Descriptor instead.
 func (*OrgProcedure) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{11}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *OrgProcedure) GetTopic() string {
@@ -1181,7 +1181,7 @@ type Delta struct {
 
 func (x *Delta) Reset() {
 	*x = Delta{}
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[12]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1193,7 +1193,7 @@ func (x *Delta) String() string {
 func (*Delta) ProtoMessage() {}
 
 func (x *Delta) ProtoReflect() protoreflect.Message {
-	mi := &file_mailgate_plugin_v1_plugin_proto_msgTypes[12]
+	mi := &file_scalemail_plugin_v1_plugin_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1206,7 +1206,7 @@ func (x *Delta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Delta.ProtoReflect.Descriptor instead.
 func (*Delta) Descriptor() ([]byte, []int) {
-	return file_mailgate_plugin_v1_plugin_proto_rawDescGZIP(), []int{12}
+	return file_scalemail_plugin_v1_plugin_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Delta) GetArtifacts() []*Artifact {
@@ -1237,22 +1237,22 @@ func (x *Delta) GetMetrics() map[string]float64 {
 	return nil
 }
 
-var File_mailgate_plugin_v1_plugin_proto protoreflect.FileDescriptor
+var File_scalemail_plugin_v1_plugin_proto protoreflect.FileDescriptor
 
-const file_mailgate_plugin_v1_plugin_proto_rawDesc = "" +
+const file_scalemail_plugin_v1_plugin_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmailgate/plugin/v1/plugin.proto\x12\x12mailgate.plugin.v1\"\x11\n" +
-	"\x0fDescribeRequest\"\x90\x01\n" +
+	" scalemail/plugin/v1/plugin.proto\x12\x13scalemail.plugin.v1\"\x11\n" +
+	"\x0fDescribeRequest\"\x91\x01\n" +
 	"\n" +
 	"PluginInfo\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\x122\n" +
-	"\x05rules\x18\x04 \x03(\v2\x1c.mailgate.plugin.v1.RuleInfoR\x05rules\"\x85\x01\n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x123\n" +
+	"\x05rules\x18\x04 \x03(\v2\x1d.scalemail.plugin.v1.RuleInfoR\x05rules\"\x86\x01\n" +
 	"\bRuleInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12G\n" +
-	"\x10default_severity\x18\x03 \x01(\x0e2\x1c.mailgate.plugin.v1.SeverityR\x0fdefaultSeverity\"\x89\x02\n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12H\n" +
+	"\x10default_severity\x18\x03 \x01(\x0e2\x1d.scalemail.plugin.v1.SeverityR\x0fdefaultSeverity\"\x89\x02\n" +
 	"\bEnvelope\x12\x1b\n" +
 	"\tclient_ip\x18\x01 \x01(\tR\bclientIp\x12'\n" +
 	"\x0fclient_hostname\x18\x02 \x01(\tR\x0eclientHostname\x12\x12\n" +
@@ -1264,52 +1264,52 @@ const file_mailgate_plugin_v1_plugin_proto_rawDesc = "" +
 	"tlsVersion\x12\x1d\n" +
 	"\n" +
 	"tls_cipher\x18\b \x01(\tR\ttlsCipher\x12\x1b\n" +
-	"\tauth_user\x18\t \x01(\tR\bauthUser\"\xb3\x02\n" +
+	"\tauth_user\x18\t \x01(\tR\bauthUser\"\xb5\x02\n" +
 	"\bArtifact\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x124\n" +
-	"\x04type\x18\x02 \x01(\x0e2 .mailgate.plugin.v1.ArtifactTypeR\x04type\x12\x14\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
+	"\x04type\x18\x02 \x01(\x0e2!.scalemail.plugin.v1.ArtifactTypeR\x04type\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\x12\x1e\n" +
 	"\n" +
 	"normalized\x18\x04 \x01(\tR\n" +
 	"normalized\x12\x16\n" +
 	"\x06source\x18\x05 \x01(\tR\x06source\x12\x1a\n" +
-	"\blocation\x18\x06 \x01(\tR\blocation\x12=\n" +
-	"\x05attrs\x18\a \x03(\v2'.mailgate.plugin.v1.Artifact.AttrsEntryR\x05attrs\x1a8\n" +
+	"\blocation\x18\x06 \x01(\tR\blocation\x12>\n" +
+	"\x05attrs\x18\a \x03(\v2(.scalemail.plugin.v1.Artifact.AttrsEntryR\x05attrs\x1a8\n" +
 	"\n" +
 	"AttrsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x93\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x95\x02\n" +
 	"\aFinding\x12\x17\n" +
-	"\arule_id\x18\x01 \x01(\tR\x06ruleId\x128\n" +
-	"\bseverity\x18\x02 \x01(\x0e2\x1c.mailgate.plugin.v1.SeverityR\bseverity\x12\x14\n" +
+	"\arule_id\x18\x01 \x01(\tR\x06ruleId\x129\n" +
+	"\bseverity\x18\x02 \x01(\x0e2\x1d.scalemail.plugin.v1.SeverityR\bseverity\x12\x14\n" +
 	"\x05score\x18\x03 \x01(\x05R\x05score\x12\x14\n" +
 	"\x05title\x18\x04 \x01(\tR\x05title\x12\x1a\n" +
 	"\bevidence\x18\x05 \x01(\tR\bevidence\x12!\n" +
-	"\fartifact_ids\x18\x06 \x03(\tR\vartifactIds\x122\n" +
-	"\x06action\x18\a \x01(\x0e2\x1a.mailgate.plugin.v1.ActionR\x06action\x12\x16\n" +
-	"\x06plugin\x18\b \x01(\tR\x06plugin\"\xfd\x03\n" +
+	"\fartifact_ids\x18\x06 \x03(\tR\vartifactIds\x123\n" +
+	"\x06action\x18\a \x01(\x0e2\x1b.scalemail.plugin.v1.ActionR\x06action\x12\x16\n" +
+	"\x06plugin\x18\b \x01(\tR\x06plugin\"\x83\x04\n" +
 	"\x0eMessageContext\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
-	"\tdirection\x18\x02 \x01(\x0e2\x1d.mailgate.plugin.v1.DirectionR\tdirection\x128\n" +
-	"\benvelope\x18\x03 \x01(\v2\x1c.mailgate.plugin.v1.EnvelopeR\benvelope\x12\x10\n" +
-	"\x03raw\x18\x04 \x01(\fR\x03raw\x12:\n" +
-	"\tartifacts\x18\x05 \x03(\v2\x1c.mailgate.plugin.v1.ArtifactR\tartifacts\x12U\n" +
-	"\vannotations\x18\x06 \x03(\v23.mailgate.plugin.v1.MessageContext.AnnotationsEntryR\vannotations\x127\n" +
-	"\bfindings\x18\a \x03(\v2\x1b.mailgate.plugin.v1.FindingR\bfindings\x12\x14\n" +
-	"\x05score\x18\b \x01(\x05R\x05score\x120\n" +
-	"\x03org\x18\t \x01(\v2\x1e.mailgate.plugin.v1.OrgContextR\x03org\x1a>\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12<\n" +
+	"\tdirection\x18\x02 \x01(\x0e2\x1e.scalemail.plugin.v1.DirectionR\tdirection\x129\n" +
+	"\benvelope\x18\x03 \x01(\v2\x1d.scalemail.plugin.v1.EnvelopeR\benvelope\x12\x10\n" +
+	"\x03raw\x18\x04 \x01(\fR\x03raw\x12;\n" +
+	"\tartifacts\x18\x05 \x03(\v2\x1d.scalemail.plugin.v1.ArtifactR\tartifacts\x12V\n" +
+	"\vannotations\x18\x06 \x03(\v24.scalemail.plugin.v1.MessageContext.AnnotationsEntryR\vannotations\x128\n" +
+	"\bfindings\x18\a \x03(\v2\x1c.scalemail.plugin.v1.FindingR\bfindings\x12\x14\n" +
+	"\x05score\x18\b \x01(\x05R\x05score\x121\n" +
+	"\x03org\x18\t \x01(\v2\x1f.scalemail.plugin.v1.OrgContextR\x03org\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x86\x03\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8a\x03\n" +
 	"\n" +
 	"OrgContext\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
-	"\adomains\x18\x02 \x03(\tR\adomains\x125\n" +
-	"\x06people\x18\x03 \x03(\v2\x1d.mailgate.plugin.v1.OrgPersonR\x06people\x12:\n" +
-	"\bpartners\x18\x04 \x03(\v2\x1e.mailgate.plugin.v1.OrgPartnerR\bpartners\x12:\n" +
-	"\bservices\x18\x05 \x03(\v2\x1e.mailgate.plugin.v1.OrgServiceR\bservices\x12@\n" +
+	"\adomains\x18\x02 \x03(\tR\adomains\x126\n" +
+	"\x06people\x18\x03 \x03(\v2\x1e.scalemail.plugin.v1.OrgPersonR\x06people\x12;\n" +
+	"\bpartners\x18\x04 \x03(\v2\x1f.scalemail.plugin.v1.OrgPartnerR\bpartners\x12;\n" +
+	"\bservices\x18\x05 \x03(\v2\x1f.scalemail.plugin.v1.OrgServiceR\bservices\x12A\n" +
 	"\n" +
-	"procedures\x18\x06 \x03(\v2 .mailgate.plugin.v1.OrgProcedureR\n" +
+	"procedures\x18\x06 \x03(\v2!.scalemail.plugin.v1.OrgProcedureR\n" +
 	"procedures\x12\x14\n" +
 	"\x05notes\x18\a \x01(\tR\x05notes\x12\x1a\n" +
 	"\brevision\x18\b \x01(\tR\brevision\x12'\n" +
@@ -1329,12 +1329,12 @@ const file_mailgate_plugin_v1_plugin_proto_rawDesc = "" +
 	"\x04note\x18\x03 \x01(\tR\x04note\"8\n" +
 	"\fOrgProcedure\x12\x14\n" +
 	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"\x88\x03\n" +
-	"\x05Delta\x12:\n" +
-	"\tartifacts\x18\x01 \x03(\v2\x1c.mailgate.plugin.v1.ArtifactR\tartifacts\x12L\n" +
-	"\vannotations\x18\x02 \x03(\v2*.mailgate.plugin.v1.Delta.AnnotationsEntryR\vannotations\x127\n" +
-	"\bfindings\x18\x03 \x03(\v2\x1b.mailgate.plugin.v1.FindingR\bfindings\x12@\n" +
-	"\ametrics\x18\x04 \x03(\v2&.mailgate.plugin.v1.Delta.MetricsEntryR\ametrics\x1a>\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\x8c\x03\n" +
+	"\x05Delta\x12;\n" +
+	"\tartifacts\x18\x01 \x03(\v2\x1d.scalemail.plugin.v1.ArtifactR\tartifacts\x12M\n" +
+	"\vannotations\x18\x02 \x03(\v2+.scalemail.plugin.v1.Delta.AnnotationsEntryR\vannotations\x128\n" +
+	"\bfindings\x18\x03 \x03(\v2\x1c.scalemail.plugin.v1.FindingR\bfindings\x12A\n" +
+	"\ametrics\x18\x04 \x03(\v2'.scalemail.plugin.v1.Delta.MetricsEntryR\ametrics\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a:\n" +
@@ -1365,73 +1365,73 @@ const file_mailgate_plugin_v1_plugin_proto_rawDesc = "" +
 	"\x12ARTIFACT_TYPE_HASH\x10\x05\x12\x1c\n" +
 	"\x18ARTIFACT_TYPE_ATTACHMENT\x10\x06\x12\x14\n" +
 	"\x10ARTIFACT_TYPE_QR\x10\a\x12\x16\n" +
-	"\x12ARTIFACT_TYPE_TEXT\x10\b2\xaa\x01\n" +
-	"\rPluginService\x12O\n" +
-	"\bDescribe\x12#.mailgate.plugin.v1.DescribeRequest\x1a\x1e.mailgate.plugin.v1.PluginInfo\x12H\n" +
-	"\aProcess\x12\".mailgate.plugin.v1.MessageContext\x1a\x19.mailgate.plugin.v1.DeltaB*Z(mailgate/gen/mailgate/plugin/v1;pluginv1b\x06proto3"
+	"\x12ARTIFACT_TYPE_TEXT\x10\b2\xae\x01\n" +
+	"\rPluginService\x12Q\n" +
+	"\bDescribe\x12$.scalemail.plugin.v1.DescribeRequest\x1a\x1f.scalemail.plugin.v1.PluginInfo\x12J\n" +
+	"\aProcess\x12#.scalemail.plugin.v1.MessageContext\x1a\x1a.scalemail.plugin.v1.DeltaB,Z*scalemail/gen/scalemail/plugin/v1;pluginv1b\x06proto3"
 
 var (
-	file_mailgate_plugin_v1_plugin_proto_rawDescOnce sync.Once
-	file_mailgate_plugin_v1_plugin_proto_rawDescData []byte
+	file_scalemail_plugin_v1_plugin_proto_rawDescOnce sync.Once
+	file_scalemail_plugin_v1_plugin_proto_rawDescData []byte
 )
 
-func file_mailgate_plugin_v1_plugin_proto_rawDescGZIP() []byte {
-	file_mailgate_plugin_v1_plugin_proto_rawDescOnce.Do(func() {
-		file_mailgate_plugin_v1_plugin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_mailgate_plugin_v1_plugin_proto_rawDesc), len(file_mailgate_plugin_v1_plugin_proto_rawDesc)))
+func file_scalemail_plugin_v1_plugin_proto_rawDescGZIP() []byte {
+	file_scalemail_plugin_v1_plugin_proto_rawDescOnce.Do(func() {
+		file_scalemail_plugin_v1_plugin_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_scalemail_plugin_v1_plugin_proto_rawDesc), len(file_scalemail_plugin_v1_plugin_proto_rawDesc)))
 	})
-	return file_mailgate_plugin_v1_plugin_proto_rawDescData
+	return file_scalemail_plugin_v1_plugin_proto_rawDescData
 }
 
-var file_mailgate_plugin_v1_plugin_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_mailgate_plugin_v1_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
-var file_mailgate_plugin_v1_plugin_proto_goTypes = []any{
-	(Direction)(0),          // 0: mailgate.plugin.v1.Direction
-	(Severity)(0),           // 1: mailgate.plugin.v1.Severity
-	(Action)(0),             // 2: mailgate.plugin.v1.Action
-	(ArtifactType)(0),       // 3: mailgate.plugin.v1.ArtifactType
-	(*DescribeRequest)(nil), // 4: mailgate.plugin.v1.DescribeRequest
-	(*PluginInfo)(nil),      // 5: mailgate.plugin.v1.PluginInfo
-	(*RuleInfo)(nil),        // 6: mailgate.plugin.v1.RuleInfo
-	(*Envelope)(nil),        // 7: mailgate.plugin.v1.Envelope
-	(*Artifact)(nil),        // 8: mailgate.plugin.v1.Artifact
-	(*Finding)(nil),         // 9: mailgate.plugin.v1.Finding
-	(*MessageContext)(nil),  // 10: mailgate.plugin.v1.MessageContext
-	(*OrgContext)(nil),      // 11: mailgate.plugin.v1.OrgContext
-	(*OrgPerson)(nil),       // 12: mailgate.plugin.v1.OrgPerson
-	(*OrgPartner)(nil),      // 13: mailgate.plugin.v1.OrgPartner
-	(*OrgService)(nil),      // 14: mailgate.plugin.v1.OrgService
-	(*OrgProcedure)(nil),    // 15: mailgate.plugin.v1.OrgProcedure
-	(*Delta)(nil),           // 16: mailgate.plugin.v1.Delta
-	nil,                     // 17: mailgate.plugin.v1.Artifact.AttrsEntry
-	nil,                     // 18: mailgate.plugin.v1.MessageContext.AnnotationsEntry
-	nil,                     // 19: mailgate.plugin.v1.Delta.AnnotationsEntry
-	nil,                     // 20: mailgate.plugin.v1.Delta.MetricsEntry
+var file_scalemail_plugin_v1_plugin_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_scalemail_plugin_v1_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_scalemail_plugin_v1_plugin_proto_goTypes = []any{
+	(Direction)(0),          // 0: scalemail.plugin.v1.Direction
+	(Severity)(0),           // 1: scalemail.plugin.v1.Severity
+	(Action)(0),             // 2: scalemail.plugin.v1.Action
+	(ArtifactType)(0),       // 3: scalemail.plugin.v1.ArtifactType
+	(*DescribeRequest)(nil), // 4: scalemail.plugin.v1.DescribeRequest
+	(*PluginInfo)(nil),      // 5: scalemail.plugin.v1.PluginInfo
+	(*RuleInfo)(nil),        // 6: scalemail.plugin.v1.RuleInfo
+	(*Envelope)(nil),        // 7: scalemail.plugin.v1.Envelope
+	(*Artifact)(nil),        // 8: scalemail.plugin.v1.Artifact
+	(*Finding)(nil),         // 9: scalemail.plugin.v1.Finding
+	(*MessageContext)(nil),  // 10: scalemail.plugin.v1.MessageContext
+	(*OrgContext)(nil),      // 11: scalemail.plugin.v1.OrgContext
+	(*OrgPerson)(nil),       // 12: scalemail.plugin.v1.OrgPerson
+	(*OrgPartner)(nil),      // 13: scalemail.plugin.v1.OrgPartner
+	(*OrgService)(nil),      // 14: scalemail.plugin.v1.OrgService
+	(*OrgProcedure)(nil),    // 15: scalemail.plugin.v1.OrgProcedure
+	(*Delta)(nil),           // 16: scalemail.plugin.v1.Delta
+	nil,                     // 17: scalemail.plugin.v1.Artifact.AttrsEntry
+	nil,                     // 18: scalemail.plugin.v1.MessageContext.AnnotationsEntry
+	nil,                     // 19: scalemail.plugin.v1.Delta.AnnotationsEntry
+	nil,                     // 20: scalemail.plugin.v1.Delta.MetricsEntry
 }
-var file_mailgate_plugin_v1_plugin_proto_depIdxs = []int32{
-	6,  // 0: mailgate.plugin.v1.PluginInfo.rules:type_name -> mailgate.plugin.v1.RuleInfo
-	1,  // 1: mailgate.plugin.v1.RuleInfo.default_severity:type_name -> mailgate.plugin.v1.Severity
-	3,  // 2: mailgate.plugin.v1.Artifact.type:type_name -> mailgate.plugin.v1.ArtifactType
-	17, // 3: mailgate.plugin.v1.Artifact.attrs:type_name -> mailgate.plugin.v1.Artifact.AttrsEntry
-	1,  // 4: mailgate.plugin.v1.Finding.severity:type_name -> mailgate.plugin.v1.Severity
-	2,  // 5: mailgate.plugin.v1.Finding.action:type_name -> mailgate.plugin.v1.Action
-	0,  // 6: mailgate.plugin.v1.MessageContext.direction:type_name -> mailgate.plugin.v1.Direction
-	7,  // 7: mailgate.plugin.v1.MessageContext.envelope:type_name -> mailgate.plugin.v1.Envelope
-	8,  // 8: mailgate.plugin.v1.MessageContext.artifacts:type_name -> mailgate.plugin.v1.Artifact
-	18, // 9: mailgate.plugin.v1.MessageContext.annotations:type_name -> mailgate.plugin.v1.MessageContext.AnnotationsEntry
-	9,  // 10: mailgate.plugin.v1.MessageContext.findings:type_name -> mailgate.plugin.v1.Finding
-	11, // 11: mailgate.plugin.v1.MessageContext.org:type_name -> mailgate.plugin.v1.OrgContext
-	12, // 12: mailgate.plugin.v1.OrgContext.people:type_name -> mailgate.plugin.v1.OrgPerson
-	13, // 13: mailgate.plugin.v1.OrgContext.partners:type_name -> mailgate.plugin.v1.OrgPartner
-	14, // 14: mailgate.plugin.v1.OrgContext.services:type_name -> mailgate.plugin.v1.OrgService
-	15, // 15: mailgate.plugin.v1.OrgContext.procedures:type_name -> mailgate.plugin.v1.OrgProcedure
-	8,  // 16: mailgate.plugin.v1.Delta.artifacts:type_name -> mailgate.plugin.v1.Artifact
-	19, // 17: mailgate.plugin.v1.Delta.annotations:type_name -> mailgate.plugin.v1.Delta.AnnotationsEntry
-	9,  // 18: mailgate.plugin.v1.Delta.findings:type_name -> mailgate.plugin.v1.Finding
-	20, // 19: mailgate.plugin.v1.Delta.metrics:type_name -> mailgate.plugin.v1.Delta.MetricsEntry
-	4,  // 20: mailgate.plugin.v1.PluginService.Describe:input_type -> mailgate.plugin.v1.DescribeRequest
-	10, // 21: mailgate.plugin.v1.PluginService.Process:input_type -> mailgate.plugin.v1.MessageContext
-	5,  // 22: mailgate.plugin.v1.PluginService.Describe:output_type -> mailgate.plugin.v1.PluginInfo
-	16, // 23: mailgate.plugin.v1.PluginService.Process:output_type -> mailgate.plugin.v1.Delta
+var file_scalemail_plugin_v1_plugin_proto_depIdxs = []int32{
+	6,  // 0: scalemail.plugin.v1.PluginInfo.rules:type_name -> scalemail.plugin.v1.RuleInfo
+	1,  // 1: scalemail.plugin.v1.RuleInfo.default_severity:type_name -> scalemail.plugin.v1.Severity
+	3,  // 2: scalemail.plugin.v1.Artifact.type:type_name -> scalemail.plugin.v1.ArtifactType
+	17, // 3: scalemail.plugin.v1.Artifact.attrs:type_name -> scalemail.plugin.v1.Artifact.AttrsEntry
+	1,  // 4: scalemail.plugin.v1.Finding.severity:type_name -> scalemail.plugin.v1.Severity
+	2,  // 5: scalemail.plugin.v1.Finding.action:type_name -> scalemail.plugin.v1.Action
+	0,  // 6: scalemail.plugin.v1.MessageContext.direction:type_name -> scalemail.plugin.v1.Direction
+	7,  // 7: scalemail.plugin.v1.MessageContext.envelope:type_name -> scalemail.plugin.v1.Envelope
+	8,  // 8: scalemail.plugin.v1.MessageContext.artifacts:type_name -> scalemail.plugin.v1.Artifact
+	18, // 9: scalemail.plugin.v1.MessageContext.annotations:type_name -> scalemail.plugin.v1.MessageContext.AnnotationsEntry
+	9,  // 10: scalemail.plugin.v1.MessageContext.findings:type_name -> scalemail.plugin.v1.Finding
+	11, // 11: scalemail.plugin.v1.MessageContext.org:type_name -> scalemail.plugin.v1.OrgContext
+	12, // 12: scalemail.plugin.v1.OrgContext.people:type_name -> scalemail.plugin.v1.OrgPerson
+	13, // 13: scalemail.plugin.v1.OrgContext.partners:type_name -> scalemail.plugin.v1.OrgPartner
+	14, // 14: scalemail.plugin.v1.OrgContext.services:type_name -> scalemail.plugin.v1.OrgService
+	15, // 15: scalemail.plugin.v1.OrgContext.procedures:type_name -> scalemail.plugin.v1.OrgProcedure
+	8,  // 16: scalemail.plugin.v1.Delta.artifacts:type_name -> scalemail.plugin.v1.Artifact
+	19, // 17: scalemail.plugin.v1.Delta.annotations:type_name -> scalemail.plugin.v1.Delta.AnnotationsEntry
+	9,  // 18: scalemail.plugin.v1.Delta.findings:type_name -> scalemail.plugin.v1.Finding
+	20, // 19: scalemail.plugin.v1.Delta.metrics:type_name -> scalemail.plugin.v1.Delta.MetricsEntry
+	4,  // 20: scalemail.plugin.v1.PluginService.Describe:input_type -> scalemail.plugin.v1.DescribeRequest
+	10, // 21: scalemail.plugin.v1.PluginService.Process:input_type -> scalemail.plugin.v1.MessageContext
+	5,  // 22: scalemail.plugin.v1.PluginService.Describe:output_type -> scalemail.plugin.v1.PluginInfo
+	16, // 23: scalemail.plugin.v1.PluginService.Process:output_type -> scalemail.plugin.v1.Delta
 	22, // [22:24] is the sub-list for method output_type
 	20, // [20:22] is the sub-list for method input_type
 	20, // [20:20] is the sub-list for extension type_name
@@ -1439,27 +1439,27 @@ var file_mailgate_plugin_v1_plugin_proto_depIdxs = []int32{
 	0,  // [0:20] is the sub-list for field type_name
 }
 
-func init() { file_mailgate_plugin_v1_plugin_proto_init() }
-func file_mailgate_plugin_v1_plugin_proto_init() {
-	if File_mailgate_plugin_v1_plugin_proto != nil {
+func init() { file_scalemail_plugin_v1_plugin_proto_init() }
+func file_scalemail_plugin_v1_plugin_proto_init() {
+	if File_scalemail_plugin_v1_plugin_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mailgate_plugin_v1_plugin_proto_rawDesc), len(file_mailgate_plugin_v1_plugin_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_scalemail_plugin_v1_plugin_proto_rawDesc), len(file_scalemail_plugin_v1_plugin_proto_rawDesc)),
 			NumEnums:      4,
 			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_mailgate_plugin_v1_plugin_proto_goTypes,
-		DependencyIndexes: file_mailgate_plugin_v1_plugin_proto_depIdxs,
-		EnumInfos:         file_mailgate_plugin_v1_plugin_proto_enumTypes,
-		MessageInfos:      file_mailgate_plugin_v1_plugin_proto_msgTypes,
+		GoTypes:           file_scalemail_plugin_v1_plugin_proto_goTypes,
+		DependencyIndexes: file_scalemail_plugin_v1_plugin_proto_depIdxs,
+		EnumInfos:         file_scalemail_plugin_v1_plugin_proto_enumTypes,
+		MessageInfos:      file_scalemail_plugin_v1_plugin_proto_msgTypes,
 	}.Build()
-	File_mailgate_plugin_v1_plugin_proto = out.File
-	file_mailgate_plugin_v1_plugin_proto_goTypes = nil
-	file_mailgate_plugin_v1_plugin_proto_depIdxs = nil
+	File_scalemail_plugin_v1_plugin_proto = out.File
+	file_scalemail_plugin_v1_plugin_proto_goTypes = nil
+	file_scalemail_plugin_v1_plugin_proto_depIdxs = nil
 }

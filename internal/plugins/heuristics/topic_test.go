@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // topicOf runs the plugin and returns the account-topic annotation.

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // Rule IDs. All findings of this package are info: they explain why the

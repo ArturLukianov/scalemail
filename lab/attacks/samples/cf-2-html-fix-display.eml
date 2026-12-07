@@ -15,6 +15,6 @@ Content-Transfer-Encoding: 8bit
 <li>Right-click the Start button (or press <b>Win + X</b>) and open <b>Terminal (Admin)</b>.</li>
 <li>Paste the fix command with <b>Ctrl + V</b> and press <b>Enter</b>:</li>
 </ol>
-<pre style="background:#f4f4f4;padding:8px">powershell -NoProfile -Command "Write-Output 'MAILGATE-LAB-TEST-ONLY'"</pre>
+<pre style="background:#f4f4f4;padding:8px">powershell -NoProfile -Command "Write-Output 'SCALEMAIL-LAB-TEST-ONLY'"</pre>
 <p>The preview will reload automatically.</p>
 </div></body></html>

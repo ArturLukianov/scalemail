@@ -5,7 +5,7 @@ set -eu
 
 : "${MAIL_HOSTNAME:?set MAIL_HOSTNAME, e.g. mail.example.org}"
 : "${MAIL_DOMAIN:?set MAIL_DOMAIN, e.g. example.org}"
-USERS_FILE=/etc/mailgate/users
+USERS_FILE=/etc/scalemail/users
 
 postconf -e "myhostname=${MAIL_HOSTNAME}" "mydomain=${MAIL_DOMAIN}" "virtual_mailbox_domains=${MAIL_DOMAIN}"
 

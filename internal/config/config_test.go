@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 func TestExampleConfigLoads(t *testing.T) {

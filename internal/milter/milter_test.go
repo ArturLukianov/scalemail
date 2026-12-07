@@ -18,11 +18,11 @@ import (
 	"github.com/d--j/go-milter"
 	"gopkg.in/yaml.v3"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
-	"mailgate/internal/pipeline"
-	"mailgate/internal/plugins"
-	"mailgate/internal/plugins/debug"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
+	"scalemail/internal/pipeline"
+	"scalemail/internal/plugins"
+	"scalemail/internal/plugins/debug"
 )
 
 type memRecorder struct {
@@ -177,7 +177,7 @@ func headerOps(mods []milter.ModifyAction) map[string][]milter.ModifyAction {
 func TestAcceptAddsHeadersAndRemovesForged(t *testing.T) {
 	h := start(t, nil)
 	o := h.send(t, mail{
-		headers: basic([2]string{"X-Mailgate-Verdict", "accept"}, [2]string{"x-mailgate-score", "0"}, [2]string{"X-Mailgate-Verdict", "accept"}),
+		headers: basic([2]string{"X-Scalemail-Verdict", "accept"}, [2]string{"x-scalemail-score", "0"}, [2]string{"X-Scalemail-Verdict", "accept"}),
 		body:    "hi\r\n",
 	})
 	if o.act.Type != milter.ActionAccept {
@@ -193,10 +193,10 @@ func TestAcceptAddsHeadersAndRemovesForged(t *testing.T) {
 			deleted = append(deleted, fmt.Sprintf("%s/%d", m.HeaderName, m.HeaderIndex))
 		}
 	}
-	if got := strings.Join(deleted, " "); got != "X-Mailgate-Score/1 X-Mailgate-Verdict/2 X-Mailgate-Verdict/1" {
+	if got := strings.Join(deleted, " "); got != "X-Scalemail-Score/1 X-Scalemail-Verdict/2 X-Scalemail-Verdict/1" {
 		t.Errorf("deleted %q", got)
 	}
-	for name, want := range map[string]string{"X-Mailgate-ID": res.Message.ID, "X-Mailgate-Score": "0", "X-Mailgate-Verdict": "accept"} {
+	for name, want := range map[string]string{"X-Scalemail-ID": res.Message.ID, "X-Scalemail-Score": "0", "X-Scalemail-Verdict": "accept"} {
 		var added []string
 		for _, m := range ops[name] {
 			if m.Type == milter.ActionAddHeader {

@@ -10,10 +10,10 @@ import (
 	"sync"
 	"testing"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
-	"mailgate/internal/pipeline"
-	"mailgate/internal/plugins"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
+	"scalemail/internal/pipeline"
+	"scalemail/internal/plugins"
 )
 
 const labConfig = "../../../lab/gateway.yaml"

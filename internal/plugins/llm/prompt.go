@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // systemPrompt is sent with every request. %[1]s is the delimiter tag of

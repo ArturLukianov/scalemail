@@ -6,8 +6,8 @@ package extract
 import (
 	"fmt"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
 )
 
 func init() {

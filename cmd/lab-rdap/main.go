@@ -54,7 +54,7 @@ func handler(now func() time.Time, log *slog.Logger) http.Handler {
 	mux.HandleFunc("GET /help", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"rdapConformance": []string{"rdap_level_0"},
-			"notices":         []map[string]any{{"title": "lab", "description": []string{"Mailgate lab RDAP server; answers for the lab's .test zones only."}}},
+			"notices":         []map[string]any{{"title": "lab", "description": []string{"Scalemail lab RDAP server; answers for the lab's .test zones only."}}},
 		})
 	})
 	mux.HandleFunc("GET /domain/{name}", func(w http.ResponseWriter, r *http.Request) {

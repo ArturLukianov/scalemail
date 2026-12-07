@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 var dump = flag.String("dump", "", "print artifacts and findings of the samples whose id starts so")

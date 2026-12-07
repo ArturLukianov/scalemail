@@ -32,7 +32,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 type llmRequest struct {

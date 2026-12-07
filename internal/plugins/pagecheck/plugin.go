@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 const Version = "1.0.0"

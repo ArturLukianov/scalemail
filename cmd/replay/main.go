@@ -39,7 +39,7 @@ import (
 )
 
 // TagHeader carries "run=<id>; label=<label>; file=<name>". The prefix of
-// the gateway's own headers (X-Mailgate-) is avoided on purpose: the milter
+// the gateway's own headers (X-Scalemail-) is avoided on purpose: the milter
 // strips those from incoming mail.
 const TagHeader = "X-Eval-Tag"
 

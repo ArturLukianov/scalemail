@@ -136,7 +136,7 @@ func modernCases(t testing.TB) []ruleCase {
 		{"HEUR-TEXT-OBFUSCATION", "zero-width spaces inside words", plain("", "Your pass\u200bword exp\u200bires, ver\u200bify your acc\u200bount."), true, false},
 		{"HEUR-TEXT-OBFUSCATION", "Cyrillic letters inside English words", plain("", "Yоur pаsswоrd expirеs tоdаy."), true, false},
 		{"HEUR-TEXT-OBFUSCATION", "letters as numeric references", htmlMsg("", strings.Repeat("&#86;&#101;&#114;&#105;&#102;&#121;", 5)), true, false},
-		{"HEUR-TEXT-OBFUSCATION", "Russian text with Latin brand names", plain("", "Добрый день! Отчёт по проекту Mailgate и счёт от Partner Ltd во вложении."), false, false},
+		{"HEUR-TEXT-OBFUSCATION", "Russian text with Latin brand names", plain("", "Добрый день! Отчёт по проекту Scalemail и счёт от Partner Ltd во вложении."), false, false},
 		{"HEUR-TEXT-OBFUSCATION", "Persian text with zero-width non-joiners", plain("", "می\u200cخواهم این نامه را بفرستم و می\u200cروم."), false, false},
 		{"HEUR-TEXT-OBFUSCATION", "typographic entities", htmlMsg("", "It&#8217;s Q4 &#8211; see &quot;report&quot; &amp; notes &#169;"), false, false},
 

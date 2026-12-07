@@ -7,7 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Mailgate design tokens. A dark-first, dense console: near-black page,
+ * Scalemail design tokens. A dark-first, dense console: near-black page,
  * slightly lifted cards with thin zinc borders, 8 px radius, Inter for text
  * and JetBrains Mono for addresses, IDs and hashes. One brand green for
  * icons and the product name, one violet for "a filter is active", and a

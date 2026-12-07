@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"mailgate/internal/config"
+	"scalemail/internal/config"
 )
 
 // TestShippedConfigs keeps lab/gateway.yaml and the example configuration

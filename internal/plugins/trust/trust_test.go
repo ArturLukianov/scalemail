@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 func org() *core.OrgContext {

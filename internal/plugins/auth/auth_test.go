@@ -18,7 +18,7 @@ import (
 	"github.com/emersion/go-msgauth/dkim"
 	"github.com/emersion/go-msgauth/dmarc"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 const (

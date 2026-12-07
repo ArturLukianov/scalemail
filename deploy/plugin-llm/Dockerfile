@@ -10,7 +10,7 @@ RUN CGO_ENABLED=0 go build -trimpath -o /out/plugin-llm ./cmd/plugin-llm
 # shell; the health check is the binary itself.
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/plugin-llm /usr/local/bin/plugin-llm
-COPY deploy/plugin-llm/config.example.yaml /etc/mailgate/plugin-llm.yaml
+COPY deploy/plugin-llm/config.example.yaml /etc/scalemail/plugin-llm.yaml
 EXPOSE 9000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
   CMD ["/usr/local/bin/plugin-llm", "-healthcheck"]

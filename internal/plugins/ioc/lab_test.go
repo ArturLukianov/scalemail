@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
 )
 
 // TestLabConfig keeps lab/gateway.yaml, lab/feeds and the smoke check in
@@ -39,7 +39,7 @@ func TestLabConfig(t *testing.T) {
 	for i, f := range s.Feeds {
 		if f.Name == "lab-evil" {
 			found = true
-			// Same file as mounted at /etc/mailgate/feeds in the container.
+			// Same file as mounted at /etc/scalemail/feeds in the container.
 			s.Feeds[i].Path = filepath.Join("../../../lab/feeds", filepath.Base(f.Path))
 		}
 	}

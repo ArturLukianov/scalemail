@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // TestOrgSnapshot: every plugin of one message sees the same context, even

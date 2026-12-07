@@ -19,7 +19,7 @@ import (
 	_ "golang.org/x/image/tiff" // register decoder
 	_ "golang.org/x/image/webp" // register decoder
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // QR is the extract-qr plugin: QR codes in image attachments, inline images

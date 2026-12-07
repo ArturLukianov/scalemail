@@ -285,7 +285,7 @@ func TestFetchSendsNothingExtra(t *testing.T) {
 		if h.Get("Cookie") != "" || h.Get("Authorization") != "" || h.Get("Referer") != "" {
 			t.Errorf("sent cookie, credentials or referer: %v", h)
 		}
-		if h.Get("User-Agent") == "" || strings.Contains(strings.ToLower(h.Get("User-Agent")), "mailgate") {
+		if h.Get("User-Agent") == "" || strings.Contains(strings.ToLower(h.Get("User-Agent")), "scalemail") {
 			t.Errorf("user agent %q", h.Get("User-Agent"))
 		}
 	}

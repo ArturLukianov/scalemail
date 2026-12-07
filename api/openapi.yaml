@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Mailgate API
+  title: Scalemail API
   version: 0.1.0
   description: >
     Read and act on what the gateway has processed. Served by the gateway

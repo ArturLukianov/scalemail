@@ -8,7 +8,7 @@ import (
 	"github.com/emersion/go-msgauth/authres"
 	"github.com/emersion/go-msgauth/dmarc"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 type dmarcOutcome struct {

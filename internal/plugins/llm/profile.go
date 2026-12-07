@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // orgProfile is the company context as the model reads it. Field names are

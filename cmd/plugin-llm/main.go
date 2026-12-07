@@ -19,12 +19,12 @@ import (
 	"syscall"
 	"time"
 
-	"mailgate/internal/pluginrpc"
-	"mailgate/internal/plugins/llm"
+	"scalemail/internal/pluginrpc"
+	"scalemail/internal/plugins/llm"
 )
 
 func main() {
-	configPath := flag.String("config", envOr("PLUGIN_LLM_CONFIG", "/etc/mailgate/plugin-llm.yaml"), "path to the configuration file")
+	configPath := flag.String("config", envOr("PLUGIN_LLM_CONFIG", "/etc/scalemail/plugin-llm.yaml"), "path to the configuration file")
 	listen := flag.String("listen", envOr("PLUGIN_LLM_LISTEN", "0.0.0.0:9000"), "gRPC listen address")
 	health := flag.Bool("healthcheck", false, "ask the plugin at -listen to describe itself and exit 0 if it answers (for the container health check)")
 	flag.Parse()

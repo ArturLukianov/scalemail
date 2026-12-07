@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	pb "mailgate/gen/mailgate/plugin/v1"
-	"mailgate/internal/core"
+	pb "scalemail/gen/scalemail/plugin/v1"
+	"scalemail/internal/core"
 )
 
 func TestEnumsMatch(t *testing.T) {

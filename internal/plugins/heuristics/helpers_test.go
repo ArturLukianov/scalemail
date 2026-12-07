@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins/extract"
-	"mailgate/internal/plugins/normalize"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins/extract"
+	"scalemail/internal/plugins/normalize"
 )
 
 // labSettings mirror the heuristics entry of lab/gateway.yaml;

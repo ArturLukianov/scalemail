@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"mailgate/internal/core"
-	"mailgate/internal/quarantine"
-	"mailgate/internal/store"
+	"scalemail/internal/core"
+	"scalemail/internal/quarantine"
+	"scalemail/internal/store"
 )
 
 var (

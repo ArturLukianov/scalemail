@@ -3,15 +3,15 @@
 // violations and console errors, and writes screenshots of every page in
 // light and dark theme to docs/screenshots/.
 //
-//   MAILGATE_URL=http://127.0.0.1:18081 pnpm screenshots
+//   SCALEMAIL_URL=http://127.0.0.1:18081 pnpm screenshots
 //
 // The gateway should hold seed data (gateway -seed 300). With
-// MAILGATE_ACTIONS=1 it also releases and deletes one held message each.
+// SCALEMAIL_ACTIONS=1 it also releases and deletes one held message each.
 import { mkdirSync } from "node:fs"
 import path from "node:path"
 import { chromium } from "@playwright/test"
 
-const base = process.env.MAILGATE_URL ?? "http://127.0.0.1:8080"
+const base = process.env.SCALEMAIL_URL ?? "http://127.0.0.1:8080"
 const out = path.resolve(import.meta.dirname, "../../docs/screenshots")
 mkdirSync(out, { recursive: true })
 
@@ -187,7 +187,7 @@ for (const theme of ["light", "dark"]) {
     }
   }
 
-  if (theme === "light" && process.env.MAILGATE_ACTIONS === "1") {
+  if (theme === "light" && process.env.SCALEMAIL_ACTIONS === "1") {
     const heldNow = (await api("/api/messages?state=held&limit=2")).items
     // Release: no mail server listens on the reinject address here, so the
     // gateway answers 502 and the message stays held; the UI must show the error.

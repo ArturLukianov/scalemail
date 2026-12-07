@@ -21,7 +21,7 @@ import (
 
 	"github.com/d--j/go-milter"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // Processor runs the pipeline. *pipeline.Engine implements it.
@@ -33,7 +33,7 @@ type Config struct {
 	Pipeline   Processor
 	Recorder   core.Recorder
 	Quarantine core.QuarantineStore
-	// HeaderPrefix names the headers we add, e.g. "X-Mailgate".
+	// HeaderPrefix names the headers we add, e.g. "X-Scalemail".
 	HeaderPrefix string
 	// MaxMessageBytes bounds the buffered message. Postfix enforces its own
 	// message_size_limit first; this is the gateway's own guard.
@@ -63,7 +63,7 @@ type Server struct {
 
 func New(cfg Config) *Server {
 	if cfg.HeaderPrefix == "" {
-		cfg.HeaderPrefix = "X-Mailgate"
+		cfg.HeaderPrefix = "X-Scalemail"
 	}
 	if cfg.MaxMessageBytes <= 0 {
 		cfg.MaxMessageBytes = DefaultMaxMessageBytes

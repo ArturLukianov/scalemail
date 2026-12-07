@@ -4,7 +4,7 @@ A remote gateway plugin (`cmd/plugin-llm`, code in `internal/plugins/llm`)
 that asks a language model whether a message is phishing or fraud. The
 gateway reaches it over gRPC at `plugin-llm:9000` on the mail network; it
 publishes no ports. Configuration: `config.example.yaml` in this directory,
-mounted at `/etc/mailgate/plugin-llm.yaml`.
+mounted at `/etc/scalemail/plugin-llm.yaml`.
 
 Backends, tried in the order given by `order` or `PLUGIN_LLM_ORDER`:
 
@@ -100,6 +100,6 @@ round(score for the verdict x confidence)), `LLM-INJECTION-ATTEMPT`
 To try a real model without the lab:
 
 ```sh
-MAILGATE_OLLAMA_URL=http://127.0.0.1:11434/v1 MAILGATE_OLLAMA_MODEL=qwen3:8b \
+SCALEMAIL_OLLAMA_URL=http://127.0.0.1:11434/v1 SCALEMAIL_OLLAMA_MODEL=qwen3:8b \
   go test -run TestOllamaLive -v ./internal/plugins/llm/
 ```

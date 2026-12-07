@@ -3,7 +3,7 @@ package heuristics
 import (
 	"strings"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // executableExts run code when opened on Windows, macOS or with a common

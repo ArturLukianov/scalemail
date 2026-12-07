@@ -16,8 +16,8 @@ import (
 
 	"github.com/expr-lang/expr/vm"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
 )
 
 // Bounds on what plugins can add to one message. A misbehaving or remote

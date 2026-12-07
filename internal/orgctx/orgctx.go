@@ -24,7 +24,7 @@ import (
 	"golang.org/x/net/idna"
 	"golang.org/x/net/publicsuffix"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // Limits are the bounds Normalize enforces. The API publishes them so that

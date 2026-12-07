@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // The two stores below stand in until the database and the quarantine of

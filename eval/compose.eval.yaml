@@ -1,5 +1,5 @@
 # Additions to the lab for the measurements, used by eval/run.sh on top of
-# compose.yaml and compose.lab.yaml (same project, "mailgate").
+# compose.yaml and compose.lab.yaml (same project, "scalemail").
 services:
   # Ollama on the host listens on 127.0.0.1 only, which containers cannot
   # reach. This forwarder runs in the host's network namespace and listens
@@ -20,4 +20,4 @@ services:
     volumes:
       # Replaces the mount of compose.lab.yaml (same target): the backend
       # and model of the configuration being measured.
-      - ${PLUGIN_LLM_CONFIG:-./deploy/plugin-llm/config.example.yaml}:/etc/mailgate/plugin-llm.yaml:ro
+      - ${PLUGIN_LLM_CONFIG:-./deploy/plugin-llm/config.example.yaml}:/etc/scalemail/plugin-llm.yaml:ro

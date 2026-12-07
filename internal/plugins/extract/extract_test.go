@@ -12,8 +12,8 @@ import (
 	"github.com/makiuchi-d/gozxing"
 	"github.com/makiuchi-d/gozxing/qrcode"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
 )
 
 func TestRegistered(t *testing.T) {

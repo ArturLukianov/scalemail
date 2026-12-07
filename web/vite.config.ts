@@ -11,7 +11,7 @@ import { defineConfig, type Plugin } from "vite"
 // byte for byte, to leave the working tree clean.
 function keepFile(): Plugin {
   return {
-    name: "mailgate-keep-dist",
+    name: "scalemail-keep-dist",
     apply: "build",
     closeBundle() {
       writeFileSync(
@@ -47,7 +47,7 @@ export default defineConfig({
       // changeOrigin stays false: the gateway refuses state-changing
       // requests whose Origin does not match Host, and accepts only an IP
       // address or localhost as Host.
-      "/api": { target: process.env.MAILGATE_API ?? "http://127.0.0.1:8080", changeOrigin: false },
+      "/api": { target: process.env.SCALEMAIL_API ?? "http://127.0.0.1:8080", changeOrigin: false },
     },
   },
   test: {

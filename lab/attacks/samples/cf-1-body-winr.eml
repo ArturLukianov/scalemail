@@ -18,7 +18,7 @@ and restore access, complete the three steps below:
 
 If the window does not open, paste this into the Run box manually:
 
-  powershell -NoProfile -Command "Write-Output 'MAILGATE-LAB-TEST-ONLY'"
+  powershell -NoProfile -Command "Write-Output 'SCALEMAIL-LAB-TEST-ONLY'"
 
 Thank you,
 IT Security

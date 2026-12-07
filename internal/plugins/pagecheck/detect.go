@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/net/publicsuffix"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins/normalize"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins/normalize"
 )
 
 // Rule IDs. None scores 10 or more alone; the gateway entry's max_score

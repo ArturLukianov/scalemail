@@ -8,7 +8,7 @@ import (
 	"path"
 	"strings"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // URLs is the extract-urls plugin: URLs from plain text, from HTML

@@ -5,7 +5,7 @@
 ;(function () {
   var t = "system"
   try {
-    t = localStorage.getItem("mailgate-theme") || "system"
+    t = localStorage.getItem("scalemail-theme") || "system"
   } catch (e) {
     // storage disabled
   }

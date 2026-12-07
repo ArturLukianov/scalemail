@@ -8,7 +8,7 @@ import (
 
 	gomessage "github.com/emersion/go-message"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // The extractors keep only the detected type of an attachment, not its

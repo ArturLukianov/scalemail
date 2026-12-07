@@ -7,9 +7,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
-	"mailgate/internal/plugins/extract"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
+	"scalemail/internal/plugins/extract"
 )
 
 func TestDomain(t *testing.T) {

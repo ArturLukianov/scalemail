@@ -15,8 +15,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	pb "mailgate/gen/mailgate/plugin/v1"
-	"mailgate/internal/core"
+	pb "scalemail/gen/scalemail/plugin/v1"
+	"scalemail/internal/core"
 )
 
 // MaxMessageBytes bounds one RPC in either direction. It has to hold a whole

@@ -1,4 +1,4 @@
-# Mailgate architecture
+# Scalemail architecture
 
 Course project "Securing e-mail against common and modern attacks": a mail
 server (Postfix, Dovecot) with our own filtering gateway. This document is the
@@ -56,7 +56,7 @@ service) so that parallel work merges cleanly.
 
 ## The plugin contract
 
-`proto/mailgate/plugin/v1/plugin.proto` is the authority; `internal/core`
+`proto/scalemail/plugin/v1/plugin.proto` is the authority; `internal/core`
 mirrors it in Go. A plugin implements
 
 ```go
@@ -185,7 +185,7 @@ What the milter does with the verdict:
 
 | Disposition | SMTP result | Extra |
 |---|---|---|
-| accept | deliver | adds `X-Mailgate-ID`, `-Score`, `-Verdict` and `header:` annotations; removes such headers if the sender supplied them |
+| accept | deliver | adds `X-Scalemail-ID`, `-Score`, `-Verdict` and `header:` annotations; removes such headers if the sender supplied them |
 | tag | deliver | same, and prefixes the subject with `[SUSPICIOUS]` |
 | quarantine | accepts, then discards | raw message stored by `core.QuarantineStore`; release re-injects through postfix:10025 |
 | reject | `550 5.7.1` with the message ID, no rule details | |
@@ -424,7 +424,7 @@ capped.
 
 ## Conventions
 
-- Go 1.26, module `mailgate`. Logging with `log/slog`, structured, no message
+- Go 1.26, module `scalemail`. Logging with `log/slog`, structured, no message
   bodies in logs. Errors wrapped with `%w`. `context.Context` first.
 - New dependencies are fine when they save real work; prefer maintained,
   pure-Go libraries (the gateway is built with `CGO_ENABLED=0`).

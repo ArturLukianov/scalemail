@@ -12,7 +12,7 @@ GATEWAY_UID=65532 # "nonroot" in the gateway image
 
 if [ ! -f "$CERTS/privkey.pem" ]; then
     openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
-        -keyout "$CERTS/ca.key" -out "$CERTS/ca.pem" -subj "/CN=Mailgate Lab CA" 2>/dev/null
+        -keyout "$CERTS/ca.key" -out "$CERTS/ca.pem" -subj "/CN=Scalemail Lab CA" 2>/dev/null
     openssl req -newkey rsa:2048 -nodes \
         -keyout "$CERTS/privkey.pem" -out /tmp/mail.csr -subj "/CN=mail.corp.test" 2>/dev/null
     printf 'subjectAltName=DNS:mail.corp.test\nextendedKeyUsage=serverAuth\n' > /tmp/ext

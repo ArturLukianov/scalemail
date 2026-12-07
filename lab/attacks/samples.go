@@ -260,14 +260,14 @@ SecureShield Billing Team`))
 		Min: "tag", Sender: "attacker", Wording: true, build: func(b *builder) []byte {
 			return message("Finance Team <finance@evil.test>", alice, "Q4 budget document shared with you", nil, html(`<html><body>
 <p>Hi Alice,</p><p>The Q4 budget review document has been shared with you. Review it and confirm your department figures by Friday.</p>
-<p><a href="https://docs.google.com/forms/d/e/1FAIpQLSf-MAILGATE-LAB-EXAMPLE/viewform">Open the shared document</a></p>
+<p><a href="https://docs.google.com/forms/d/e/1FAIpQLSf-SCALEMAIL-LAB-EXAMPLE/viewform">Open the shared document</a></p>
 <p>Finance Team</p></body></html>`))
 		}},
 	{ID: "ls-2-open-redirect", Technique: "Legitimate services", Variant: "open-redirect style link through a well-known domain",
 		Min: "tag", Sender: "attacker", build: func(b *builder) []byte {
 			return message("Corp Benefits <benefits@evil.test>", alice, "Open enrollment closes today", nil, html(`<html><body>
 <p>Open enrollment for 2027 benefits closes today. Review your selections:</p>
-<p><a href="https://www.google.com/url?q=https%3A%2F%2Fbenefits-portal.evil.test%2Fenroll&amp;sa=D&amp;usg=AOvVaw0MAILGATE">Review my benefits</a></p>
+<p><a href="https://www.google.com/url?q=https%3A%2F%2Fbenefits-portal.evil.test%2Fenroll&amp;sa=D&amp;usg=AOvVaw0SCALEMAIL">Review my benefits</a></p>
 </body></html>`))
 		}},
 	{ID: "ls-3-ip-host", Technique: "Legitimate services", Variant: "link whose host is a bare IP address",
@@ -555,7 +555,7 @@ Partner DevOps`))
 	{ID: "lg-2-newsletter-redirect", Technique: "Legitimate", Variant: "newsletter with tracking redirect links",
 		Legit: true, Min: "accept", Sender: "partner", build: func(b *builder) []byte {
 			track := func(target string) string {
-				return "https://click.news.partner.test/ls/click?upn=u001.MAILGATE&amp;u=" + strings.NewReplacer(":", "%3A", "/", "%2F").Replace(target)
+				return "https://click.news.partner.test/ls/click?upn=u001.SCALEMAIL&amp;u=" + strings.NewReplacer(":", "%3A", "/", "%2F").Replace(target)
 			}
 			return message("Partner News <news@partner.test>", alice, "Partner newsletter: December", []string{"List-Unsubscribe: <https://news.partner.test/unsub?u=1>"}, html(`<html><body>
 <h1>December at Partner</h1>

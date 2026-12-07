@@ -3,7 +3,7 @@ import * as React from "react"
 // public/theme.js applies the stored theme before the first paint; it is a
 // separate file because the Content-Security-Policy forbids inline scripts.
 // Keep the key and the logic in step with it.
-const STORAGE_KEY = "mailgate-theme"
+const STORAGE_KEY = "scalemail-theme"
 
 export type Theme = "light" | "dark" | "system"
 

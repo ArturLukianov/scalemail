@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 var testNow = time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)

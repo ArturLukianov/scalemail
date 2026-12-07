@@ -16,7 +16,7 @@ import (
 
 	"golang.org/x/text/encoding/htmlindex"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // Bounds on what one message may put into the database. Everything here is

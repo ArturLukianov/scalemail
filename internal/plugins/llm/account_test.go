@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // fixedBackend answers every request with the same verdict and counts the

@@ -3,8 +3,8 @@ package heuristics
 import (
 	"testing"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins/trust"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins/trust"
 )
 
 func trustedOrg(t *testing.T) *core.OrgContext {

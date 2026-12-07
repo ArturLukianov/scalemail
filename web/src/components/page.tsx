@@ -144,7 +144,7 @@ export function Callout({ children, className }: { children: React.ReactNode; cl
   )
 }
 
-const PANEL_KEY = "mailgate-panel-width"
+const PANEL_KEY = "scalemail-panel-width"
 const MIN_W = 440
 
 function clampWidth(w: number) {

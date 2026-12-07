@@ -15,7 +15,6 @@ import {
   RadarIcon,
   RssIcon,
   ScaleIcon,
-  ShieldHalfIcon,
   SlidersHorizontalIcon,
   SunIcon,
 } from "lucide-react"
@@ -59,7 +58,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/policy/, "Policy"],
 ]
 
-const SIDEBAR_KEY = "mailgate-sidebar"
+const SIDEBAR_KEY = "scalemail-sidebar"
 
 function useSidebarState(): [boolean, (v: boolean) => void] {
   const [expanded, setExpanded] = React.useState(() => {
@@ -218,8 +217,8 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
         {expanded ? (
           <>
             <NavLink to="/" className="flex items-center gap-2.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <ShieldHalfIcon className="size-5 text-brand" />
-              <span className="text-lg font-semibold tracking-tight text-brand">Mailgate</span>
+              <Logo className="size-6" />
+              <span className="text-lg font-semibold tracking-tight text-brand">Scalemail</span>
             </NavLink>
             <button
               type="button"
@@ -324,13 +323,27 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
   )
 }
 
+/** Six armour scales in the shape of an envelope flap. */
+export function Logo({ className }: { className?: string }) {
+  const scale = (x: number, y: number) => `M${x} ${y}h8v5a4 4 0 0 1 -8 0z`
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <g stroke="var(--background)" strokeWidth="1.6" strokeLinejoin="round">
+        <path d={scale(12, 19.5)} fill="#15803d" />
+        <path d={scale(8, 13) + scale(16, 13)} fill="#22a34a" />
+        <path d={scale(4, 6.5) + scale(12, 6.5) + scale(20, 6.5)} fill="#4ade80" />
+      </g>
+    </svg>
+  )
+}
+
 export function Layout() {
   const { pathname } = useLocation()
-  const title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? "Mailgate"
+  const title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? "Scalemail"
   const [expanded, setExpanded] = useSidebarState()
 
   React.useEffect(() => {
-    document.title = `${title} · Mailgate`
+    document.title = `${title} · Scalemail`
   }, [title])
 
   React.useEffect(() => {

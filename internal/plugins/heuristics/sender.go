@@ -4,8 +4,8 @@ import (
 	"strings"
 	"unicode"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins/normalize"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins/normalize"
 )
 
 // protectedDomain is a protected domain in every form the comparisons need.

@@ -9,8 +9,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"mailgate/internal/core"
-	"mailgate/internal/orgctx"
+	"scalemail/internal/core"
+	"scalemail/internal/orgctx"
 )
 
 type Config struct {
@@ -54,7 +54,7 @@ type Policy struct {
 	// is outbound, everything else is inbound.
 	LocalDomains []string `yaml:"local_domains"`
 	// HeaderPrefix names the headers added to delivered mail,
-	// e.g. "X-Mailgate" gives X-Mailgate-Score.
+	// e.g. "X-Scalemail" gives X-Scalemail-Score.
 	HeaderPrefix string `yaml:"header_prefix"`
 }
 
@@ -155,11 +155,11 @@ func Parse(data []byte) (*Config, error) {
 func Default() *Config {
 	return &Config{
 		Listen:     Listen{Milter: "tcp://0.0.0.0:6785", HTTP: "127.0.0.1:8080"},
-		Database:   Database{Driver: "sqlite", DSN: "/var/lib/mailgate/mailgate.db"},
-		Quarantine: Quarantine{Dir: "/var/lib/mailgate/quarantine"},
+		Database:   Database{Driver: "sqlite", DSN: "/var/lib/scalemail/scalemail.db"},
+		Quarantine: Quarantine{Dir: "/var/lib/scalemail/quarantine"},
 		Policy: Policy{
 			Thresholds:   Thresholds{Tag: 5, Quarantine: 10, Reject: 20},
-			HeaderPrefix: "X-Mailgate",
+			HeaderPrefix: "X-Scalemail",
 		},
 	}
 }

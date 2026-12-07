@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // AnnotationAccountTopic says that a message is account mail: a password

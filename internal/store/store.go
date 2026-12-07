@@ -19,7 +19,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 var ErrNotFound = errors.New("store: not found")

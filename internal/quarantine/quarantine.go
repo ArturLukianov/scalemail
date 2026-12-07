@@ -18,8 +18,8 @@ import (
 	"sync"
 	"time"
 
-	"mailgate/internal/core"
-	"mailgate/internal/store"
+	"scalemail/internal/core"
+	"scalemail/internal/store"
 )
 
 var (
@@ -81,7 +81,7 @@ func New(opts Options) (*Q, error) {
 	if opts.HeloName == "" {
 		opts.HeloName, _ = os.Hostname()
 		if opts.HeloName == "" {
-			opts.HeloName = "mailgate"
+			opts.HeloName = "scalemail"
 		}
 	}
 	if opts.SMTPTimeout <= 0 {

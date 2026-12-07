@@ -8,7 +8,7 @@ import (
 	"sort"
 	"sync"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // Factory builds a plugin from its settings. decode fills a struct from the

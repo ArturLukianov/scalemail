@@ -3,8 +3,8 @@ package heuristics
 import (
 	"strings"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins/normalize"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins/normalize"
 )
 
 // builtinShorteners are services whose only purpose is to redirect. Link

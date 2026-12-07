@@ -18,10 +18,10 @@ listen:
 
 database:
   driver: sqlite
-  dsn: /var/lib/mailgate/@DB@ # one database per configuration and run
+  dsn: /var/lib/scalemail/@DB@ # one database per configuration and run
 
 quarantine:
-  dir: /var/lib/mailgate/eval-quarantine
+  dir: /var/lib/scalemail/eval-quarantine
   reinject: postfix:10025
 
 policy:
@@ -30,7 +30,7 @@ policy:
     quarantine: 10
     reject: 20
   local_domains: [corp.test]
-  header_prefix: X-Mailgate
+  header_prefix: X-Scalemail
 
 plugins:
   - name: mime
@@ -67,10 +67,10 @@ plugins:
     phase: network
     enabled: @IOC@
     settings:
-      cache_dir: /var/lib/mailgate/feeds
+      cache_dir: /var/lib/scalemail/feeds
       refresh: 1h
       feeds:
-        - {name: lab-evil, type: plainlist, path: /etc/mailgate/feeds/evil-test.txt, refresh: 1m}
+        - {name: lab-evil, type: plainlist, path: /etc/scalemail/feeds/evil-test.txt, refresh: 1m}
 
   - name: llm
     type: grpc

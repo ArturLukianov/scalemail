@@ -15,8 +15,8 @@ import (
 	"strconv"
 	"strings"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
 )
 
 const (

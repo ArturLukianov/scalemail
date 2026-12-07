@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
 )
 
 func decoder(s settings) func(any) error {

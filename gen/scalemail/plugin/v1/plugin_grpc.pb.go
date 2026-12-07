@@ -9,7 +9,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             (unknown)
-// source: mailgate/plugin/v1/plugin.proto
+// source: scalemail/plugin/v1/plugin.proto
 
 package pluginv1
 
@@ -26,8 +26,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PluginService_Describe_FullMethodName = "/mailgate.plugin.v1.PluginService/Describe"
-	PluginService_Process_FullMethodName  = "/mailgate.plugin.v1.PluginService/Process"
+	PluginService_Describe_FullMethodName = "/scalemail.plugin.v1.PluginService/Describe"
+	PluginService_Process_FullMethodName  = "/scalemail.plugin.v1.PluginService/Process"
 )
 
 // PluginServiceClient is the client API for PluginService service.
@@ -153,7 +153,7 @@ func _PluginService_Process_Handler(srv interface{}, ctx context.Context, dec fu
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var PluginService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "mailgate.plugin.v1.PluginService",
+	ServiceName: "scalemail.plugin.v1.PluginService",
 	HandlerType: (*PluginServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -166,5 +166,5 @@ var PluginService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "mailgate/plugin/v1/plugin.proto",
+	Metadata: "scalemail/plugin/v1/plugin.proto",
 }

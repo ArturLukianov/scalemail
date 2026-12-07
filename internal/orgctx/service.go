@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // Sources of the value in force.

@@ -1,6 +1,6 @@
 # Configuration of plugin-llm, the LLM analyzer served as a remote plugin.
 # The gateway passes no settings to remote plugins: this file is mounted into
-# the plugin-llm container at /etc/mailgate/plugin-llm.yaml.
+# the plugin-llm container at /etc/scalemail/plugin-llm.yaml.
 #
 # Environment: API keys come from the variable each backend names (never put
 # a key in this file). PLUGIN_LLM_ORDER=deepseek,local overrides "order";

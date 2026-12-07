@@ -11,8 +11,8 @@ import (
 
 	"github.com/d--j/go-milter"
 
-	"mailgate/internal/core"
-	"mailgate/internal/pipeline"
+	"scalemail/internal/core"
+	"scalemail/internal/pipeline"
 )
 
 // SubjectTag is put in front of the subject of tagged mail.

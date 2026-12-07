@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
-	"mailgate/internal/quarantine/quarantinetest"
-	"mailgate/internal/store"
+	"scalemail/internal/core"
+	"scalemail/internal/quarantine/quarantinetest"
+	"scalemail/internal/store"
 )
 
 const testRaw = "From: a@partner.test\r\nTo: alice@corp.test\r\nSubject: held\r\n\r\nline one\r\n.dot line\r\n"

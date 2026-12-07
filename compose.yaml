@@ -1,6 +1,6 @@
 # The mail stack: Postfix, Dovecot and the gateway. The same file runs the
 # local lab (with compose.lab.yaml on top) and the real deployment.
-name: mailgate
+name: scalemail
 
 services:
   postfix:
@@ -14,7 +14,7 @@ services:
       REINJECT_FROM: 10.77.0.20/32
     volumes:
       - certs:/certs:ro
-      - ${USERS_FILE}:/etc/mailgate/users:ro
+      - ${USERS_FILE}:/etc/scalemail/users:ro
       - postfix-spool:/var/spool/postfix
     ports:
       - "${BIND_ADDR:-0.0.0.0}:${SMTP_PORT:-25}:25"
@@ -37,7 +37,7 @@ services:
     restart: unless-stopped
     volumes:
       - certs:/certs:ro
-      - ${USERS_FILE}:/etc/mailgate/users:ro
+      - ${USERS_FILE}:/etc/scalemail/users:ro
       - vmail:/var/vmail
     ports:
       - "${BIND_ADDR:-0.0.0.0}:${IMAPS_PORT:-993}:993"
@@ -53,8 +53,8 @@ services:
     # Messages in progress get up to 55 s to finish on shutdown.
     stop_grace_period: 1m
     volumes:
-      - ${GATEWAY_CONFIG}:/etc/mailgate/config.yaml:ro
-      - gateway-data:/var/lib/mailgate
+      - ${GATEWAY_CONFIG}:/etc/scalemail/config.yaml:ro
+      - gateway-data:/var/lib/scalemail
     ports:
       # The web UI has no login: it is published on the host's loopback only.
       # From another machine: ssh -L 8080:127.0.0.1:8080 <host>
@@ -74,7 +74,7 @@ services:
     profiles: [pagecheck]
     restart: unless-stopped
     volumes:
-      - ${PAGECHECK_CONFIG:-./deploy/plugin-pagecheck/config.example.yaml}:/etc/mailgate/plugin-pagecheck.yaml:ro
+      - ${PAGECHECK_CONFIG:-./deploy/plugin-pagecheck/config.example.yaml}:/etc/scalemail/plugin-pagecheck.yaml:ro
     networks:
       mail:
         ipv4_address: 10.77.0.22

@@ -1,4 +1,4 @@
-You are working on Mailgate, a mail filtering gateway written in Go for a
+You are working on Scalemail, a mail filtering gateway written in Go for a
 university course project. Read `docs/architecture.md` first: it is the
 contract, and the paths marked frozen there must not be changed. If the
 contract blocks you, stop and report what is missing instead of changing it.
@@ -38,7 +38,7 @@ gateway runs the configured plugins and answers with a verdict.
   how the lab exercises every disposition before real analyzers exist.
 - Lab: set `MILTER=inet:10.77.0.20:6785` in `lab/lab.env`, enable
   `debug-header` in `lab/gateway.yaml`, and extend `lab/smoke.sh` with one
-  check per disposition, a check that client-supplied `X-Mailgate-*` headers
+  check per disposition, a check that client-supplied `X-Scalemail-*` headers
   are removed, and a check that mail is deferred (451) while the gateway is
   stopped.
 

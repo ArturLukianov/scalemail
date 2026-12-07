@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // defaultUrgencyPhrases are the wording of credential, payment and deadline

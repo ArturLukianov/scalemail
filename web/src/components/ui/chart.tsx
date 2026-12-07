@@ -81,7 +81,7 @@ function ChartContainer({
   )
 }
 
-// Mailgate: upstream renders a ChartStyle <style> element here, which the
+// Scalemail: upstream renders a ChartStyle <style> element here, which the
 // gateway's Content-Security-Policy (style-src 'self', no 'unsafe-inline')
 // blocks. The colours are set as custom properties through the style prop
 // instead; React applies it through the CSSOM, which CSP does not restrict.

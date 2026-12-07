@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 var phishMail = mail{

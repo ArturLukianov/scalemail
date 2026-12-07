@@ -15,7 +15,7 @@ import (
 )
 
 // UserAgent is sent with every feed download.
-const UserAgent = "mailgate-feeds/1.0"
+const UserAgent = "scalemail-feeds/1.0"
 
 var (
 	errNotModified = errors.New("not modified")

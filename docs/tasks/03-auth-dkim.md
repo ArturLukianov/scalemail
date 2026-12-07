@@ -1,4 +1,4 @@
-You are working on Mailgate, a mail filtering gateway written in Go for a
+You are working on Scalemail, a mail filtering gateway written in Go for a
 university course project. Read `docs/architecture.md` first: it is the
 contract, and the paths marked frozen there must not be changed. If the
 contract blocks you, stop and report what is missing instead of changing it.
@@ -40,7 +40,7 @@ users send.
   settings and returns `header:DKIM-Signature`. Refuses to start if the key
   file is missing or readable by others.
 - Lab: enable both in `lab/gateway.yaml` (key at
-  `/etc/mailgate/dkim/corp.test.lab.key`, selector `lab`). Add a small tool
+  `/etc/scalemail/dkim/corp.test.lab.key`, selector `lab`). Add a small tool
   `cmd/labsend` (or a script around swaks) that sends a DKIM-signed message as
   `partner.test` using `/dkim/partner.test.lab.key`, and extend
   `lab/smoke.sh`: signed mail from partner passes all three checks; attacker

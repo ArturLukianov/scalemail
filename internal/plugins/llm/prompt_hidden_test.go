@@ -3,7 +3,7 @@ package llm
 import (
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // The extractor moves text hidden by styling into the hidden_text attribute.

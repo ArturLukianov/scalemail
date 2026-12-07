@@ -1,4 +1,4 @@
-module mailgate
+module scalemail
 
 go 1.26.5
 

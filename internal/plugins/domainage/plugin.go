@@ -27,9 +27,9 @@ import (
 	"golang.org/x/net/publicsuffix"
 	"golang.org/x/sync/singleflight"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins"
-	"mailgate/internal/plugins/normalize"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins"
+	"scalemail/internal/plugins/normalize"
 )
 
 const (
@@ -100,9 +100,9 @@ func DefaultSettings() Settings {
 		NegativeTTL:      6 * time.Hour,
 		ErrorTTL:         10 * time.Minute,
 		CacheSize:        20000,
-		CacheFile:        "/var/lib/mailgate/domain-age/cache.json",
+		CacheFile:        "/var/lib/scalemail/domain-age/cache.json",
 		BootstrapURL:     "https://data.iana.org/rdap/dns.json",
-		BootstrapFile:    "/var/lib/mailgate/domain-age/rdap-dns.json",
+		BootstrapFile:    "/var/lib/scalemail/domain-age/rdap-dns.json",
 		BootstrapRefresh: 7 * 24 * time.Hour,
 		MaxResponseBytes: 256 << 10,
 		MaxConcurrent:    8,

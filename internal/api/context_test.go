@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/orgctx"
+	"scalemail/internal/orgctx"
 )
 
 // withContext gives the test API a context service on the test database.
@@ -54,7 +54,7 @@ func (e *env) send(method, body string, header map[string]string, noSpec bool) *
 	return rec
 }
 
-var jsonWrite = map[string]string{"Content-Type": "application/json", CSRFHeader: "mailgate-ui"}
+var jsonWrite = map[string]string{"Content-Type": "application/json", CSRFHeader: "scalemail-ui"}
 
 const goodContext = `{"name":"Corp","domains":["corp.test"],
  "people":[{"name":"Alice Lab","address":"alice@corp.test","role":"CEO"}],

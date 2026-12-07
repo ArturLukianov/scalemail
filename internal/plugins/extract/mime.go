@@ -12,7 +12,7 @@ import (
 	"github.com/emersion/go-message/mail"
 	"github.com/emersion/go-message/textproto"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // MIME is the extract-mime plugin: body text, attachments with hashes and

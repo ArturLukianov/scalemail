@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // eachDB runs fn against SQLite always and against PostgreSQL when

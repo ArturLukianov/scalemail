@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	"mailgate/internal/core"
-	"mailgate/internal/orgctx"
+	"scalemail/internal/core"
+	"scalemail/internal/orgctx"
 )
 
 // ContextService is the company context the API shows and edits;

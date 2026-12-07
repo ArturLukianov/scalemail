@@ -15,11 +15,11 @@ import (
 	"github.com/pb33f/libopenapi"
 	validator "github.com/pb33f/libopenapi-validator"
 
-	"mailgate/internal/config"
-	"mailgate/internal/core"
-	"mailgate/internal/quarantine"
-	"mailgate/internal/quarantine/quarantinetest"
-	"mailgate/internal/store"
+	"scalemail/internal/config"
+	"scalemail/internal/core"
+	"scalemail/internal/quarantine"
+	"scalemail/internal/quarantine/quarantinetest"
+	"scalemail/internal/store"
 )
 
 const testConfig = `
@@ -195,7 +195,7 @@ func (e *env) do(r req) *httptest.ResponseRecorder {
 // post sends a state-changing request the way the front end does.
 func (e *env) post(method, target string) *httptest.ResponseRecorder {
 	e.t.Helper()
-	return e.do(req{method: method, target: target, header: map[string]string{CSRFHeader: "mailgate"}})
+	return e.do(req{method: method, target: target, header: map[string]string{CSRFHeader: "scalemail"}})
 }
 
 func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
@@ -436,8 +436,8 @@ func TestCrossSiteProtection(t *testing.T) {
 		t.Errorf("CORS headers sent: %v", rec.Header())
 	}
 
-	e2 := newEnv(t, func(o *Options) { o.AllowedHosts = []string{"mailgate.example"} })
-	if rec := e2.do(req{target: "/api/config", header: map[string]string{"Host": "mailgate.example"}}); rec.Code != 200 {
+	e2 := newEnv(t, func(o *Options) { o.AllowedHosts = []string{"scalemail.example"} })
+	if rec := e2.do(req{target: "/api/config", header: map[string]string{"Host": "scalemail.example"}}); rec.Code != 200 {
 		t.Errorf("allowed host: %d", rec.Code)
 	}
 }
@@ -578,7 +578,7 @@ func TestUI(t *testing.T) {
 	e := newEnv(t, nil)
 	for _, target := range []string{"/", "/messages/m1", "/quarantine"} {
 		rec := e.do(req{target: target})
-		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Mailgate</title>") ||
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Scalemail</title>") ||
 			!strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
 			t.Errorf("%s: %d %s", target, rec.Code, rec.Header().Get("Content-Type"))
 		}

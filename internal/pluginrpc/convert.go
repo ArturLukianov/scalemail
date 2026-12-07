@@ -5,8 +5,8 @@
 package pluginrpc
 
 import (
-	pb "mailgate/gen/mailgate/plugin/v1"
-	"mailgate/internal/core"
+	pb "scalemail/gen/scalemail/plugin/v1"
+	"scalemail/internal/core"
 )
 
 // The enums in core have the same numeric values as in plugin.proto, so they

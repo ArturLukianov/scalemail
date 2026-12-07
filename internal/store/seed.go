@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 type seedRule struct {

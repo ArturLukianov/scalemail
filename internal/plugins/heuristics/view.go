@@ -11,8 +11,8 @@ import (
 
 	"golang.org/x/net/publicsuffix"
 
-	"mailgate/internal/core"
-	"mailgate/internal/plugins/normalize"
+	"scalemail/internal/core"
+	"scalemail/internal/plugins/normalize"
 )
 
 // view is one message as the rules see it. It is built per call and holds

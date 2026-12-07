@@ -58,7 +58,7 @@ export function PolicyPage() {
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
             <Zone d="accept" range={`score < ${v(t.tag)}`} text="Delivered unchanged." />
-            <Zone d="tag" range={`${v(t.tag)} ≤ score < ${v(t.quarantine)}`} text="Delivered with X-Mailgate headers." />
+            <Zone d="tag" range={`${v(t.tag)} ≤ score < ${v(t.quarantine)}`} text="Delivered with X-Scalemail headers." />
             <Zone
               d="quarantine"
               range={`${v(t.quarantine)} ≤ score < ${v(t.reject)}`}

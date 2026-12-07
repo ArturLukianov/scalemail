@@ -35,7 +35,7 @@ import (
 
 // Marker is in every placeholder command and payload, so that a sample
 // that ends up somewhere it should not is easy to recognise.
-const Marker = "MAILGATE-LAB-TEST-ONLY"
+const Marker = "SCALEMAIL-LAB-TEST-ONLY"
 
 // date is fixed so that the generated files do not change between runs.
 const date = "Mon, 07 Dec 2026 09:00:00 +0000"

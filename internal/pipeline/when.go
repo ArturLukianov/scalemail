@@ -6,7 +6,7 @@ import (
 	"github.com/expr-lang/expr"
 	"github.com/expr-lang/expr/vm"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 // whenEnv builds the variables a `when` expression sees. The same shape is

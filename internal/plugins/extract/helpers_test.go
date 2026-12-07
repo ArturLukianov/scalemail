@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"mailgate/internal/core"
+	"scalemail/internal/core"
 )
 
 func loadMessage(t testing.TB, name string) *core.Message {

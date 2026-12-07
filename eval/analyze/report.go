@@ -14,7 +14,7 @@ func report(o options, results []*result, sa []saMsg, det, stg, lat, llm table) 
 	p := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
 	env := readKV(filepath.Join(o.dir, "env.txt"))
 
-	p("# Mailgate corpus measurements, %s", filepath.Base(o.dir))
+	p("# Scalemail corpus measurements, %s", filepath.Base(o.dir))
 	p("")
 	p("## How the numbers were made")
 	p("")

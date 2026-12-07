@@ -86,8 +86,8 @@ check() {
 }
 gw() { send partner --tls --from carol@partner.test --to alice@corp.test "$@"; }
 
-out=$(gw --header "Subject: $TOKEN gw-accept" --add-header "X-Mailgate-Verdict: accept" \
-    --add-header "X-Mailgate-Score: 0" --add-header "X-Mailgate-Spoof: yes")
+out=$(gw --header "Subject: $TOKEN gw-accept" --add-header "X-Scalemail-Verdict: accept" \
+    --add-header "X-Scalemail-Score: 0" --add-header "X-Scalemail-Spoof: yes")
 expect "gateway accepts clean mail" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
 out=$(gw --header "Subject: $TOKEN gw-tag" --add-header "X-Lab-Score: 6")
 expect "gateway accepts suspicious mail for tagging" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
@@ -102,14 +102,14 @@ expect "gateway defers when a tempfail plugin fails" '^<~\* +451 4\.7\.1 Tempora
 sleep 2
 accepted=$(fetch alice@corp.test "$TOKEN gw-accept")
 check "accepted mail has the verdict header" \
-    sh -c 'printf "%s\n" "$1" | grep -q "^X-Mailgate-Verdict: accept$"' _ "$accepted"
-check "sender's X-Mailgate-* headers are removed" sh -c '
-    [ "$(printf "%s\n" "$1" | grep -ci "^X-Mailgate-")" = 3 ] &&
-    ! printf "%s\n" "$1" | grep -qi "^X-Mailgate-Spoof:"' _ "$accepted"
+    sh -c 'printf "%s\n" "$1" | grep -q "^X-Scalemail-Verdict: accept$"' _ "$accepted"
+check "sender's X-Scalemail-* headers are removed" sh -c '
+    [ "$(printf "%s\n" "$1" | grep -ci "^X-Scalemail-")" = 3 ] &&
+    ! printf "%s\n" "$1" | grep -qi "^X-Scalemail-Spoof:"' _ "$accepted"
 tagged=$(fetch alice@corp.test "$TOKEN gw-tag")
 check "tagged mail is delivered with [SUSPICIOUS] subject" sh -c '
     printf "%s\n" "$1" | grep -q "^Subject: \[SUSPICIOUS\] $2 gw-tag$" &&
-    printf "%s\n" "$1" | grep -q "^X-Mailgate-Verdict: tag$"' _ "$tagged" "$TOKEN"
+    printf "%s\n" "$1" | grep -q "^X-Scalemail-Verdict: tag$"' _ "$tagged" "$TOKEN"
 check "quarantined mail is not delivered" test "$(in_mailbox alice@corp.test "$TOKEN gw-quarantine")" = 0
 # The API is published on the host's loopback. State-changing calls need the
 # X-Requested-With header (cross-site request protection).
