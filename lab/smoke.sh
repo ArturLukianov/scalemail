@@ -316,5 +316,17 @@ check "heuristics: newsletter is delivered untagged without HEUR findings" heur_
 check "heuristics: PDF report is delivered untagged without HEUR findings" heur_clean alice@corp.test pdf
 check "heuristics: alice's own mail as \"Alice Lab\" is delivered untagged" heur_clean bob@corp.test internal
 # --- end task 4 ---
+# --- task 14: domain age (domain-age plugin, lab RDAP server 10.77.0.40) ----
+# NOT YET RUN IN THE LAB. evil.test is a few days old in the lab RDAP
+# server, so mail from it gets DOMAIN-NEW-SENDER; partner.test is listed in
+# the company context and never looked up.
+out=$(send attacker --tls --from news@evil.test --to alice@corp.test \
+    --header "Subject: $TOKEN age-evil" --body "Hello Alice, did you get our catalogue?")
+expect "domain age: mail from the new evil.test is accepted" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
+sleep 2
+age_rule() { curl -s "$API/messages?rule=$2&q=$TOKEN%20$1" | grep -q '"id":"'; }
+check "domain age: API lists it under DOMAIN-NEW-SENDER" age_rule age-evil DOMAIN-NEW-SENDER
+check "domain age: partner mail has no DOMAIN-NEW-SENDER" sh -c "! curl -s '$API/messages?rule=DOMAIN-NEW-SENDER&q=$TOKEN%20inbound' | grep -q '\"id\":\"'"
+# --- end task 14 ---
 
 exit $failed
