@@ -99,6 +99,19 @@ func TestClickFix(t *testing.T) {
 		{"documentation with a copy button near miss", docsPage, map[string]int{}},
 		{"captcha look without any action near miss", `<html><title>Checking your browser</title><body>
 			<p>Verify you are human. This takes a few seconds and the page reloads by itself.</p></body></html>`, map[string]int{}},
+		{"Russian captcha with run steps", `<html><title>Проверка безопасности</title><body>
+			<p>Подтвердите, что вы не робот.</p><p>Нажмите Win и R, затем вставьте команду (Ctrl+V) в окно «Выполнить» и нажмите Enter.</p></body></html>`,
+			map[string]int{RuleFakeCaptcha: 7}},
+		{"Russian terminal steps without captcha words", `<html><title>Документ не открывается</title><body>
+			<p>Чтобы исправить ошибку отображения, откройте командную строку, вставьте строку ниже и нажмите Enter.</p></body></html>`,
+			map[string]int{RulePasteAndRun: 6}},
+		{"Chinese captcha with run steps", `<html><title>安全验证</title><body>
+			<p>请完成人机验证，证明您不是机器人。</p><p>按 Windows 键加 R，粘贴验证码并按回车。</p></body></html>`,
+			map[string]int{RuleFakeCaptcha: 7}},
+		{"Russian documentation near miss", `<html><title>Установка утилиты</title><body>
+			<p>Откройте терминал и вставьте команду установки, затем проверьте версию.</p></body></html>`, map[string]int{}},
+		{"Chinese documentation near miss", `<html><title>安装说明</title><body>
+			<p>打开终端，粘贴下面的安装命令，然后检查版本号。</p></body></html>`, map[string]int{}},
 	}
 	for _, c := range cases {
 		v := judgePage(t, c.html, "https://pages.zz.test/x")

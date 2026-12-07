@@ -49,15 +49,25 @@ const (
 
 var (
 	// The paste-and-run patterns mirror HEUR-PASTE-AND-RUN in the
-	// heuristics plugin, which the remote plugin does not import.
-	runDialog  = regexp.MustCompile(`\b(?:win|windows)(?:\s*logo)?(?:\s*key)?\s*(?:\+|and|&|plus)\s*(?:r|x)\b|\brun (?:dialog|box|prompt|window)\b|⊞\s*\+?\s*(?:r|x)\b`)
-	terminal   = regexp.MustCompile(`\b(?:terminal|powershell|command prompt|cmd(?:\.exe)?)\b`)
-	pasteKeys  = regexp.MustCompile(`\b(?:ctrl|control|cmd|command)\s*(?:\+|and)?\s*v\b|⌘\s*\+?\s*v\b|\bpaste\b`)
-	humanCheck = regexp.MustCompile(`verify (?:that )?you(?: are|'re) (?:a )?human|not a robot|captcha|human verification|verification step|prove (?:that )?you(?: are|'re) human|fix (?:the |this )?(?:display )?(?:error|issue|problem)|fix it`)
+	// heuristics plugin (its English, Russian and Chinese packs), which the
+	// remote plugin does not import. Go's \b knows only ASCII letters, so
+	// the Russian alternatives end on a non-letter explicitly.
+	runDialog = regexp.MustCompile(`\b(?:win|windows)(?:\s*logo)?(?:\s*key)?\s*(?:\+|and|&|plus)\s*(?:r|x)\b|\brun (?:dialog|box|prompt|window)\b|⊞\s*\+?\s*(?:r|x)\b` +
+		`|(?:win|windows)(?:\s*logo)?(?:\s*клавиш\p{L}*)?\s*(?:и|плюс)\s*(?:r|к)(?:[^\p{L}]|$)|окн\p{L}*\s+[«"']?выполнить` +
+		`|win(?:dows)?\s*(?:徽标)?键?\s*(?:和|加|\+)\s*r|[“"「]运行[”"」]\s*(?:对话框|窗口)|运行对话框|[「“"]執行[」”"](?:對話方塊|視窗)`)
+	terminal = regexp.MustCompile(`\b(?:terminal|powershell|command prompt|cmd(?:\.exe)?)\b` +
+		`|терминал|командн\p{L}*\s+строк|终端|終端|命令提示符|命令提示字元`)
+	pasteKeys = regexp.MustCompile(`\b(?:ctrl|control|cmd|command)\s*(?:\+|and)?\s*v\b|⌘\s*\+?\s*v\b|\bpaste\b` +
+		`|встав(?:ьте|ить|ите|ляйте|ь)(?:[^\p{L}]|$)|ctrl\s*\+?\s*м(?:[^\p{L}]|$)|粘贴|貼上`)
+	humanCheck = regexp.MustCompile(`verify (?:that )?you(?: are|'re) (?:a )?human|not a robot|captcha|human verification|verification step|prove (?:that )?you(?: are|'re) human|fix (?:the |this )?(?:display )?(?:error|issue|problem)|fix it` +
+		`|не\s+робот|подтверд\p{L}*,?\s+что\s+вы\s+человек|капч|проверк\p{L}*\s+(?:на\s+робота|безопасности\s+браузера|человека)|исправ\p{L}*\s+ошибк` +
+		`|不是机器人|不是機器人|人机验证|人機驗證|真人验证`)
 
 	// captchaWords is the look of a human check: the words a captcha or a
 	// Cloudflare-style interstitial shows.
-	captchaWords = regexp.MustCompile(`verify (?:that )?you(?: are|'re) (?:a )?human|verify you are not a (?:robot|bot)|i'?m not a robot|i am not a robot|not a robot|human verification|verification (?:step|required|failed)|complete (?:the )?(?:verification|captcha)|\b(?:re|h)?captcha\b|are you (?:a )?(?:robot|human)|press and hold|checking (?:if|that|whether) (?:the site connection is secure|you are (?:a )?human)`)
+	captchaWords = regexp.MustCompile(`verify (?:that )?you(?: are|'re) (?:a )?human|verify you are not a (?:robot|bot)|i'?m not a robot|i am not a robot|not a robot|human verification|verification (?:step|required|failed)|complete (?:the )?(?:verification|captcha)|\b(?:re|h)?captcha\b|are you (?:a )?(?:robot|human)|press and hold|checking (?:if|that|whether) (?:the site connection is secure|you are (?:a )?human)` +
+		`|я\s+не\s+робот|вы\s+не\s+робот|подтверд\p{L}*,?\s+что\s+вы\s+(?:человек|не\s+робот)|проверк\p{L}*\s+(?:на\s+робота|что\s+вы\s+человек|человека)|капч\p{L}*` +
+		`|我不是机器人|我不是機器人|人机验证|人機驗證|验证您是真人|驗證您是真人|安全验证`)
 
 	clipboardJS = regexp.MustCompile(`navigator\s*\.\s*clipboard\s*\.\s*write(?:text)?\s*\(|\[\s*['"]clipboard['"]\s*\]|execcommand\s*\(\s*['"]copy['"]|clipboarddata\s*\.\s*setdata|addeventlistener\s*\(\s*['"]copy['"]|\boncopy=`)
 

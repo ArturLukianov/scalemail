@@ -3,7 +3,6 @@ package heuristics
 import (
 	"context"
 	"fmt"
-	"mime"
 	"net/netip"
 	"strings"
 	"unicode"
@@ -12,6 +11,7 @@ import (
 	"golang.org/x/net/publicsuffix"
 
 	"scalemail/internal/core"
+	"scalemail/internal/mailaddr"
 	"scalemail/internal/plugins/normalize"
 )
 
@@ -21,20 +21,34 @@ type view struct {
 	ctx context.Context
 	m   *core.Message
 	err error // a context error seen inside a rule
+
+	// Per-message caches of folded text, filled by the rules that need
+	// them (see joined and textsFor).
+	joinedCache map[string]joinedText
+	textsCache  map[string][]textPiece
+	subj        *string
 }
 
 func newView(ctx context.Context, m *core.Message) *view { return &view{ctx: ctx, m: m} }
 
 func (v *view) of(t core.ArtifactType) []core.Artifact { return v.m.ArtifactsOf(t) }
 
-// subject is the decoded Subject header.
+// subject is the decoded Subject header. Encoded words in any charset
+// the extractor knows (KOI8-R, windows-1251, GB18030, ...) are decoded, not
+// only UTF-8 and Latin-1.
 func (v *view) subject() string {
+	if v.subj != nil {
+		return *v.subj
+	}
 	s := v.m.Header().Get("Subject")
-	if dec, err := (&mime.WordDecoder{}).DecodeHeader(s); err == nil {
+	if dec, err := wordDecoder.DecodeHeader(s); err == nil {
 		s = dec
 	}
+	v.subj = &s
 	return s
 }
+
+var wordDecoder = mailaddr.WordDecoder
 
 // urlTarget is the URL as it will be followed: the extractor's effective
 // form when it differs from what was written.

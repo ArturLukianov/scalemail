@@ -179,53 +179,66 @@ type textPiece struct {
 	id, loc, text string
 }
 
-func (v *view) texts() []textPiece {
-	out := []textPiece{{loc: "subject", text: foldText(v.subject())}}
+func (v *view) texts() []textPiece { return v.textsFor(packEN) }
+
+// textsFor is texts folded for a pack, cached per fold.
+func (v *view) textsFor(pk *pack) []textPiece {
+	if out, ok := v.textsCache[pk.foldID]; ok {
+		return out
+	}
+	out := []textPiece{{loc: "subject", text: pk.fold(v.subject())}}
 	for _, a := range v.of(core.ArtifactText) {
 		t := a.Value
 		if len(t) > maxUrgencyText {
 			t = t[:maxUrgencyText]
 		}
-		out = append(out, textPiece{a.ID, a.Location, foldText(t)})
+		out = append(out, textPiece{a.ID, a.Location, pk.fold(t)})
 		if hid := a.Attrs["hidden_text"]; hid != "" {
-			out = append(out, textPiece{a.ID, a.Location + " (hidden)", foldText(hid)})
+			out = append(out, textPiece{a.ID, a.Location + " (hidden)", pk.fold(hid)})
 		}
 	}
+	if v.textsCache == nil {
+		v.textsCache = map[string][]textPiece{}
+	}
+	v.textsCache[pk.foldID] = out
 	return out
 }
-
-var (
-	runDialog  = regexp.MustCompile(`\b(?:win|windows)(?:\s*logo)?(?:\s*key)?\s*(?:\+|and|&|plus)\s*(?:r|x)\b|\brun (?:dialog|box|prompt|window)\b|⊞\s*\+?\s*(?:r|x)\b`)
-	terminal   = regexp.MustCompile(`\b(?:terminal|powershell|command prompt|cmd(?:\.exe)?)\b`)
-	pasteKeys  = regexp.MustCompile(`\b(?:ctrl|control|cmd|command)\s*(?:\+|and)?\s*v\b|⌘\s*\+?\s*v\b|\bpaste\b`)
-	humanCheck = regexp.MustCompile(`verify (?:that )?you(?: are|'re) (?:a )?human|not a robot|captcha|human verification|verification step|prove (?:that )?you(?: are|'re) human|fix (?:the |this )?(?:display )?(?:error|issue|problem)|fix it`)
-)
 
 func (p *Plugin) pasteAndRun(v *view) hit {
 	var h hit
 	// The steps can be split between the body and an attachment, or between
-	// visible and hidden text; they count together.
-	var all strings.Builder
+	// visible and hidden text; they count together. They can also be split
+	// between languages ("Win + R" is the same everywhere, "вставьте" is
+	// not), so each step is looked for in every pack.
+	var run, paste, term, hc string
 	var ids []string
-	for _, t := range v.texts() {
-		all.WriteString(t.text)
-		all.WriteString("\n")
-		if t.id != "" {
-			ids = append(ids, t.id)
+	for _, pk := range packs {
+		var all strings.Builder
+		for _, t := range v.textsFor(pk) {
+			all.WriteString(t.text)
+			all.WriteString("\n")
+			if t.id != "" && pk == packEN {
+				ids = append(ids, t.id)
+			}
+		}
+		text := all.String()
+		for _, x := range []struct {
+			dst *string
+			p   *pat
+		}{{&run, pk.runDialog}, {&paste, pk.pasteKeys}, {&term, pk.terminal}, {&hc, pk.humanCheck}} {
+			if *x.dst == "" && x.p != nil {
+				*x.dst = x.p.findString(text)
+			}
 		}
 	}
-	text := all.String()
-	run, paste := runDialog.FindString(text), pasteKeys.FindString(text)
 	if paste == "" {
 		return h
 	}
 	switch {
 	case run != "":
 		h.add("\""+run+"\" and \""+paste+"\"", ids...)
-	case terminal.MatchString(text):
-		if hc := humanCheck.FindString(text); hc != "" {
-			h.add("\""+terminal.FindString(text)+"\", \""+paste+"\" and \""+hc+"\"", ids...)
-		}
+	case term != "" && hc != "":
+		h.add("\""+term+"\", \""+paste+"\" and \""+hc+"\"", ids...)
 	}
 	return h
 }
@@ -273,14 +286,6 @@ func (p *Plugin) dangerousScheme(v *view) hit {
 	return h
 }
 
-var (
-	phoneRe  = regexp.MustCompile(`(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)|\d{2,4})[\s.-]\d{3}[\s.-]\d{3,4}\b|\+\d[\d\s().-]{8,16}\d`)
-	amountRe = regexp.MustCompile(`[$€£]\s?\d[\d,]*(?:\.\d{2})?|\b(?:usd|eur|gbp|chf)\s?\d[\d,]*(?:\.\d{2})?|\d[\d,]*(?:\.\d{2})?\s?(?:usd|eur|gbp|dollars|euros)\b`)
-	chargeRe = regexp.MustCompile(`\b(?:renew(?:ed|al)?|subscription|charged?|order|purchase[d]?|invoice|billed|transaction|auto-?renew(?:al)?|debited)\b`)
-	callRe   = regexp.MustCompile(`\b(?:call|contact|dial|reach|phone)\b`)
-	cancelRe = regexp.MustCompile(`\b(?:cancel(?:lation)?|refund|dispute|not authori[sz]e|didn't authori[sz]e|unauthori[sz]ed|fraud department|stop the payment|not your order|not recogni[sz]e)\b`)
-)
-
 func (p *Plugin) callbackPhone(v *view) hit {
 	var h hit
 	// A real vendor links to its web site; the callback scam needs the
@@ -290,21 +295,27 @@ func (p *Plugin) callbackPhone(v *view) hit {
 			return h
 		}
 	}
-	for _, t := range v.texts() {
-		phone := phoneRe.FindString(t.text)
-		amount := amountRe.FindString(t.text)
-		if phone == "" || amount == "" || !chargeRe.MatchString(t.text) || !callRe.MatchString(t.text) || !cancelRe.MatchString(t.text) {
+	for _, pk := range packs {
+		if pk.charge == nil {
 			continue
 		}
-		h.add(t.loc+": "+amount+", call "+phone+" to "+cancelRe.FindString(t.text), t.id)
-		return h
+		for _, t := range v.textsFor(pk) {
+			phone := phoneRe.FindString(t.text)
+			amount := pk.amount.findString(t.text)
+			if amount == "" {
+				amount = amountRe.FindString(t.text) // $, € and £ are the same in every language
+			}
+			if phone == "" || amount == "" || pk.charge.find(t.text) == nil || pk.call.find(t.text) == nil || pk.cancel.find(t.text) == nil {
+				continue
+			}
+			h.add(t.loc+": "+amount+", call "+phone+" to "+pk.cancel.findString(t.text), t.id)
+			return h
+		}
 	}
 	return h
 }
 
 var archiveExts = map[string]bool{"zip": true, "rar": true, "7z": true, "tar": true, "gz": true, "tgz": true, "bz2": true, "xz": true, "cab": true, "ace": true, "arj": true, "lzh": true, "z": true}
-
-var passwordRe = regexp.MustCompile(`\b(?:password|passcode|passwort|kennwort|mot de passe|contraseña|пароль|pwd|pw)\b\s*(?:is|:|=|-|–)?\s*["'“]?([^\s"'”]{3,32})`)
 
 func (p *Plugin) archivePassword(v *view) hit {
 	var h hit
@@ -320,25 +331,21 @@ func (p *Plugin) archivePassword(v *view) hit {
 	if len(arch) == 0 {
 		return h
 	}
-	for _, t := range v.texts() {
-		if strings.HasPrefix(t.loc, "attachment:") {
+	for _, pk := range packs {
+		if pk.archivePassword == nil {
 			continue
 		}
-		if m := passwordRe.FindStringSubmatch(t.text); m != nil && !stopWord[m[1]] {
-			h.add(arch[0]+", password given in "+t.loc, append(ids, t.id)...)
-			return h
+		for _, t := range v.textsFor(pk) {
+			if strings.HasPrefix(t.loc, "attachment:") {
+				continue
+			}
+			if m := pk.archivePassword.FindStringSubmatch(t.text); m != nil && pk.passwordOK(m[1]) {
+				h.add(arch[0]+", password given in "+t.loc, append(ids, t.id)...)
+				return h
+			}
 		}
 	}
 	return h
-}
-
-// stopWord are words that follow "password" in ordinary text ("password
-// reset", "password for your account") and are not a password.
-var stopWord = map[string]bool{
-	"reset": true, "for": true, "and": true, "the": true, "will": true, "has": true, "expires": true,
-	"expired": true, "change": true, "policy": true, "manager": true, "protected": true, "was": true,
-	"you": true, "your": true, "with": true, "to": true, "of": true, "in": true, "must": true, "should": true,
-	"requirements": true, "again": true, "here": true, "below": true, "separately": true, "follows": true,
 }
 
 // riskyContainerExts carry or launch code without being programs in the
@@ -623,12 +630,9 @@ func (p *Plugin) calendarLure(v *view) hit {
 		if ext == "" {
 			continue
 		}
-		folded := foldText(t.Value)
 		var found []string
-		for _, ph := range p.urgency {
-			if containsPhrase(folded, ph) {
-				found = append(found, "\""+ph+"\"")
-			}
+		for _, pk := range packs {
+			found = append(found, p.urgencyIn(pk, pk.fold(t.Value))...)
 		}
 		if len(found) > 0 {
 			h.add("invitation links to "+ext+" with "+strings.Join(found, ", "), append(ids, t.ID)...)
