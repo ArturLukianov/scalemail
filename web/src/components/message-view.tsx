@@ -1,6 +1,7 @@
 import * as React from "react"
 import { ArchiveRestoreIcon, DownloadIcon, Trash2Icon } from "lucide-react"
 
+import { useMe } from "@/api/auth"
 import type { MessageDetail } from "@/api/client"
 import { useMessage, usePolicy, useQuarantineAction } from "@/api/hooks"
 import { Confirm } from "@/components/confirm"
@@ -15,6 +16,7 @@ function Actions({ m }: { m: MessageDetail }) {
   const [confirm, setConfirm] = React.useState<"release" | "delete" | null>(null)
   const held = m.state === "held"
   const stored = m.state === "held" || m.state === "released"
+  const operate = useMe().can("operate")
 
   const act = (kind: "release" | "delete") =>
     action.mutate(
@@ -37,14 +39,16 @@ function Actions({ m }: { m: MessageDetail }) {
       >
         <DownloadIcon /> Original
       </a>
-      {held && (
+      {operate && held && (
         <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => setConfirm("release")}>
           <ArchiveRestoreIcon /> Release
         </Button>
       )}
-      <Button size="sm" variant="destructive" disabled={action.isPending} onClick={() => setConfirm("delete")}>
-        <Trash2Icon /> Delete
-      </Button>
+      {operate && (
+        <Button size="sm" variant="destructive" disabled={action.isPending} onClick={() => setConfirm("delete")}>
+          <Trash2Icon /> Delete
+        </Button>
+      )}
       <Confirm
         open={confirm === "release"}
         onOpenChange={(o) => !o && setConfirm(null)}

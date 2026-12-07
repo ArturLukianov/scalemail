@@ -2,6 +2,7 @@ import * as React from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ArchiveRestoreIcon, Trash2Icon } from "lucide-react"
 
+import { useMe } from "@/api/auth"
 import { api, unwrap } from "@/api/client"
 import { Confirm } from "@/components/confirm"
 import { FilterBar, RefreshButton, ResetFilters, SearchInput } from "@/components/filters"
@@ -17,6 +18,7 @@ type Action = "release" | "delete"
 export function QuarantinePage() {
   const [params, set] = useParam()
   const { openId, open } = useOpenItem()
+  const { can } = useMe()
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [confirm, setConfirm] = React.useState<Action | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -112,7 +114,7 @@ export function QuarantinePage() {
         openId={openId}
         onOpen={open}
         compact={!!openId}
-        selectable
+        selectable={can("operate")}
         selected={selected}
         onSelectedChange={setSelected}
         emptyTitle={query ? "No held message matches" : "Quarantine is empty"}
