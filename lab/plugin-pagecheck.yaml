@@ -1,0 +1,18 @@
+# LAB ONLY: plugin-pagecheck in the lab (compose profile "pagecheck", used
+# by lab/scenarios/18-pagecheck.sh). The attacker's web server is on the
+# private lab network, so allow_private_cidrs opens 10.77.0.0/24 and nothing
+# else. Never copy that line to a real deployment.
+max_urls: 5
+max_per_host: 2
+fetch_timeout: 4s
+budget: 8s
+max_bytes: 1048576
+max_redirects: 5
+allowed_ports: [80, 443]
+allow_private_cidrs: [10.77.0.0/24]
+cache_ttl: 1m # short, so scenario runs see page changes
+cache_size: 1000
+fetch_scripts: false
+llm:
+  enabled: false
+  backend: fake

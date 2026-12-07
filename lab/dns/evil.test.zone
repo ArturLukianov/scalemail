@@ -7,3 +7,7 @@ $TTL 60
 @       IN MX  10 mail
 mail    IN A   10.77.0.66
 @       IN TXT "v=spf1 ip4:10.77.0.66 -all"
+; Web pages of the attacker (lab/www/evil, busybox httpd on .66), fetched
+; by the pagecheck plugin in lab/scenarios/18-pagecheck.sh.
+login   IN A   10.77.0.66
+www     IN A   10.77.0.66

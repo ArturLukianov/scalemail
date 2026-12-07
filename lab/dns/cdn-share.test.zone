@@ -1,0 +1,10 @@
+; A file-sharing look-alike the attacker hosts pages on (lab/www/evil, on
+; .66). The lab RDAP server does not know it, like the many ccTLDs without
+; RDAP, so domain-age says nothing about it and only the page check can.
+; Used by lab/scenarios/18-pagecheck.sh.
+$ORIGIN cdn-share.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.cdn-share.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN A   10.77.0.66
+www     IN A   10.77.0.66

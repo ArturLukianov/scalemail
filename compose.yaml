@@ -63,6 +63,22 @@ services:
       mail:
         ipv4_address: 10.77.0.20
 
+  # Optional page checker (remote plugin): fetches the pages behind links,
+  # so it is the one container that talks to servers chosen by attackers.
+  # Off unless started with --profile pagecheck and enabled in the gateway
+  # configuration; read "Page check" in docs/architecture.md first.
+  plugin-pagecheck:
+    build:
+      context: .
+      dockerfile: deploy/plugin-pagecheck/Dockerfile
+    profiles: [pagecheck]
+    restart: unless-stopped
+    volumes:
+      - ${PAGECHECK_CONFIG:-./deploy/plugin-pagecheck/config.example.yaml}:/etc/mailgate/plugin-pagecheck.yaml:ro
+    networks:
+      mail:
+        ipv4_address: 10.77.0.22
+
 networks:
   mail:
     ipam:
