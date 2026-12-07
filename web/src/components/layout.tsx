@@ -15,14 +15,22 @@ import {
   RadarIcon,
   RssIcon,
   ScaleIcon,
+  ScrollTextIcon,
+  ShieldIcon,
   SlidersHorizontalIcon,
   SunIcon,
+  UsersIcon,
 } from "lucide-react"
 
+import { useMe } from "@/api/auth"
+import { ApiError } from "@/api/client"
 import { useOverview } from "@/api/hooks"
 import { useTheme, type Theme } from "@/components/theme"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+
+// Loaded on demand: its menu and dialog are not needed to show a page.
+const UserMenu = React.lazy(async () => ({ default: (await import("@/components/user-menu")).UserMenu }))
 
 type Icon = React.ComponentType<{ className?: string }>
 
@@ -55,6 +63,8 @@ const TITLES: [RegExp, string][] = [
   [/^\/plugins/, "Plugins"],
   [/^\/feeds/, "Feeds"],
   [/^\/policy\/context/, "Company context"],
+  [/^\/admin\/users/, "Users"],
+  [/^\/admin\/audit/, "Audit log"],
   [/^\/policy/, "Policy"],
 ]
 
@@ -159,6 +169,13 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
   const held = overview.data?.quarantine_held ?? 0
   const { theme, setTheme } = useTheme()
   const ThemeIcon = THEME_ICON[theme]
+  const { me, can } = useMe()
+  const local = me?.auth_mode === "local"
+
+  const admin: Item[] = [
+    ...(local && can("admin") ? [{ to: "/admin/users", label: "Users", icon: UsersIcon }] : []),
+    ...(can("audit") ? [{ to: "/admin/audit", label: "Audit log", icon: ScrollTextIcon }] : []),
+  ]
 
   const nav: Entry[][] = [
     [
@@ -194,6 +211,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
           { to: "/policy/context", label: "Company context", icon: Building2Icon },
         ],
       },
+      ...(admin.length ? [{ id: "admin", label: "Administration", icon: ShieldIcon, items: admin }] : []),
     ],
   ]
 
@@ -318,6 +336,11 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
             </IconTip>
           </>
         )}
+        {local && me && (
+          <React.Suspense fallback={null}>
+            <UserMenu me={me} expanded={expanded} itemClass={navBase} />
+          </React.Suspense>
+        )}
       </div>
     </aside>
   )
@@ -367,6 +390,11 @@ export function Layout() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [expanded, setExpanded])
+
+  // Nothing is shown before the server says who is signed in; a 401 sends
+  // the browser to the login page (App sets that up).
+  const { query: meQuery } = useMe()
+  if (meQuery.isPending || (meQuery.error instanceof ApiError && meQuery.error.status === 401)) return null
 
   return (
     <TooltipProvider>

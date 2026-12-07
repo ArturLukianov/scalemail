@@ -19,6 +19,29 @@ export type Direction = Schemas["Direction"]
 export type Severity = Schemas["Severity"]
 export type QuarantineState = Schemas["QuarantineState"]
 export type MessageQuery = NonNullable<paths["/messages"]["get"]["parameters"]["query"]>
+export type Me = Schemas["Me"]
+export type Role = Schemas["Role"]
+export type User = Schemas["User"]
+export type AuditEntry = Schemas["AuditEntry"]
+export type AuditAction = Schemas["AuditAction"]
+export type AuditQuery = NonNullable<paths["/audit"]["get"]["parameters"]["query"]>
+
+export const ROLES: Role[] = ["admin", "operator", "observer"]
+export const AUDIT_ACTIONS: AuditAction[] = [
+  "login",
+  "logout",
+  "password.change",
+  "message.release",
+  "message.delete",
+  "context.update",
+  "context.reset",
+  "user.create",
+  "user.role",
+  "user.disable",
+  "user.enable",
+  "user.password",
+  "user.delete",
+]
 
 export const DISPOSITIONS: Disposition[] = ["accept", "tag", "quarantine", "reject", "tempfail"]
 export const SEVERITIES: Severity[] = ["info", "notice", "warning", "error", "critical"]
@@ -59,6 +82,20 @@ export const api = createClient<paths>({
   // it is harmless on GET.
   headers: { "X-Requested-With": "scalemail-ui" },
   credentials: "same-origin",
+})
+
+let onUnauthorized: (() => void) | undefined
+
+/** Sets what happens when the session is gone (any 401 but a failed login). */
+export function setUnauthorizedHandler(fn: (() => void) | undefined) {
+  onUnauthorized = fn
+}
+
+api.use({
+  onResponse({ request, response }) {
+    if (response.status === 401 && !new URL(request.url).pathname.endsWith("/auth/login")) onUnauthorized?.()
+    return undefined
+  },
 })
 
 /** Unwraps an openapi-fetch result, turning errors into ApiError. */
