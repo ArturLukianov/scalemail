@@ -111,11 +111,14 @@ export function FacetMenu({
   value,
   options,
   onChange,
+  required,
 }: {
   label: string
   value: string | undefined
   options: FacetOption[]
   onChange: (v: string | undefined) => void
+  /** Always has a value: no "Any" entry. */
+  required?: boolean
 }) {
   const current = options.find((o) => o.value === value)
   return (
@@ -126,7 +129,7 @@ export function FacetMenu({
       <MenuContent>
         <MenuLabel>{label}</MenuLabel>
         <MenuRadioGroup value={value ?? ""} onValueChange={(v) => onChange(v ? String(v) : undefined)}>
-          <MenuRadioItem value="">Any</MenuRadioItem>
+          {!required && <MenuRadioItem value="">Any</MenuRadioItem>}
           {options.map((o) => (
             <MenuRadioItem key={o.value} value={o.value}>
               {o.label}

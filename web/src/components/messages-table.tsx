@@ -28,7 +28,9 @@ interface Props {
   emptyText?: React.ReactNode
   emptyAction?: React.ReactNode
   /** Filters that are set, to mark their column headers. */
-  filtered?: Partial<Record<"disposition" | "direction" | "score", boolean>>
+  filtered?: Partial<Record<"disposition" | "direction" | "score" | "state", boolean>>
+  /** Leave out the verdict badge when every row on the page has the same one (the Quarantine page). */
+  omitUniformVerdict?: boolean
 }
 
 /** What the recipient sees as the sender, with the envelope sender under it. */
@@ -83,6 +85,7 @@ export function MessagesTable({
   emptyText = "Nothing matches these filters.",
   emptyAction,
   filtered = {},
+  omitUniformVerdict,
 }: Props) {
   const q = useMessages(filter)
   const pages = React.useMemo(() => q.data?.pages ?? [], [q.data])
@@ -139,6 +142,7 @@ export function MessagesTable({
   }
   const allOn = selectable && selected ? rows.every((r) => selected.has(r.id)) : false
   const someOn = selectable && selected ? rows.some((r) => selected.has(r.id)) : false
+  const hideVerdict = !!omitUniformVerdict && rows.every((r) => r.disposition === rows[0].disposition)
   const hasNext = pageIndex + 1 < pages.length || q.hasNextPage
   const first = pages.slice(0, pageIndex).reduce((n, p) => n + p.items.length, 0)
 
@@ -188,9 +192,15 @@ export function MessagesTable({
             <TableHead className="w-16 text-right">
               <HeadLabel on={filtered.score}>Score</HeadLabel>
             </TableHead>
-            <TableHead className="w-36">
-              <HeadLabel on={filtered.disposition}>Verdict</HeadLabel>
-            </TableHead>
+            {hideVerdict ? (
+              <TableHead className="w-24">
+                <HeadLabel on={filtered.state}>State</HeadLabel>
+              </TableHead>
+            ) : (
+              <TableHead className="w-36">
+                <HeadLabel on={filtered.disposition}>Verdict</HeadLabel>
+              </TableHead>
+            )}
             {!compact && <TableHead className="w-24">Severity</TableHead>}
             {!compact && <TableHead className="w-20 text-right">Findings</TableHead>}
           </tr>
@@ -246,7 +256,7 @@ export function MessagesTable({
                 <TableCell className="text-right font-mono tabular-nums">{m.score}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <DispositionBadge value={m.disposition} />
+                    {!hideVerdict && <DispositionBadge value={m.disposition} />}
                     <StateBadge value={m.state} />
                   </div>
                 </TableCell>

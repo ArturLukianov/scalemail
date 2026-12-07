@@ -4,8 +4,10 @@ import { ArchiveRestoreIcon, Trash2Icon } from "lucide-react"
 
 import { api, unwrap } from "@/api/client"
 import { Confirm } from "@/components/confirm"
-import { FilterBar, RefreshButton, ResetFilters, SearchInput } from "@/components/filters"
-import { useOpenItem, useParam } from "@/hooks/use-param"
+import { RefreshButton } from "@/components/filters"
+import { MessageFilterBar } from "@/components/message-filters"
+import { useMessageFilter } from "@/hooks/use-message-filter"
+import { useOpenItem } from "@/hooks/use-param"
 import { MessagesTable } from "@/components/messages-table"
 import { MessageView } from "@/components/message-view"
 import { Page, PageHeader, SidePanel } from "@/components/page"
@@ -15,15 +17,23 @@ import { Button } from "@/components/ui/button"
 type Action = "release" | "delete"
 
 export function QuarantinePage() {
-  const [params, set] = useParam()
+  const filters = useMessageFilter("quarantine")
+  const { filter, active, reset } = filters
   const { openId, open } = useOpenItem()
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  // A selection belongs to one filter: changing the filter clears it.
+  const filterKey = JSON.stringify(filter)
+  const [selFor, setSelFor] = React.useState(filterKey)
+  if (selFor !== filterKey) {
+    setSelFor(filterKey)
+    setSelected(new Set())
+  }
+  // Deleted mail has no stored original left to act on.
+  const actionable = filter.state !== "deleted"
   const [confirm, setConfirm] = React.useState<Action | null>(null)
   const [busy, setBusy] = React.useState(false)
   const qc = useQueryClient()
   const toast = useToast()
-  const query = params.get("q") ?? ""
-  const commitQ = React.useCallback((v: string) => set({ q: v.trim() || undefined }), [set])
 
   const run = async (action: Action) => {
     const ids = [...selected]
@@ -75,17 +85,11 @@ export function QuarantinePage() {
         title="Quarantine"
         description="Mail held for review."
       />
-      <FilterBar
-        search={<SearchInput value={query} onCommit={commitQ} placeholder="Search sender, recipient or subject" label="Search held mail" />}
-        end={
-          <>
-            <RefreshButton keys={[["messages"], ["overview"]]} />
-          </>
-        }
-      >
-
-        <ResetFilters count={query ? 1 : 0} onReset={() => set({ q: undefined })} />
-      </FilterBar>
+      <MessageFilterBar
+        mode="quarantine"
+        state={filters}
+        end={<RefreshButton keys={[["messages"], ["overview"]]} />}
+      />
       {n > 0 && (
         <div
           className="flex min-h-14 flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-2 data-[on=true]:border-active/50 data-[on=true]:bg-active/[0.06]"
@@ -98,7 +102,12 @@ export function QuarantinePage() {
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
               Clear selection
             </Button>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirm("release")}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || filter.state !== "held"}
+              onClick={() => setConfirm("release")}
+            >
               <ArchiveRestoreIcon /> Release
             </Button>
             <Button size="sm" variant="destructive" disabled={busy} onClick={() => setConfirm("delete")}>
@@ -108,15 +117,28 @@ export function QuarantinePage() {
         </div>
       )}
       <MessagesTable
-        filter={{ state: "held", ...(query ? { q: query } : {}) }}
+        filter={filter}
         openId={openId}
         onOpen={open}
         compact={!!openId}
-        selectable
+        selectable={actionable}
         selected={selected}
         onSelectedChange={setSelected}
-        emptyTitle={query ? "No held message matches" : "Quarantine is empty"}
-        emptyText={query ? "Try another search." : "No message is held right now."}
+        omitUniformVerdict
+        filtered={{
+          direction: !!filter.direction,
+          score: filter.min_score !== undefined,
+          state: filter.state !== "held",
+        }}
+        emptyTitle={active ? "No message matches" : "Quarantine is empty"}
+        emptyText={active ? "Nothing matches these filters." : "No message is held right now."}
+        emptyAction={
+          active ? (
+            <Button variant="outline" size="sm" onClick={reset}>
+              Reset filters
+            </Button>
+          ) : undefined
+        }
       />
       <Confirm
         open={confirm === "release"}
