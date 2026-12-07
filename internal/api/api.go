@@ -31,7 +31,6 @@ import (
 	"scalemail/internal/auth"
 	"scalemail/internal/config"
 	"scalemail/internal/store"
-	"scalemail/internal/summary"
 )
 
 // Store is the part of the store the API reads.
@@ -42,10 +41,7 @@ type Store interface {
 	PluginStats(ctx context.Context, since time.Time) (map[string]*store.PluginAgg, error)
 	PluginErrors(ctx context.Context, plugin string, since time.Time, limit int) ([]store.PluginError, error)
 	RuleCounts(ctx context.Context, since time.Time) ([]store.RuleCount, error)
-	CountsBetween(ctx context.Context, from, to time.Time) (store.WindowCounts, error)
-	RuleCountsBetween(ctx context.Context, from, to time.Time) ([]store.RuleCount, error)
-	SenderDomains(ctx context.Context, from, to time.Time, dispositions []string) ([]store.DomainCount, error)
-	HeldCount(ctx context.Context) (int64, error)
+	CampaignMessages(ctx context.Context, from, to time.Time, limit int) ([]store.Message, bool, error)
 }
 
 // Quarantine is what the API does with held mail; *quarantine.Q.
@@ -71,8 +67,6 @@ type Options struct {
 	AllowedHosts []string
 	// RequestTimeout bounds the work for one API request; default 30s.
 	RequestTimeout time.Duration
-	// Summary words the dashboard digest with a model; nil when off.
-	Summary *summary.Writer
 	// Auth is the login, sessions and audit log; nil means auth.mode none
 	// without an audit log (tests).
 	Auth *auth.Service
@@ -134,8 +128,9 @@ func newServer(opts Options) (*server, http.Handler) {
 	s.route(mux, "GET /api/stats/overview", s.overview)
 	s.route(mux, "GET /api/stats/plugins", s.pluginStats)
 	s.route(mux, "GET /api/stats/plugins/{name}/errors", s.pluginErrors)
-	s.route(mux, "GET /api/stats/summary", s.summary)
-	s.route(mux, "POST /api/stats/summary/rewrite", s.rewriteSummary)
+	s.route(mux, "GET /api/stats/problems", s.problems)
+	s.route(mux, "GET /api/campaigns", s.listCampaigns)
+	s.route(mux, "GET /api/campaigns/{id}", s.getCampaign)
 	s.route(mux, "GET /api/rules", s.rules)
 	s.route(mux, "GET /api/feeds", s.feeds)
 	s.route(mux, "GET /api/config", s.policy)

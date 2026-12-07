@@ -68,19 +68,6 @@ context:
   # a mailbox (free mail, large shared SaaS senders).
   trusted_domains: []
 
-# Optional model wording of the dashboard summary ("Write up" on the
-# overview). Off unless base_url and model are set. The model gets only
-# counts, rule IDs and plugin, feed and sender domain names, never message
-# content. api_key_env names an environment variable, if the endpoint needs
-# a key.
-# summary:
-#   base_url: http://ollama:11434/v1
-#   model: qwen3:4b
-#   timeout: 20s
-#   max_tokens: 300
-#   api_key_env: SUMMARY_API_KEY
-#   extra_body: {reasoning_effort: none} # qwen3 and similar: no thinking, just the answer
-
 plugins:
   # --- extract: take artifacts out of the message -------------------------
   - name: mime
