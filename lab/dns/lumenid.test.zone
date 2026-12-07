@@ -1,0 +1,12 @@
+; Lumen ID, an outside identity provider the lab lists as a trusted domain.
+; Its mail leaves from the partner host (10.77.0.30), so SPF passes and,
+; aligned with the envelope sender, so does DMARC. The policy is p=none on
+; purpose: a forged lumenid.test sender fails DMARC without being rejected,
+; which shows that a trusted domain needs a DMARC pass to count.
+$ORIGIN lumenid.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.lumenid.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN MX  10 mail.partner.test.
+@       IN TXT "v=spf1 ip4:10.77.0.30 -all"
+_dmarc  IN TXT "v=DMARC1; p=none"

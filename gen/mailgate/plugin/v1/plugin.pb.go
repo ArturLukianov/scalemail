@@ -834,17 +834,20 @@ func (x *MessageContext) GetOrg() *OrgContext {
 
 // The company context, see internal/core/org.go.
 type OrgContext struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Domains       []string               `protobuf:"bytes,2,rep,name=domains,proto3" json:"domains,omitempty"` // the organisation's own mail and web domains
-	People        []*OrgPerson           `protobuf:"bytes,3,rep,name=people,proto3" json:"people,omitempty"`
-	Partners      []*OrgPartner          `protobuf:"bytes,4,rep,name=partners,proto3" json:"partners,omitempty"`
-	Services      []*OrgService          `protobuf:"bytes,5,rep,name=services,proto3" json:"services,omitempty"`
-	Procedures    []*OrgProcedure        `protobuf:"bytes,6,rep,name=procedures,proto3" json:"procedures,omitempty"`
-	Notes         string                 `protobuf:"bytes,7,opt,name=notes,proto3" json:"notes,omitempty"`
-	Revision      string                 `protobuf:"bytes,8,opt,name=revision,proto3" json:"revision,omitempty"` // changes when the content changes
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Name       string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Domains    []string               `protobuf:"bytes,2,rep,name=domains,proto3" json:"domains,omitempty"` // the organisation's own mail and web domains
+	People     []*OrgPerson           `protobuf:"bytes,3,rep,name=people,proto3" json:"people,omitempty"`
+	Partners   []*OrgPartner          `protobuf:"bytes,4,rep,name=partners,proto3" json:"partners,omitempty"`
+	Services   []*OrgService          `protobuf:"bytes,5,rep,name=services,proto3" json:"services,omitempty"`
+	Procedures []*OrgProcedure        `protobuf:"bytes,6,rep,name=procedures,proto3" json:"procedures,omitempty"`
+	Notes      string                 `protobuf:"bytes,7,opt,name=notes,proto3" json:"notes,omitempty"`
+	Revision   string                 `protobuf:"bytes,8,opt,name=revision,proto3" json:"revision,omitempty"` // changes when the content changes
+	// Domains (with their subdomains) whose DMARC-authenticated mail skips
+	// wording checks; see docs/architecture.md, "Trusted domains".
+	TrustedDomains []string `protobuf:"bytes,9,rep,name=trusted_domains,json=trustedDomains,proto3" json:"trusted_domains,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *OrgContext) Reset() {
@@ -931,6 +934,13 @@ func (x *OrgContext) GetRevision() string {
 		return x.Revision
 	}
 	return ""
+}
+
+func (x *OrgContext) GetTrustedDomains() []string {
+	if x != nil {
+		return x.TrustedDomains
+	}
+	return nil
 }
 
 type OrgPerson struct {
@@ -1290,7 +1300,7 @@ const file_mailgate_plugin_v1_plugin_proto_rawDesc = "" +
 	"\x03org\x18\t \x01(\v2\x1e.mailgate.plugin.v1.OrgContextR\x03org\x1a>\n" +
 	"\x10AnnotationsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xdd\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x86\x03\n" +
 	"\n" +
 	"OrgContext\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
@@ -1302,7 +1312,8 @@ const file_mailgate_plugin_v1_plugin_proto_rawDesc = "" +
 	"procedures\x18\x06 \x03(\v2 .mailgate.plugin.v1.OrgProcedureR\n" +
 	"procedures\x12\x14\n" +
 	"\x05notes\x18\a \x01(\tR\x05notes\x12\x1a\n" +
-	"\brevision\x18\b \x01(\tR\brevision\"M\n" +
+	"\brevision\x18\b \x01(\tR\brevision\x12'\n" +
+	"\x0ftrusted_domains\x18\t \x03(\tR\x0etrustedDomains\"M\n" +
 	"\tOrgPerson\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aaddress\x18\x02 \x01(\tR\aaddress\x12\x12\n" +

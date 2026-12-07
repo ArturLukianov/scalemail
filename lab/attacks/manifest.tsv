@@ -66,3 +66,8 @@ lg-11-reset-vendor	legit	accept	partner	no	Legitimate	password reset from an out
 lg-12-signin-alert	legit	accept	partner	no	Legitimate	'new sign-in to your account' notification with a one-time code
 lg-13-expiry-internal	legit	accept	internal	no	Legitimate	'your password expires in 7 days' from internal IT with a link to the internal portal
 lg-14-invoice-bank	legit	accept	partner	no	Legitimate	invoice from a known partner with a PDF and bank details in the text
+lg-15-verify-email-vendor	legit	accept	partner	no	Legitimate	'confirm your new e-mail address' from the SaaS vendor, link on the vendor domain
+lg-16-card-expiry-vendor	legit	accept	partner	no	Legitimate	'the card on file expires' billing notice from the vendor, link on the vendor's billing site
+tr-1-trusted-signin	legit	accept	trusted	no	Trusted domain	sign-in notice with a one-time code from the trusted identity provider, DMARC pass
+tr-2-spoofed-trusted	attack	tag	attacker	no	Trusted domain	the trusted identity provider's address forged from outside (DMARC fails), link to an outside host
+tr-3-trusted-smuggling	attack	quarantine	trusted	no	Trusted domain	compromised trusted sender (DMARC pass) with an HTML smuggling attachment

@@ -2,6 +2,7 @@ package llm
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -33,9 +34,12 @@ func TestBuildInput(t *testing.T) {
 	if len(mi.Auth) != 2 || mi.Auth["spf"] != "fail" {
 		t.Errorf("auth %v", mi.Auth)
 	}
-	wantLinks := []inputLink{{"evil.test", "Your bank"}, {"www.x.test", ""}}
-	if len(mi.Links) != 2 || mi.Links[0] != wantLinks[0] || mi.Links[1] != wantLinks[1] {
+	wantLinks := []inputLink{{Domain: "evil.test", Text: "Your bank", Relation: []string{"none"}}, {Domain: "www.x.test", Relation: []string{"none"}}}
+	if !reflect.DeepEqual(mi.Links, wantLinks) {
 		t.Errorf("links %+v, want %+v (deduplicated)", mi.Links, wantLinks)
+	}
+	if mi.Sender == nil || mi.Sender.Domain != "partner.test" || mi.Sender.Direction != "inbound" || mi.Sender.AuthenticatedSubmission || mi.Sender.Listed != nil {
+		t.Errorf("sender %+v", mi.Sender)
 	}
 	if len(mi.Attachments) != 1 || mi.Attachments[0].Name != "invoice.pdf.exe" {
 		t.Errorf("attachments %+v", mi.Attachments)

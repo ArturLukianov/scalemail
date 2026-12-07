@@ -94,6 +94,7 @@ export function clean(c: OrgContext): OrgContext {
     services: c.services.map((s) => ({ name: cleanLine(s.name), domains: domains(s.domains), note: cleanLine(s.note) })),
     procedures: c.procedures.map((p) => ({ topic: cleanLine(p.topic), text: cleanMultiline(p.text) })),
     notes: cleanMultiline(c.notes),
+    trusted_domains: domains(c.trusted_domains),
   }
 }
 
@@ -167,6 +168,7 @@ export function validate(draft: OrgContext, lim: ContextLimits): Problem[] {
   })
   if (kept.procedures.length > lim.procedures) fail("procedures", `at most ${lim.procedures} procedures`)
   len("notes", c.notes, lim.notes_runes)
+  domains("trusted_domains", c.trusted_domains, lim.trusted_domains)
   if (!out.length) {
     const bytes = new TextEncoder().encode(JSON.stringify(kept)).length
     if (bytes > lim.max_bytes) fail("context", `${bytes} bytes in all, at most ${lim.max_bytes}`)
@@ -187,4 +189,5 @@ export const EMPTY_CONTEXT: OrgContext = {
   services: [],
   procedures: [],
   notes: "",
+  trusted_domains: [],
 }

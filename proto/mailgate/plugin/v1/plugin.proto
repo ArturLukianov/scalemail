@@ -129,6 +129,9 @@ message OrgContext {
   repeated OrgProcedure procedures = 6;
   string notes = 7;
   string revision = 8; // changes when the content changes
+  // Domains (with their subdomains) whose DMARC-authenticated mail skips
+  // wording checks; see docs/architecture.md, "Trusted domains".
+  repeated string trusted_domains = 9;
 }
 
 message OrgPerson {

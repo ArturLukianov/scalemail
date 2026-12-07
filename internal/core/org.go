@@ -17,6 +17,13 @@ type OrgContext struct {
 	Services   []OrgService   `json:"services" yaml:"services"`
 	Procedures []OrgProcedure `json:"procedures" yaml:"procedures"`
 	Notes      string         `json:"notes" yaml:"notes"`
+	// TrustedDomains are domains (each covering its subdomains) whose mail
+	// is trusted when it passes DMARC aligned with one of them: wording
+	// checks and the LLM are skipped, rules about dangerous content still
+	// apply. Links to them are not counted by link-reputation rules. See
+	// docs/architecture.md, "Trusted domains". Never a reason to lower a
+	// score.
+	TrustedDomains []string `json:"trusted_domains" yaml:"trusted_domains"`
 	// Revision identifies the content, so that plugins can rebuild what
 	// they derive from it only when it changes. Set by the gateway.
 	Revision string `json:"-" yaml:"-"`
@@ -53,5 +60,5 @@ type OrgProcedure struct {
 // IsEmpty reports whether the context says nothing.
 func (o *OrgContext) IsEmpty() bool {
 	return o == nil || (o.Name == "" && len(o.Domains) == 0 && len(o.People) == 0 && len(o.Partners) == 0 &&
-		len(o.Services) == 0 && len(o.Procedures) == 0 && o.Notes == "")
+		len(o.Services) == 0 && len(o.Procedures) == 0 && o.Notes == "" && len(o.TrustedDomains) == 0)
 }

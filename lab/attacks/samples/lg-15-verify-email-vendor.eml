@@ -1,0 +1,15 @@
+From: Partner Cloud <no-reply@partner.test>
+To: alice@corp.test
+Subject: Confirm your new e-mail address
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <confirm-your-new-e-mail-address@partner.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hi Alice,</p>
+<p>You changed the e-mail address of your Partner Cloud account to alice@corp.test. Please confirm it so that we can send you account notices there.</p>
+<p><a href="https://app.partner.test/account/confirm-email?c=71ad">Confirm e-mail address</a></p>
+<p>If you did not make this change, sign in to Partner Cloud as usual and check your account settings.</p>
+<p>The Partner Cloud team</p></body></html>

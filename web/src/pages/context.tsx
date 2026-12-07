@@ -9,6 +9,7 @@ import {
   RotateCcwIcon,
   SaveIcon,
   ScrollTextIcon,
+  ShieldCheckIcon,
   Trash2Icon,
   TriangleAlertIcon,
   UsersIcon,
@@ -294,6 +295,27 @@ function Editor({ state }: { state: ContextState }) {
         </Card>
 
         <Card>
+          <CardHeader title="Trusted domains" icon={ShieldCheckIcon} count={draft.trusted_domains.length}>
+            <span className="text-xs text-muted-foreground">
+              Mail that passes DMARC for these domains skips wording checks and the LLM.
+            </span>
+          </CardHeader>
+          <CardContent>
+            <Field label="Trusted domains" error={listErr("trusted_domains")}>
+              <ChipInput
+                label="Trusted domains"
+                values={draft.trusted_domains}
+                invalid={domainCheck}
+                max={lim.trusted_domains}
+                placeholder="payroll.example"
+                aria-invalid={!!listErr("trusted_domains")}
+                onChange={(v) => edit((d) => ({ ...d, trusted_domains: v }))}
+              />
+            </Field>
+          </CardContent>
+        </Card>
+
+        <Card>
           <CardHeader
             title="People"
             icon={UsersIcon}
@@ -545,7 +567,8 @@ function Editor({ state }: { state: ContextState }) {
       >
         The edited context is replaced by the configuration file&apos;s ({count(cfg.domains.length, "domain")},{" "}
         {count(cfg.people.length, "person", "people")}, {count(cfg.partners.length, "partner")},{" "}
-        {count(cfg.services.length, "service")}, {count(cfg.procedures.length, "procedure")}) from the next
+        {count(cfg.services.length, "service")}, {count(cfg.procedures.length, "procedure")},{" "}
+        {count(cfg.trusted_domains.length, "trusted domain")}) from the next
         message on.
         {dirty && " Unsaved changes on this page are lost."} The edited value stays in the database history.
       </Confirm>

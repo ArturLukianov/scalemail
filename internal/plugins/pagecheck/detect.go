@@ -146,6 +146,7 @@ func newListed(org *core.OrgContext, skip []string) *listed {
 		return l
 	}
 	add(org.Domains, l.domains)
+	add(org.TrustedDomains, l.domains)
 	own := map[string]bool{}
 	add(org.Domains, own)
 	if n := strings.ToLower(strings.TrimSpace(org.Name)); len(n) >= 4 {

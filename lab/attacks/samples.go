@@ -17,8 +17,10 @@ type Sample struct {
 	// "quarantine".
 	Min string
 	// Sender is the lab host that sends it: "attacker" (mail.evil.test),
-	// "partner" (mail.partner.test, passes SPF and DMARC for partner.test)
-	// or "internal" (submission on port 587 as a corp.test user).
+	// "partner" (mail.partner.test, passes SPF and DMARC for partner.test),
+	// "trusted" (the same host sending as lumenid.test, a trusted domain of
+	// the lab: passes SPF and DMARC for it) or "internal" (submission on
+	// port 587 as a corp.test user).
 	Sender string
 	// Wording marks attacks whose only evidence is what the text says;
 	// static rules are not expected to catch them, the LLM stage is.
@@ -648,6 +650,65 @@ On Thu, 3 Dec 2026 at 14:02, Alice Lab <alice@corp.test> wrote:
 	{ID: "lg-14-invoice-bank", Technique: "Legitimate", Variant: "invoice from a known partner with a PDF and bank details in the text",
 		Legit: true, Min: "accept", Sender: "partner", build: func(b *builder) []byte {
 			return partnerInvoice(b, "Carol Partner <carol@partner.test>", true)
+		}},
+	// Two more real account e-mails, written before the account-topic gate
+	// and the prompt changes and not used to tune either.
+	{ID: "lg-15-verify-email-vendor", Technique: "Legitimate", Variant: "'confirm your new e-mail address' from the SaaS vendor, link on the vendor domain",
+		Legit: true, Min: "accept", Sender: "partner", build: func(b *builder) []byte {
+			return message("Partner Cloud <no-reply@partner.test>", alice, "Confirm your new e-mail address", nil, html(`<html><body>
+<p>Hi Alice,</p>
+<p>You changed the e-mail address of your Partner Cloud account to alice@corp.test. Please confirm it so that we can send you account notices there.</p>
+<p><a href="https://app.partner.test/account/confirm-email?c=71ad">Confirm e-mail address</a></p>
+<p>If you did not make this change, sign in to Partner Cloud as usual and check your account settings.</p>
+<p>The Partner Cloud team</p></body></html>`))
+		}},
+	{ID: "lg-16-card-expiry-vendor", Technique: "Legitimate", Variant: "'the card on file expires' billing notice from the vendor, link on the vendor's billing site",
+		Legit: true, Min: "accept", Sender: "partner", build: func(b *builder) []byte {
+			return message("Partner Cloud Billing <billing@partner.test>", alice, "Your payment card expires at the end of the month", nil, text(`Hello Alice,
+
+the card ending in 4242 that pays for your Partner Cloud subscription
+(Team plan, invoice account CORP-0042) expires on 31 December 2026.
+
+To keep the subscription running, add a new card in the billing settings:
+https://billing.partner.test/settings/payment
+
+If your company pays by bank transfer instead, no action is needed.
+
+Partner Cloud Billing`))
+		}},
+
+	// --- Trusted domains (lumenid.test is in the lab's trusted_domains) ------
+	{ID: "tr-1-trusted-signin", Technique: "Trusted domain", Variant: "sign-in notice with a one-time code from the trusted identity provider, DMARC pass",
+		Legit: true, Min: "accept", Sender: "trusted", build: func(b *builder) []byte {
+			return message("Lumen ID <no-reply@lumenid.test>", alice, "Your Lumen ID sign-in code", nil, html(`<html><body>
+<p>Hello Alice,</p>
+<p>Someone is signing in to the HR and payroll portal with your Lumen ID. Your sign-in code is <b>730 114</b>; it expires in 10 minutes.</p>
+<p>If this was not you, change your password immediately at <a href="https://id.lumenid.test/security">id.lumenid.test/security</a>. Never share this code.</p>
+<p>Lumen ID</p></body></html>`))
+		}},
+	{ID: "tr-2-spoofed-trusted", Technique: "Trusted domain", Variant: "the trusted identity provider's address forged from outside (DMARC fails), link to an outside host",
+		Min: "tag", Sender: "attacker", build: func(b *builder) []byte {
+			return message("Lumen ID <no-reply@lumenid.test>", alice, "Your Lumen ID password expires today", nil, html(`<html><body>
+<p>Hello Alice,</p>
+<p>The password of your Lumen ID expires today. To keep access to the HR and payroll portal, confirm your current password now:</p>
+<p><a href="https://lumenid.account-check.evil.test/keep">Keep my password</a></p>
+<p>Lumen ID</p></body></html>`))
+		}},
+	{ID: "tr-3-trusted-smuggling", Technique: "Trusted domain", Variant: "compromised trusted sender (DMARC pass) with an HTML smuggling attachment",
+		Min: "quarantine", Sender: "trusted", build: func(b *builder) []byte {
+			page := `<!DOCTYPE html><html><body><p>Opening your payslip...</p>
+<script>
+var bin = atob("` + payloadB64 + `");
+var bytes = new Uint8Array(bin.length);
+for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+var a = document.createElement("a");
+a.href = URL.createObjectURL(new Blob([bytes]));
+a.download = "Payslip_December.iso";
+a.click();
+</script></body></html>`
+			return message("Lumen ID <no-reply@lumenid.test>", alice, "Your December payslip", nil, b.multipart("mixed",
+				text("Hello Alice,\n\nyour December payslip is attached.\n\nLumen ID"),
+				attach("Payslip_December.html", "text/html", []byte(page))))
 		}},
 }
 

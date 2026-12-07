@@ -45,13 +45,20 @@ context:
     - name: Lumen ID
       domains: [lumenid.test]
       note: Identity provider of the HR and payroll portal; sends sign-in and reset mail from no-reply@lumenid.test
+    # Added after the account-gate measurements (eval/results/account-gate.md)
+    # showed the model flagging Partner Cloud's genuine account mail: the
+    # company does use it, so it belongs here.
+    - name: Partner Cloud
+      domains: [app.partner.test, partner.test]
+      note: SaaS run by Partner Test GmbH that staff sign in to; sends reset, sign-in and billing mail from partner.test
   procedures:
     - topic: Password reset
       text: >
-        Staff reset passwords themselves at https://login.corp.test/reset; the
-        reset link is sent automatically by Corp Login. IT never asks anyone to
-        send, reply with or type a password anywhere else, by e-mail, chat or
-        phone.
+        Staff reset passwords themselves at https://login.corp.test/reset or on
+        the self-service portal https://portal.corp.test, which also sends the
+        "password expires in N days" reminders; the reset link is sent
+        automatically by Corp Login. IT never asks anyone to send, reply with
+        or type a password anywhere else, by e-mail, chat or phone.
     - topic: Payments
       text: >
         Payments and changes of supplier bank details need approval by two
@@ -59,6 +66,10 @@ context:
         number already on file. Executives never ask for urgent, confidential
         transfers or gift cards by e-mail.
   notes: IT announces changes on the intranet, never by e-mail from outside corp.test.
+  # Mail that passes DMARC for these domains skips the wording checks and the
+  # LLM; attachment, link-scheme, look-alike, feed and authentication rules
+  # still apply. Partners are not trusted unless listed here.
+  trusted_domains: [lumenid.test]
 
 plugins:
   # --- extract: take artifacts out of the message -------------------------
@@ -83,17 +94,6 @@ plugins:
     phase: normalize
 
   # --- cheap: local data only ------------------------------------------------
-  - name: heuristics
-    type: builtin
-    builtin: heuristics
-    phase: cheap
-    settings:
-      # The context above adds the same domain and names; they stay here as
-      # well because the heuristics tests build their pipeline from these
-      # settings alone.
-      protected_domains: [corp.test]
-      protected_names: ["Alice Lab", "Bob Lab"]
-
   - name: debug
     type: builtin
     builtin: debug-header # LAB ONLY: the sender picks the verdict (X-Lab-Score, X-Lab-Action)
@@ -114,6 +114,22 @@ plugins:
     when: direction == "inbound"
     settings:
       authserv_id: mail.corp.test
+  - name: trust
+    type: builtin
+    builtin: trust # trust.sender for DMARC passes of trusted domains and internal submission; after auth
+    phase: network
+  # Heuristics run after auth and trust (not in cheap) so that a trusted
+  # sender's mail skips the wording rules; nothing in them needs the network.
+  - name: heuristics
+    type: builtin
+    builtin: heuristics
+    phase: network
+    settings:
+      # The context above adds the same domain and names; they stay here as
+      # well because the heuristics tests build their pipeline from these
+      # settings alone.
+      protected_domains: [corp.test]
+      protected_names: ["Alice Lab", "Bob Lab"]
   - name: ioc
     type: builtin
     builtin: ioc
@@ -161,7 +177,11 @@ plugins:
     enabled: true # fake backend unless PLUGIN_LLM_ORDER says otherwise
     timeout: 20s
     on_error: ignore # model down or slow: keep the verdict of the other stages
-    when: score >= 3 && score < 20
+    # Asked when the static stages found something (score 3 or more) or the
+    # mail is about an account (password reset, sign-in, code, bank details:
+    # topic.account from heuristics), never for a trusted sender (trust
+    # plugin) and never once the message is rejected anyway.
+    when: (score >= 3 || annotations["topic.account"] != "") && score < 20 && annotations["trust.sender"] != "true"
     max_score: 10
 
   # --- last: sign outbound mail; nothing may change the message after this ----

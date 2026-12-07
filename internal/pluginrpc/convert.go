@@ -180,7 +180,7 @@ func orgToPB(o *core.OrgContext) *pb.OrgContext {
 	if o == nil {
 		return nil
 	}
-	out := &pb.OrgContext{Name: o.Name, Domains: o.Domains, Notes: o.Notes, Revision: o.Revision}
+	out := &pb.OrgContext{Name: o.Name, Domains: o.Domains, Notes: o.Notes, Revision: o.Revision, TrustedDomains: o.TrustedDomains}
 	for _, p := range o.People {
 		out.People = append(out.People, &pb.OrgPerson{Name: p.Name, Address: p.Address, Role: p.Role})
 	}
@@ -205,6 +205,7 @@ func orgFromPB(o *pb.OrgContext) *core.OrgContext {
 	out := &core.OrgContext{
 		Name: o.GetName(), Domains: append([]string{}, o.GetDomains()...), Notes: o.GetNotes(), Revision: o.GetRevision(),
 		People: []core.OrgPerson{}, Partners: []core.OrgPartner{}, Services: []core.OrgService{}, Procedures: []core.OrgProcedure{},
+		TrustedDomains: append([]string{}, o.GetTrustedDomains()...),
 	}
 	for _, p := range o.GetPeople() {
 		out.People = append(out.People, core.OrgPerson{Name: p.GetName(), Address: p.GetAddress(), Role: p.GetRole()})

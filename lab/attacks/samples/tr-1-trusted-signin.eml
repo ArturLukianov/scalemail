@@ -1,0 +1,14 @@
+From: Lumen ID <no-reply@lumenid.test>
+To: alice@corp.test
+Subject: Your Lumen ID sign-in code
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <your-lumen-id-sign-in-code@lumenid.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><body>
+<p>Hello Alice,</p>
+<p>Someone is signing in to the HR and payroll portal with your Lumen ID. Your sign-in code is <b>730 114</b>; it expires in 10 minutes.</p>
+<p>If this was not you, change your password immediately at <a href="https://id.lumenid.test/security">id.lumenid.test/security</a>. Never share this code.</p>
+<p>Lumen ID</p></body></html>

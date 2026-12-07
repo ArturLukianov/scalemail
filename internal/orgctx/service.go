@@ -150,8 +150,8 @@ func Describe(o *core.OrgContext) string {
 	if o.IsEmpty() {
 		return "empty"
 	}
-	return fmt.Sprintf("%d domains, %d people, %d partners, %d services, %d procedures, notes %d characters",
-		len(o.Domains), len(o.People), len(o.Partners), len(o.Services), len(o.Procedures), len([]rune(o.Notes)))
+	return fmt.Sprintf("%d domains, %d people, %d partners, %d services, %d procedures, notes %d characters, %d trusted domains",
+		len(o.Domains), len(o.People), len(o.Partners), len(o.Services), len(o.Procedures), len([]rune(o.Notes)), len(o.TrustedDomains))
 }
 
 // Diff says what changed from a to b for the log: which parts, how many
@@ -170,6 +170,16 @@ func Diff(a, b *core.OrgContext) string {
 	}
 	if added, removed := setDiff(a.Domains, b.Domains); len(added)+len(removed) > 0 {
 		p := "domains"
+		for _, d := range added {
+			p += " +" + d
+		}
+		for _, d := range removed {
+			p += " -" + d
+		}
+		parts = append(parts, p)
+	}
+	if added, removed := setDiff(a.TrustedDomains, b.TrustedDomains); len(added)+len(removed) > 0 {
+		p := "trusted domains"
 		for _, d := range added {
 			p += " +" + d
 		}

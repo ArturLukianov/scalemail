@@ -1,0 +1,31 @@
+From: Lumen ID <no-reply@lumenid.test>
+To: alice@corp.test
+Subject: Your December payslip
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <your-december-payslip@lumenid.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_mg_1"
+
+--=_mg_1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hello Alice,
+
+your December payslip is attached.
+
+Lumen ID
+--=_mg_1
+Content-Type: text/html; name="Payslip_December.html"
+Content-Disposition: attachment; filename="Payslip_December.html"
+Content-Transfer-Encoding: base64
+
+PCFET0NUWVBFIGh0bWw+PGh0bWw+PGJvZHk+PHA+T3BlbmluZyB5b3VyIHBheXNsaXAuLi48L3A+
+CjxzY3JpcHQ+CnZhciBiaW4gPSBhdG9iKCJUVUZKVEVkQlZFVXRURUZDTFZSRlUxUXRUMDVNV1NC
+emJYVm5aMnhsWkNCbWFXeGxJSEJzWVdObGFHOXNaR1Z5Q2c9PSIpOwp2YXIgYnl0ZXMgPSBuZXcg
+VWludDhBcnJheShiaW4ubGVuZ3RoKTsKZm9yICh2YXIgaSA9IDA7IGkgPCBiaW4ubGVuZ3RoOyBp
+KyspIHsgYnl0ZXNbaV0gPSBiaW4uY2hhckNvZGVBdChpKTsgfQp2YXIgYSA9IGRvY3VtZW50LmNy
+ZWF0ZUVsZW1lbnQoImEiKTsKYS5ocmVmID0gVVJMLmNyZWF0ZU9iamVjdFVSTChuZXcgQmxvYihb
+Ynl0ZXNdKSk7CmEuZG93bmxvYWQgPSAiUGF5c2xpcF9EZWNlbWJlci5pc28iOwphLmNsaWNrKCk7
+Cjwvc2NyaXB0PjwvYm9keT48L2h0bWw+
+--=_mg_1--

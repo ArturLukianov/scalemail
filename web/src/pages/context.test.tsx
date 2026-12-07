@@ -36,6 +36,7 @@ const limits = {
   topic_runes: 100,
   procedure_runes: 2000,
   notes_runes: 2000,
+  trusted_domains: 50,
 }
 
 const configValue = {
@@ -46,6 +47,7 @@ const configValue = {
   services: [],
   procedures: [],
   notes: "",
+  trusted_domains: [],
 }
 
 const edited: ContextState = {
@@ -140,6 +142,20 @@ describe("company context page", () => {
     await user.type(screen.getByLabelText("Role"), "!")
     await user.click(screen.getByRole("button", { name: /Save/ }))
     expect(await screen.findByText("refused by the server")).toBeInTheDocument()
+  })
+
+  it("edits the trusted domains and checks them", async () => {
+    const user = userEvent.setup()
+    const { calls } = setup(edited)
+    const input = await screen.findByLabelText("Trusted domains", { selector: "input" })
+    await user.type(input, "https://payroll.test/{Enter}")
+    expect(screen.getByText(/not a domain name/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Save/ })).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: "Remove https://payroll.test/" }))
+    await user.type(input, "Payroll.TEST{Enter}")
+    await user.click(screen.getByRole("button", { name: /Save/ }))
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true))
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body).trusted_domains).toEqual(["payroll.test"])
   })
 
   it("resets to the configuration file after a confirmation", async () => {

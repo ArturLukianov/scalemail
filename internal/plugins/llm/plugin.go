@@ -178,6 +178,13 @@ type result struct {
 }
 
 func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, error) {
+	// The gate in the gateway configuration should already keep trusted
+	// senders away; this holds when it does not. The annotation can only
+	// come from the built-in trust plugin (the pipeline drops trust.* from
+	// remote plugins).
+	if m.Annotations["trust.sender"] == "true" {
+		return core.Delta{Annotations: map[string]string{"llm.skipped": "trusted sender"}}, nil
+	}
 	mi, fields := buildInput(m, p.cfg.Input)
 	hits := checkInjection(fields)
 
@@ -234,10 +241,30 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 	// already scores at least as much as any verdict.
 	if len(hits) == 0 {
 		if f, ok := verdictFinding(a, res.Model, p.cfg.Scores); ok {
-			d.Findings = append(d.Findings, f)
+			if consistentAccountMail(m, mi, p.cfg.Scores.AccountGate) {
+				f, ok = capConsistent(f, p.cfg.Scores.ConsistentAccountMax)
+				d.Annotations["llm.capped"] = "consistent account mail"
+			}
+			if ok {
+				d.Findings = append(d.Findings, f)
+			}
 		}
 	}
 	return d, nil
+}
+
+// capConsistent applies the rule for consistent account mail: a suspicious
+// verdict adds nothing, phishing or fraud at most max. The verdict stays in
+// the annotations either way.
+func capConsistent(f core.Finding, max int) (core.Finding, bool) {
+	if f.RuleID == RuleSuspicious || max < 1 {
+		return core.Finding{}, false
+	}
+	if f.Score > max {
+		f.Title += fmt.Sprintf(", capped at %d: authenticated listed sender, links on its own domain", max)
+		f.Score = max
+	}
+	return f, true
 }
 
 // verdictScore scales the verdict's score by the model's confidence.

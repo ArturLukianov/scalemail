@@ -50,7 +50,7 @@ var modernRules = []rule{
 		sev:  core.SeverityError, strongSev: core.SeverityCritical, strongScore: 6, check: (*Plugin).dangerousScheme},
 	{id: "HEUR-CALLBACK-PHONE", title: "Charge notice that asks the reader to call a number",
 		desc: "The text reports a charge, renewal or order with an amount and asks the reader to call a phone number to cancel or dispute it, with no link to a web site: the callback phishing pattern.",
-		sev:  core.SeverityCritical, check: (*Plugin).callbackPhone},
+		sev:  core.SeverityCritical, wording: true, check: (*Plugin).callbackPhone},
 	{id: "HEUR-ARCHIVE-PASSWORD", title: "Archive password given in the message",
 		desc: "The message has an archive attachment and gives its password in the text, which keeps scanners out while the reader can still open it.",
 		sev:  core.SeverityWarning, check: (*Plugin).archivePassword},
@@ -74,7 +74,7 @@ var modernRules = []rule{
 		sev:  core.SeverityCritical, check: (*Plugin).deviceCode},
 	{id: "HEUR-CALENDAR-LURE", title: "Calendar invitation with pressure wording and a link",
 		desc: "A calendar invitation uses pressure wording and links outside the protected domains. Genuine invitations carry meeting links but rarely pressure.",
-		sev:  core.SeverityWarning, check: (*Plugin).calendarLure},
+		sev:  core.SeverityWarning, wording: true, check: (*Plugin).calendarLure},
 	{id: "HEUR-PDF-LINK-ONLY", title: "PDF that is little more than a link",
 		desc: "A PDF attachment has almost no text (under 200 letters) but a link or a QR code leading outside the protected domains: a document made only to carry a link past URL rewriting and scanning. A genuine document has text to read.",
 		sev:  core.SeverityCritical, check: (*Plugin).pdfLinkOnly},
@@ -438,7 +438,6 @@ func hiddenInWords(s string) (zw int, mixed []string) {
 	return zw, mixed
 }
 
-
 // knownRedirectors are open redirectors of large sites, abused because the
 // link shows a trusted host.
 var knownRedirectors = map[string]bool{
@@ -465,7 +464,9 @@ func (p *Plugin) urlRedirect(v *view) hit {
 			return
 		}
 		lorg, torg := orgDomain(host), orgDomain(thost)
-		if torg == "" || torg == lorg || p.isProtected(thost) || lorg == sender {
+		// A redirect that ends on a trusted domain leads where the operator
+		// trusts; a trusted host that redirects elsewhere does not.
+		if torg == "" || torg == lorg || p.isProtected(thost) || p.trustedHost(thost) || lorg == sender {
 			return
 		}
 		switch {
@@ -613,7 +614,7 @@ func (p *Plugin) calendarLure(v *view) hit {
 				continue
 			}
 			host := urlHost(a)
-			if host == "" || p.isProtected(host) {
+			if host == "" || p.isProtected(host) || p.trustedHost(host) {
 				continue
 			}
 			ext = host
@@ -661,7 +662,7 @@ func (p *Plugin) pdfLinkOnly(v *view) hit {
 				continue
 			}
 			host := urlHost(u)
-			if host == "" || p.isProtected(host) {
+			if host == "" || p.isProtected(host) || p.trustedHost(host) {
 				continue
 			}
 			h.add(a.Value+" ("+strconv.Itoa(letters[loc])+" letters) leads to "+host, a.ID, u.ID)

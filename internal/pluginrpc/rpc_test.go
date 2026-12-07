@@ -102,10 +102,11 @@ func TestRoundTrip(t *testing.T) {
 		Score:       2,
 		Org: &core.OrgContext{
 			Name: "Corp", Domains: []string{"corp.test"}, Notes: "n", Revision: "r1",
-			People:     []core.OrgPerson{{Name: "Alice Lab", Address: "alice@corp.test", Role: "CEO"}},
-			Partners:   []core.OrgPartner{{Name: "Partner", Domains: []string{"partner.test"}}},
-			Services:   []core.OrgService{{Name: "Login", Domains: []string{"login.corp.test"}, Note: "SSO"}},
-			Procedures: []core.OrgProcedure{{Topic: "Password reset", Text: "Only at login.corp.test."}},
+			People:         []core.OrgPerson{{Name: "Alice Lab", Address: "alice@corp.test", Role: "CEO"}},
+			Partners:       []core.OrgPartner{{Name: "Partner", Domains: []string{"partner.test"}}},
+			Services:       []core.OrgService{{Name: "Login", Domains: []string{"login.corp.test"}, Note: "SSO"}},
+			Procedures:     []core.OrgProcedure{{Topic: "Password reset", Text: "Only at login.corp.test."}},
+			TrustedDomains: []string{"payroll.test"},
 		},
 	}
 	delta, err := c.Process(ctx, sent)

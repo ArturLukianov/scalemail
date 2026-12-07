@@ -279,7 +279,7 @@ func (p *Plugin) skip(org *core.OrgContext, domain string) bool {
 	if org == nil {
 		return false
 	}
-	lists := [][]string{org.Domains}
+	lists := [][]string{org.Domains, org.TrustedDomains}
 	for _, s := range org.Services {
 		lists = append(lists, s.Domains)
 	}

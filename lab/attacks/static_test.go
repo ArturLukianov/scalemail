@@ -21,6 +21,7 @@ import (
 	_ "mailgate/internal/plugins/extract"
 	_ "mailgate/internal/plugins/heuristics"
 	_ "mailgate/internal/plugins/normalize"
+	_ "mailgate/internal/plugins/trust"
 )
 
 // update rewrites static.golden from the current results:
@@ -34,10 +35,11 @@ const (
 )
 
 // staticEngine is the lab pipeline without the stages that need the
-// network or another process: the extractors, the normalizer and
+// network or another process: the extractors, the normalizer, trust and
 // heuristics, with the settings of lab/gateway.yaml. Auth (DNS), the
 // indicator feeds and the LLM are left out, so this pins what the message
-// alone gives away.
+// alone gives away. Without auth, trust can only recognise authenticated
+// internal submission, never a DMARC pass.
 func staticEngine(t *testing.T) (*pipeline.Engine, config.Thresholds) {
 	t.Helper()
 	cfg, err := config.Load(labConfig)
@@ -47,7 +49,7 @@ func staticEngine(t *testing.T) (*pipeline.Engine, config.Thresholds) {
 	var ps []pipeline.Plugin
 	for _, pc := range cfg.Plugins {
 		switch pc.Builtin {
-		case "extract-mime", "extract-urls", "extract-qr", "normalize-idn", "heuristics":
+		case "extract-mime", "extract-urls", "extract-qr", "normalize-idn", "trust", "heuristics":
 		default:
 			continue
 		}
@@ -64,6 +66,9 @@ func staticEngine(t *testing.T) (*pipeline.Engine, config.Thresholds) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The lab's company context, as the gateway hands it to every message.
+	org := cfg.Context
+	e.SetOrgSource(func() *core.OrgContext { return &org })
 	return e, cfg.Policy.Thresholds
 }
 
@@ -72,6 +77,8 @@ func envelope(s Sample) core.Envelope {
 	switch s.Sender {
 	case "partner":
 		return core.Envelope{ClientIP: "10.77.0.30", MailFrom: "carol@partner.test"}
+	case "trusted":
+		return core.Envelope{ClientIP: "10.77.0.30", MailFrom: "no-reply@lumenid.test"}
 	case "internal":
 		return core.Envelope{ClientIP: "10.77.0.30", MailFrom: "bob@corp.test", AuthUser: "bob@corp.test"}
 	}
@@ -82,10 +89,16 @@ type staticResult struct {
 	disposition string
 	score       int
 	rules       []string
+	topic       string // topic.account, which opens the LLM gate in the lab
+	trusted     bool   // trust.sender
 }
 
 func (r staticResult) String() string {
-	return fmt.Sprintf("%s\t%d\t%s", r.disposition, r.score, strings.Join(r.rules, " "))
+	s := fmt.Sprintf("%s\t%d\t%s\t%s", r.disposition, r.score, strings.Join(r.rules, " "), r.topic)
+	if r.trusted {
+		s += "\ttrusted"
+	}
+	return s
 }
 
 func runStatic(t *testing.T, e *pipeline.Engine, s Sample, raw []byte) staticResult {
@@ -94,7 +107,8 @@ func runStatic(t *testing.T, e *pipeline.Engine, s Sample, raw []byte) staticRes
 	m := &core.Message{Raw: crlf, Envelope: envelope(s)}
 	m.Envelope.RcptTo = []string{alice}
 	r := e.Process(context.Background(), m)
-	res := staticResult{disposition: r.Verdict.Disposition.String(), score: r.Verdict.Score}
+	res := staticResult{disposition: r.Verdict.Disposition.String(), score: r.Verdict.Score,
+		topic: r.Message.Annotations["topic.account"], trusted: r.Message.Annotations["trust.sender"] == "true"}
 	for _, f := range r.Message.Findings {
 		if f.EffectiveScore() > 0 && !slices.Contains(res.rules, f.RuleID) {
 			res.rules = append(res.rules, f.RuleID)
@@ -189,7 +203,8 @@ func TestStaticMatrix(t *testing.T) {
 		}
 	}
 	var out strings.Builder
-	out.WriteString("# Static stages (extract, normalize, heuristics) per sample: id, disposition, score, rules.\n")
+	out.WriteString("# Static stages (extract, normalize, trust, heuristics) per sample: id, disposition, score, rules,\n")
+	out.WriteString("# account topic (opens the lab's LLM gate), \"trusted\" when trust.sender is set.\n")
 	out.WriteString("# Regenerate with: go test ./lab/attacks -run TestStaticMatrix -update\n")
 	met := 0
 	for _, s := range All() {

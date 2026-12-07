@@ -87,7 +87,7 @@ func (p *Plugin) urlUserinfo(v *view) hit {
 func (p *Plugin) urlPunycode(v *view) hit {
 	var h hit
 	v.urls(func(a core.Artifact, host string) {
-		if isIP(host) || p.isProtected(host) {
+		if isIP(host) || p.isProtected(host) || p.trustedHost(host) {
 			return
 		}
 		_, ascii, ok := normalize.Domain(host)
@@ -116,7 +116,7 @@ func underAny(host string, names map[string]bool) (string, bool) {
 func (p *Plugin) urlShortener(v *view) hit {
 	var h hit
 	v.urls(func(a core.Artifact, host string) {
-		if s, ok := underAny(host, p.shorteners); ok {
+		if s, ok := underAny(host, p.shorteners); ok && !p.trustedHost(host) {
 			h.add(a.Value+" ("+s+")", a.ID)
 		}
 	})
@@ -126,7 +126,7 @@ func (p *Plugin) urlShortener(v *view) hit {
 func (p *Plugin) urlSuspiciousTLD(v *view) hit {
 	var h hit
 	v.urls(func(a core.Artifact, host string) {
-		if isIP(host) || p.isProtected(host) {
+		if isIP(host) || p.isProtected(host) || p.trustedHost(host) {
 			return
 		}
 		if tld := host[strings.LastIndexByte(host, '.')+1:]; p.tlds[tld] {
@@ -179,7 +179,9 @@ func (p *Plugin) linkTextMismatch(v *view) hit {
 		if shown == "" {
 			return
 		}
-		if orgDomain(shown) != orgDomain(host) {
+		// Only the target matters for trust: text that shows a trusted
+		// domain over a link elsewhere is exactly the deception.
+		if orgDomain(shown) != orgDomain(host) && !p.trustedHost(host) {
 			h.add("text shows "+shown+", link goes to "+host, a.ID)
 		}
 	})

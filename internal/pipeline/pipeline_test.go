@@ -127,6 +127,13 @@ func TestWhen(t *testing.T) {
 		{`has("qr")`, false},
 		{`fired("HEUR-TEST")`, true},
 		{`fired("IOC-URL")`, false},
+		// A missing key reads as "", so a gate can test for an annotation
+		// either way (the lab's LLM gate, see lab/gateway.yaml).
+		{`annotations["topic.account"] != ""`, false},
+		{`annotations["topic.account"] == ""`, true},
+		{`"auth.spf" in annotations`, true},
+		{`(score >= 4 || "auth.spf" in annotations) && score < 20 && annotations["trust.sender"] != "true"`, true},
+		{`(score >= 4 || annotations["topic.account"] != "") && score < 20`, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.when, func(t *testing.T) {
@@ -331,6 +338,8 @@ func TestRemoteHeaderAnnotationsDropped(t *testing.T) {
 	d := core.Delta{Annotations: map[string]string{
 		"header:Authentication-Results": "mx; spf=pass",
 		"llm.verdict":                   "phish",
+		"auth.dmarc":                    "pass",
+		"trust.sender":                  "true",
 	}}
 	e := mustEngine(t,
 		entry("local", "cheap", &fake{delta: core.Delta{Annotations: map[string]string{"header:X-Local": "1"}}}),
@@ -340,6 +349,9 @@ func TestRemoteHeaderAnnotationsDropped(t *testing.T) {
 	a := r.Message.Annotations
 	if _, ok := a["header:Authentication-Results"]; ok {
 		t.Error("header annotation from remote plugin kept")
+	}
+	if a["auth.dmarc"] != "" || a["trust.sender"] != "" {
+		t.Error("auth or trust annotation from remote plugin kept")
 	}
 	if a["llm.verdict"] != "phish" {
 		t.Error("ordinary annotation from remote plugin dropped")
