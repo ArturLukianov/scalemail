@@ -11,7 +11,7 @@ Internet ─25/587─> postfix ──milter──> gateway ──gRPC──> rem
                       │  ^                │
                       │  └─10025──────────┤ release from quarantine
                       v                   ├─ SQLite (GORM) + quarantine directory
-                   dovecot (IMAP 993)     └─ HTTP API + web UI, loopback only
+                   dovecot (IMAP 993)     └─ HTTP API + web UI (login, roles)
 ```
 
 All services are containers on one network, 10.77.0.0/24 (`compose.yaml`):
@@ -197,12 +197,119 @@ If the gateway is down Postfix defers mail (`milter_default_action = tempfail`).
 
 ## API and web UI
 
-`api/openapi.yaml` is the contract. The listener has no login and is published
-on the host's loopback only. POST, PUT and DELETE must carry an `X-Requested-With`
-header (any value) and are refused when the browser reports a cross-site
-request or when `Origin` does not match `Host`; the `Host` header must be an
-IP address or `localhost`. `gateway -seed N` fills the database with made-up
-messages, including hostile subjects and names, for front-end work.
+`api/openapi.yaml` is the contract. Login and roles are described in
+"Authentication and roles" below. POST, PUT, PATCH and DELETE must carry an
+`X-Requested-With` header (any value) or a JSON body, and are refused when the
+browser reports a cross-site request or when `Origin` does not match `Host`;
+the `Host` header must be an IP address, `localhost` or a name in
+`listen.allowed_hosts`. API answers carry `Cache-Control: no-store`; the
+console is served under a strict Content-Security-Policy. `gateway -seed N`
+fills the database with made-up messages, including hostile subjects and
+names, for front-end work.
+
+## Authentication and roles
+
+The `auth:` block of the gateway configuration chooses the mode.
+
+- `mode: none`: no login, every request acts as an administrator named
+  `anonymous`. The gateway refuses to start in this mode unless
+  `listen.http` is on loopback or `allow_insecure_no_auth: true` is set. The
+  lab uses it (`lab/gateway.yaml`): the listener is `0.0.0.0` inside the
+  container but compose publishes it on the host's loopback only.
+- `mode: local`: users and sessions in the database (`users`, `sessions`,
+  `audit_entries`, SQLite or PostgreSQL through GORM). This is what
+  `deploy/gateway/config.example.yaml` documents.
+
+Roles. Each role includes the one above it in the table.
+
+| Role | May |
+|---|---|
+| Observer | read everything: messages, statistics, rules, plugins, feeds, policy, company context |
+| Operator | also release and delete quarantined mail, edit and reset the company context, read the audit log |
+| Administrator | also manage users |
+
+Every user may change their own password. The server enforces the roles in
+one place: `routeAccess` in `internal/api/auth.go` maps every route to the
+least role it needs, and a route without an entry needs an administrator. A
+test checks that every registered route has an entry and that
+`api/openapi.yaml` documents the same role as `x-min-role` on each
+operation, with 401 and 403 answers. No session gives 401, too low a role
+gives 403. The console hides what a role may not do, but that is only
+convenience.
+
+Passwords. 12 to 256 characters, not the user name, no composition rules.
+Hashed with argon2id (19 MiB, 2 iterations, 1 thread, 16-byte salt, 32-byte
+key, the OWASP baseline); the parameters are stored with each hash, so they
+can be raised later and old hashes are replaced at the next login.
+Verification is constant-time, and a login with an unknown or disabled name
+verifies a dummy hash, so the answer time does not tell which names exist.
+Every failure gets the same answer, "wrong user name or password".
+
+Sessions. `POST /api/auth/login` creates a random 256-bit session ID; only
+its SHA-256 is stored. The cookie `scalemail_session` is `HttpOnly`,
+`SameSite=Strict`, `Path=/`, and `Secure` when the request came over TLS or
+`auth.cookie_secure: true`. A session ends after `idle_timeout` without use
+(default 2h) or `max_lifetime` after login (default 12h). A login replaces
+any session the browser had. Logout deletes the session. Changing a password
+(one's own or by an administrator), changing a role or disabling a user ends
+every session of that user; changing one's own password then starts a new
+session for the browser that asked. Expired sessions are deleted every 10
+minutes. The CSRF rules above apply to login and logout too.
+
+Throttling. Failed logins are counted per user name and per client address.
+After 5 failures the next attempt must wait 30 s, then twice as long after
+each further failure, up to 15 minutes; the answer is 429 with
+`Retry-After`. A successful login clears the count of its user name. The
+client address is the TCP peer, or, when the peer is listed in
+`auth.trusted_proxies`, the nearest address in `X-Forwarded-For` that is
+not a trusted proxy. Without `trusted_proxies` behind a proxy, every client
+shares the proxy's address and one person's failures slow down everybody.
+
+Users and the audit log are under Administration in the console (Users for
+administrators, Audit log for administrators and operators).
+`GET /api/audit` lists, newest first: logins (success, failure, throttled;
+never the password, and the attempted name only when such an account
+exists, since people type passwords into the name field), logouts, own
+password changes, quarantine release and delete, company context updates
+and resets, and every user management action (create, role change, disable,
+enable, password reset, delete), each with user, time, action, target
+(message ID, user name or `context`), result and client address. The
+newest `auth.audit_keep` entries are kept (default 100000, 0 keeps all).
+Actions from the command line are recorded as `(cli)`. Passwords, hashes
+and session IDs are never logged.
+
+An administrator cannot delete their own account or disable themselves, and
+nobody can delete, disable or demote the last enabled administrator (the
+check runs in the same database transaction as the change).
+
+First administrator. There is no default account and no default password.
+Create one with the gateway binary, which reads the password from the
+terminal (twice, not echoed) or from the first line of stdin, never from
+the command line:
+
+```
+gateway -config /etc/scalemail/config.yaml user add NAME --role admin
+# in the compose deployment:
+docker compose exec gateway /usr/local/bin/gateway -config /etc/scalemail/config.yaml user add NAME --role admin
+```
+
+`user list`, `user passwd NAME`, `user role NAME ROLE`, `user disable NAME`,
+`user enable NAME` and `user delete NAME` do the rest. They work whatever
+the mode is, so the administrator can be created before switching to
+`mode: local`.
+
+Exposing the console. The gateway speaks plain HTTP. Before the listener is
+reachable from another network, put a reverse proxy that terminates TLS in
+front of it, set `auth.cookie_secure: true` (the gateway cannot see that the
+browser used HTTPS), add the proxy's public name to `listen.allowed_hosts`,
+and list the proxy in `auth.trusted_proxies`. Publish only the proxy's port.
+
+Limits. No multi-factor authentication, no single sign-on or LDAP, no
+password reset by e-mail (an administrator sets a new password). Login
+throttling lives in memory: a restart clears the counts, and several gateway
+instances would count separately. Sessions are not bound to a client address
+or browser. Raw message downloads (`/api/messages/{id}/raw`) need a session
+like every other API route.
 
 ## Company context
 
