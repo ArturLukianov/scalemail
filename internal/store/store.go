@@ -118,6 +118,8 @@ func (s *DB) migrate(ctx context.Context) error {
 	err := s.db.WithContext(ctx).AutoMigrate(
 		&Message{}, &Finding{}, &Artifact{}, &PluginRun{}, &RunMetric{}, &QuarantineEntry{}, &OrgContextVersion{},
 		&User{}, &Session{}, &AuditEntry{}, &BlocklistEntry{},
+		&PostureCheck{}, &PostureChange{}, &PostureRun{},
+		&DMARCReport{}, &DMARCRecord{}, &TLSReport{}, &TLSReportPolicy{}, &TLSReportFailure{},
 	)
 	if err != nil {
 		return fmt.Errorf("store: migrate: %w", err)
@@ -194,6 +196,10 @@ func (s *DB) PurgeBefore(ctx context.Context, t time.Time) (int64, error) {
 		// Blocklist entries that expired before t: they have not matched
 		// since, and the list shows them as expired until now.
 		if err := tx.Where("expires_at < ?", dbTime(t)).Delete(&BlocklistEntry{}).Error; err != nil {
+			return err
+		}
+		// Posture history and reports have their own, longer keep.
+		if err := purgePosture(tx); err != nil {
 			return err
 		}
 		return tx.Where("held_at < ? AND state <> ?", dbTime(t), StateHeld).Delete(&QuarantineEntry{}).Error
