@@ -174,22 +174,25 @@ func OrgConflict(kind, value string, org *core.OrgContext) *Conflict {
 		d = value[strings.LastIndexByte(value, '@')+1:]
 	}
 	if o, ok := related(d, org.Domains, kind == KindDomain); ok {
-		return &Conflict{Msg: fmt.Sprintf("%s is the organisation's own domain %s; own domains cannot be blocked", Display(kind, value), o)}
+		return &Conflict{Msg: fmt.Sprintf("Blocking %s would stop mail from the own domain %s; own domains cannot be blocked", Display(kind, value), o)}
 	}
 	if kind != KindDomain {
 		return nil
 	}
+	// Messages start with a word, not the value: the console capitalises
+	// the first letter of a server message.
+	shown := Display(kind, value)
 	if o, ok := related(d, org.TrustedDomains, true); ok {
-		return &Conflict{Msg: fmt.Sprintf("%s touches the trusted domain %s; blocking it is almost always a mistake", value, o), Forceable: true}
+		return &Conflict{Msg: fmt.Sprintf("Blocking %s would also block the trusted domain %s; this is almost always a mistake", shown, o), Forceable: true}
 	}
 	for _, p := range org.Partners {
 		if o, ok := related(d, p.Domains, true); ok {
-			return &Conflict{Msg: fmt.Sprintf("%s touches the domain %s of the partner %s; blocking it is almost always a mistake", value, o, p.Name), Forceable: true}
+			return &Conflict{Msg: fmt.Sprintf("Blocking %s would also block %s of the partner %s; this is almost always a mistake", shown, o, p.Name), Forceable: true}
 		}
 	}
 	for _, sv := range org.Services {
 		if o, ok := related(d, sv.Domains, true); ok {
-			return &Conflict{Msg: fmt.Sprintf("%s touches the domain %s of the service %s; blocking it is almost always a mistake", value, o, sv.Name), Forceable: true}
+			return &Conflict{Msg: fmt.Sprintf("Blocking %s would also block %s of the service %s; this is almost always a mistake", shown, o, sv.Name), Forceable: true}
 		}
 	}
 	return nil

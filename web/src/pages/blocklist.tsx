@@ -37,10 +37,10 @@ import { cn } from "@/lib/utils"
 
 const FILTER_KEYS = ["q", "kind", "action", "state", "source"] as const
 
-function ConfigChip() {
+function ConfigChip({ compact }: { compact?: boolean }) {
   return (
-    <Chip tone="blue" title="From the configuration file; change it there">
-      <FileCogIcon className="size-3" /> config
+    <Chip tone="blue" className={compact ? "px-1.5" : undefined} title="From the configuration file; change it there">
+      <FileCogIcon className="size-3" aria-label={compact ? "config" : undefined} /> {!compact && "config"}
     </Chip>
   )
 }
@@ -382,11 +382,11 @@ export function BlocklistPage() {
           <Table>
             <TableHeader>
               <tr>
-                <TableHead>Value</TableHead>
+                <TableHead className={wide ? "w-[26%]" : undefined}>Value</TableHead>
                 <TableHead className="w-32">Action</TableHead>
-                {wide && <TableHead>Note</TableHead>}
+                {wide && <TableHead className="w-[22%]">Note</TableHead>}
                 {wide && <TableHead className="w-32">Added by</TableHead>}
-                <TableHead className="w-44">Added</TableHead>
+                {wide && <TableHead className="w-44">Added</TableHead>}
                 <TableHead className="w-32">Expires</TableHead>
                 <TableHead className="w-20 text-right">Hits</TableHead>
                 {wide && <TableHead className="w-32">Last hit</TableHead>}
@@ -416,7 +416,7 @@ export function BlocklistPage() {
                         >
                           {e.display}
                         </button>
-                        {e.source === "config" && <ConfigChip />}
+                        {e.source === "config" && <ConfigChip compact={!wide} />}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -428,9 +428,11 @@ export function BlocklistPage() {
                       </TableCell>
                     )}
                     {wide && <TableCell className="max-w-32 truncate font-mono text-xs">{e.created_by || "-"}</TableCell>}
-                    <TableCell className="font-mono text-xs whitespace-nowrap text-label" title={fmtRelative(e.created_at)}>
-                      {fmtDateTime(e.created_at)}
-                    </TableCell>
+                    {wide && (
+                      <TableCell className="font-mono text-xs whitespace-nowrap text-label" title={fmtRelative(e.created_at)}>
+                        {fmtDateTime(e.created_at)}
+                      </TableCell>
+                    )}
                     <TableCell className="text-sm whitespace-nowrap">
                       <Expires e={e} />
                     </TableCell>

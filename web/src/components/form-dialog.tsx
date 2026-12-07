@@ -46,6 +46,7 @@ export function FormDialog({
   onOpenChange,
   title,
   icon: Icon,
+  tone = "green",
   submitLabel,
   busy,
   error,
@@ -57,6 +58,7 @@ export function FormDialog({
   onOpenChange: (open: boolean) => void
   title: string
   icon: React.ComponentType<{ className?: string }>
+  tone?: "green" | "red"
   submitLabel: string
   busy?: boolean
   error?: string
@@ -75,7 +77,12 @@ export function FormDialog({
           }}
         >
           <AlertDialogHeader className="items-center">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-tone-green-bg text-tone-green">
+            <div
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-md",
+                tone === "red" ? "bg-tone-red-bg text-tone-red" : "bg-tone-green-bg text-tone-green"
+              )}
+            >
               <Icon className="size-5" />
             </div>
             <AlertDialogTitle>{title}</AlertDialogTitle>

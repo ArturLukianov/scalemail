@@ -156,6 +156,7 @@ export function BlockDialog({
       onOpenChange={(o) => !o && onClose()}
       title={preset ? `Block ${preset.kind}` : "Add to blocklist"}
       icon={BanIcon}
+      tone="red"
       submitLabel={list ? "Add all" : "Block"}
       busy={busy}
       error={error}
