@@ -49,6 +49,7 @@ const pages = [
   ["policy", "/policy"],
   ["plugins-settings", "/plugins?view=settings"],
   ["context", "/policy/context"],
+  ["audit", "/admin/audit"],
   ["not-found", "/no-such-page"],
 ]
 
