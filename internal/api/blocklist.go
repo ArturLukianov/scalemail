@@ -20,6 +20,7 @@ import (
 // *blocklist.Service.
 type BlocklistService interface {
 	List(ctx context.Context, f store.BlocklistFilter) (store.BlocklistPage, error)
+	Get(ctx context.Context, id uint) (*blocklist.Entry, error)
 	Add(ctx context.Context, in blocklist.Input, by string, force bool) (*blocklist.Entry, error)
 	AddMany(ctx context.Context, values []string, in blocklist.Input, by string, force bool) (blocklist.BulkResult, error)
 	Update(ctx context.Context, id uint, p blocklist.Patch) (before, after *blocklist.Entry, err error)
@@ -307,6 +308,22 @@ func entryID(w http.ResponseWriter, r *http.Request) (uint, bool) {
 		return 0, false
 	}
 	return uint(id), true
+}
+
+func (s *server) getBlocklist(w http.ResponseWriter, r *http.Request) {
+	if !s.blocklistOn(w) {
+		return
+	}
+	id, ok := entryID(w, r)
+	if !ok {
+		return
+	}
+	e, err := s.opts.Blocklist.Get(r.Context(), id)
+	if err != nil {
+		s.blocklistError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toBlocklistView(e, time.Now()))
 }
 
 func (s *server) patchBlocklist(w http.ResponseWriter, r *http.Request) {

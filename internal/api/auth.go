@@ -58,6 +58,7 @@ var routeAccess = map[string]auth.Role{
 	"GET /api/blocklist/lookup":            auth.RoleObserver,
 	"POST /api/blocklist":                  auth.RoleOperator,
 	"POST /api/blocklist/bulk":             auth.RoleOperator,
+	"GET /api/blocklist/{id}":              auth.RoleObserver,
 	"PATCH /api/blocklist/{id}":            auth.RoleOperator,
 	"DELETE /api/blocklist/{id}":           auth.RoleOperator,
 

@@ -32,6 +32,7 @@ type Store interface {
 	AllBlocklist(ctx context.Context) ([]Entry, error)
 	BlocklistFingerprint(ctx context.Context) (string, error)
 	ListBlocklist(ctx context.Context, f store.BlocklistFilter) (store.BlocklistPage, error)
+	GetBlocklist(ctx context.Context, id uint) (*Entry, error)
 	FindBlocklist(ctx context.Context, kind string, values []string) (map[string]Entry, error)
 	CreateBlocklist(ctx context.Context, entries []Entry, max int) error
 	UpdateBlocklist(ctx context.Context, id uint, fn func(*Entry) error) (*Entry, error)
@@ -421,9 +422,27 @@ func (s *Service) List(ctx context.Context, f store.BlocklistFilter) (store.Bloc
 	if err != nil {
 		return page, err
 	}
-	s.hitMu.Lock()
 	for i := range page.Items {
-		e := &page.Items[i]
+		s.withPending(&page.Items[i])
+	}
+	return page, nil
+}
+
+// Get returns one entry with its pending hits.
+func (s *Service) Get(ctx context.Context, id uint) (*Entry, error) {
+	e, err := s.store.GetBlocklist(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	s.withPending(e)
+	return e, nil
+}
+
+// withPending adds the hits counted but not yet written to e.
+func (s *Service) withPending(entries ...*Entry) {
+	s.hitMu.Lock()
+	defer s.hitMu.Unlock()
+	for _, e := range entries {
 		if h, ok := s.pending[e.ID]; ok {
 			e.Hits += h.Count
 			if e.LastHitAt == nil || h.Last.After(*e.LastHitAt) {
@@ -432,8 +451,6 @@ func (s *Service) List(ctx context.Context, f store.BlocklistFilter) (store.Bloc
 			}
 		}
 	}
-	s.hitMu.Unlock()
-	return page, nil
 }
 
 // Lookup returns the active entries that cover value, an address or a

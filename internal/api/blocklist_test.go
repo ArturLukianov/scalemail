@@ -59,6 +59,14 @@ func TestBlocklistAPI(t *testing.T) {
 		t.Fatalf("added %+v", added)
 	}
 
+	rec = e.send(call{target: fmt.Sprintf("/api/blocklist/%d", added.ID), cookie: obs})
+	if rec.Code != 200 || decode[blocklistView](t, rec).Value != "bad@evil.test" {
+		t.Errorf("get: %d %s", rec.Code, rec.Body)
+	}
+	if rec := e.send(call{target: "/api/blocklist/999", cookie: obs}); rec.Code != 404 {
+		t.Errorf("get missing: %d", rec.Code)
+	}
+
 	if rec := e.send(call{method: "POST", target: "/api/blocklist", cookie: obs, body: `{"value":"x.test"}`, noSpec: true}); rec.Code != 403 {
 		t.Errorf("observer adds: %d", rec.Code)
 	}

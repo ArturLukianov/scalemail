@@ -678,17 +678,7 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [text]
-              additionalProperties: false
-              properties:
-                text: {type: string}
-                kind: {$ref: '#/components/schemas/BlocklistKind'}
-                action: {$ref: '#/components/schemas/BlocklistAction'}
-                note: {type: string, maxLength: 300}
-                expires_at: {type: string, format: date-time}
-                force: {type: boolean, description: Administrators only}
+            schema: {$ref: '#/components/schemas/BlocklistBulkInput'}
       responses:
         '200':
           description: What was added and what was skipped
@@ -750,6 +740,18 @@ paths:
   /blocklist/{id}:
     parameters:
       - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      summary: One entry
+      x-min-role: observer
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlocklistEntry'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
     patch:
       summary: Change the action, note or expiry of an entry
       description: expires_at null removes the expiry. Entries of source config get 409. Audited with the changes.
@@ -758,13 +760,7 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                action: {$ref: '#/components/schemas/BlocklistAction'}
-                note: {type: string, maxLength: 300}
-                expires_at: {type: [string, 'null'], format: date-time}
+            schema: {$ref: '#/components/schemas/BlocklistPatch'}
       responses:
         '200':
           description: The entry
@@ -920,6 +916,24 @@ components:
         note: {type: string, maxLength: 300}
         expires_at: {type: string, format: date-time, description: Must be in the future}
         force: {type: boolean, description: Administrators only; accepts a trusted, partner or service domain}
+    BlocklistBulkInput:
+      type: object
+      required: [text]
+      additionalProperties: false
+      properties:
+        text: {type: string}
+        kind: {$ref: '#/components/schemas/BlocklistKind'}
+        action: {$ref: '#/components/schemas/BlocklistAction'}
+        note: {type: string, maxLength: 300}
+        expires_at: {type: string, format: date-time}
+        force: {type: boolean, description: Administrators only}
+    BlocklistPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        action: {$ref: '#/components/schemas/BlocklistAction'}
+        note: {type: string, maxLength: 300}
+        expires_at: {type: [string, 'null'], format: date-time}
     BlocklistEntry:
       type: object
       required: [id, kind, value, display, action, note, source, expired, created_by, created_at, updated_at, hits]

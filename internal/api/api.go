@@ -148,6 +148,7 @@ func newServer(opts Options) (*server, http.Handler) {
 	s.route(mux, "GET /api/blocklist/lookup", s.lookupBlocklist)
 	s.route(mux, "POST /api/blocklist", s.addBlocklist)
 	s.route(mux, "POST /api/blocklist/bulk", s.bulkBlocklist)
+	s.route(mux, "GET /api/blocklist/{id}", s.getBlocklist)
 	s.route(mux, "PATCH /api/blocklist/{id}", s.patchBlocklist)
 	s.route(mux, "DELETE /api/blocklist/{id}", s.deleteBlocklist)
 	s.route(mux, "GET /api/users", s.listUsers)
