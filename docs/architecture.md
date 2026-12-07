@@ -34,6 +34,7 @@ DKIM keys. `make lab-up`, `make lab-smoke`, `lab/dc <compose args>`.
 | `internal/plugins/extract`, `.../normalize` | Extractors and normalizers | 2 |
 | `internal/plugins/auth`, `.../dkimsign` | SPF, DKIM, DMARC; signing | 3 |
 | `internal/plugins/heuristics` | Phishing heuristics | 4 |
+| `internal/plugins/trust` | Trusted senders (`trust.sender`) | 13 |
 | `internal/plugins/ioc`, `internal/feeds` | Indicator feeds | 5 |
 | `internal/plugins/llm`, `cmd/plugin-llm` | LLM analyzer as a remote plugin | 6 |
 | `internal/store`, `internal/quarantine`, `internal/api` | GORM store, quarantine, REST API | 7 |
@@ -138,8 +139,11 @@ Modelled on ModSecurity anomaly scoring.
 ### Annotations
 
 Key/value facts about the message, namespaced by family: `auth.spf`,
-`auth.dkim`, `auth.dmarc`, `auth.from_domain`, `llm.model`, `llm.verdict`.
-Later plugins and `when` expressions may read them.
+`auth.dkim`, `auth.dmarc`, `auth.from_domain`, `llm.model`, `llm.verdict`,
+`topic.account` (heuristics: account mail, see below), `trust.sender`,
+`trust.reason` (trust plugin). Later plugins and `when` expressions may read
+them; a missing key reads as `""`. Remote plugins cannot set `auth.*` or
+`trust.*`, so a later stage can rely on them.
 
 Annotations named `header:<Name>` ask the milter to add that header to a
 delivered message (`header:Authentication-Results`, `header:DKIM-Signature`).
@@ -162,7 +166,8 @@ For each enabled plugin in phase order:
    records the error and continues; `tempfail` ends with a temporary failure.
 3. Apply the delta: assign artifact IDs and `Source`, set `Finding.Plugin`,
    clamp scores, cut the run's total to `max_score` if set, drop `Action`
-   unless `allow_blocking`, drop `header:` annotations from remote plugins.
+   unless `allow_blocking`, drop `header:`, `auth.*` and `trust.*`
+   annotations from remote plugins.
 4. After each phase, stop early if the score has reached the reject threshold
    or a finding demands rejection. Remaining plugins are recorded as skipped.
 
@@ -228,6 +233,66 @@ force.
 - Being listed never lowers a score or exempts a message. Everything in the
   context reaches the LLM backend, which may be an external service, so it
   must not contain secrets.
+
+### Trusted domains
+
+`trusted_domains` (`TrustedDomains` in Go) is a flat list of domains; each
+covers its subdomains. A public suffix is refused. It is a whitelist with
+three limits that always hold: no finding has a negative score, no plugin
+decides the disposition, and a listed domain is never a bypass for forged
+mail.
+
+- **Sender trust** is decided by the built-in `trust` plugin, which runs in
+  phase `network` after `auth` and sets `trust.sender=true` (and
+  `trust.reason`) only when the message passed DMARC (`auth.dmarc=pass`)
+  for a single From domain under a trusted domain, or is an authenticated
+  submission (SMTP login) with a From address in an own domain. A trusted
+  domain in From without that gives nothing; neither does DMARC `none`.
+  Never list a domain where outsiders can get a mailbox (free mail, large
+  shared SaaS senders): a DMARC pass there proves nothing about the person.
+- **What a trusted sender skips:** the wording rules of the heuristics
+  (`HEUR-URGENCY`, `HEUR-CALLBACK-PHONE`, `HEUR-CALENDAR-LURE`) and the
+  account-topic annotation, and the LLM (the gate tests `trust.sender`, and
+  the plugin itself returns without a call). This needs heuristics after
+  `trust` in the configuration (phase `network`); placed in `cheap`,
+  nobody is trusted yet and every rule runs, which fails safe.
+- **What still applies in full:** indicator feeds, attachment rules
+  (executables, scripts, HTML smuggling, archives), dangerous URL schemes,
+  look-alike rules (look-alikes of trusted domains are flagged by
+  `HEUR-LOOKALIKE-PARTNER`), and authentication failures.
+- **Trusted links:** a link whose host is under a trusted domain is not
+  counted by link-reputation rules (`HEUR-URL-REDIRECT` when the target is
+  trusted, `HEUR-URL-SUSPICIOUS-TLD`, `HEUR-URL-SHORTENER`,
+  `HEUR-URL-PUNYCODE`, `HEUR-LINK-TEXT-MISMATCH` when the target is trusted,
+  the outside-link part of `HEUR-PDF-LINK-ONLY` and `HEUR-CALENDAR-LURE`),
+  and the LLM sees it with the relation `trusted`. A trusted host that
+  redirects elsewhere, or link text that shows a trusted domain over a link
+  elsewhere, still counts. Skipping a rule only keeps it from adding; it
+  never removes score that other evidence added.
+- Own domains, services and partners keep their meaning above; listing a
+  partner does not make it trusted.
+
+### Account mail and the LLM gate
+
+Heuristics set `topic.account` (a fact, no score) when the subject, the
+opening of a body part, or two different phrases anywhere name an account
+action: `reset`, `signin`, `code`, `expiry`, `verify`, `suspension`,
+`bank-change`, `payment`. English phrases on the deconfused text; a word
+like "password" alone does not count. The lab gate for the LLM is
+`(score >= 3 || annotations["topic.account"] != "") && score < 20 &&
+annotations["trust.sender"] != "true"`, so wording-only account phishing
+reaches the model.
+
+The LLM input carries, besides the `auth` results, a `sender` object
+(From domain, which context lists it is on, direction, authenticated
+submission) and a `relation` for every link (`sender`, `own`, `service`,
+`partner`, `trusted` or `none`). For account mail that reached the model
+only through the topic (static score below `scores.account_gate`), from an
+authenticated sender listed in the context whose links all stay on its own
+organisational domain, a phishing or fraud verdict adds at most
+`scores.consistent_account_max` (3) and a suspicious one nothing, so the
+model alone cannot tag it. A change of bank or payment details is never
+capped.
 
 ## Security rules for all code
 
