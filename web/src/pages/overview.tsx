@@ -18,6 +18,7 @@ import {
 import { DISPOSITIONS, type Disposition, type Overview, type Window } from "@/api/client"
 import { useOverview } from "@/api/hooks"
 import { Page, PageHeader, StatTile } from "@/components/page"
+import { SummaryCard } from "@/components/summary-card"
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/states"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import {
@@ -47,6 +48,10 @@ const DISP_BG: Record<Disposition, string> = {
   quarantine: "bg-disp-quarantine",
   reject: "bg-disp-reject",
   tempfail: "bg-disp-tempfail",
+}
+
+function share(n: number, total: number) {
+  return total ? `${((n / total) * 100).toFixed(1)}% of messages` : "no messages"
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -157,7 +162,7 @@ export function OverviewPage() {
       description={
         <>
           Mail through the gateway in the {WINDOW_TEXT[win]}
-          {q.isFetching && q.data ? " · refreshing" : ""}. Refreshes every 30 seconds.
+          {q.isFetching && q.data ? " · refreshing" : ""}.
         </>
       }
       actions={<WindowPicker value={win} onChange={setWindow} />}
@@ -193,28 +198,31 @@ export function OverviewPage() {
   return (
     <Page>
       {header}
+      <SummaryCard key={win} win={win} />
       <div className="grid gap-6 xl:grid-cols-3">
         <section className="flex flex-col gap-3">
           <SectionTitle>Traffic</SectionTitle>
-          <div className="grid flex-1 grid-cols-2 gap-4">
+          <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4">
             <StatTile icon={MailIcon} label="Messages" value={fmtInt(o.total)} sub={WINDOW_TEXT[win]} to="/messages" />
             <StatTile
               icon={ArchiveIcon}
-              label="Held in quarantine"
+              label="Held"
               value={fmtInt(o.quarantine_held)}
-              sub="now, any age"
+              sub="in quarantine now"
               to="/quarantine"
             />
             <StatTile
               icon={ArrowDownToLineIcon}
               label="Inbound"
               value={fmtInt(o.by_direction.inbound ?? 0)}
+              sub={share(o.by_direction.inbound ?? 0, o.total)}
               to="/messages?direction=inbound"
             />
             <StatTile
               icon={ArrowUpFromLineIcon}
               label="Outbound"
               value={fmtInt(o.by_direction.outbound ?? 0)}
+              sub={share(o.by_direction.outbound ?? 0, o.total)}
               to="/messages?direction=outbound"
             />
           </div>
@@ -227,7 +235,7 @@ export function OverviewPage() {
         </section>
         <section className="flex flex-col gap-3">
           <SectionTitle>Cost and speed</SectionTitle>
-          <div className="grid flex-1 grid-cols-2 gap-4">
+          <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4">
             <StatTile icon={BotIcon} label="LLM calls" value={fmtInt(o.llm_calls ?? 0)} sub="excluding cache hits" />
             <StatTile icon={CoinsIcon} label="LLM cost" value={fmtUsd(o.llm_cost_usd ?? 0)} sub={WINDOW_TEXT[win]} />
             <StatTile icon={TimerIcon} label="Latency p50" value={fmtMs(o.latency_ms_p50)} sub="whole pipeline" />

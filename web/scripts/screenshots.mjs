@@ -103,6 +103,17 @@ for (const theme of ["light", "dark"]) {
     problems.push(`[${theme}] no highlighted finding in message ${marked.id}`)
   }
 
+  // The summary worded by the model, when the gateway has a summary: block
+  // (point it at a fake endpoint; never a paid API from this script).
+  await page.goto(base + "/", { waitUntil: "networkidle" })
+  const writeUp = page.getByRole("button", { name: "Write up" })
+  if (await writeUp.count()) {
+    await writeUp.click()
+    await page.locator("figure blockquote").waitFor()
+    await page.waitForTimeout(200)
+    await shot("overview-summary")
+  }
+
   // The filter menu open.
   await page.goto(base + "/messages?disposition=quarantine", { waitUntil: "networkidle" })
   await page.getByRole("button", { name: "Filter by verdict" }).click()
