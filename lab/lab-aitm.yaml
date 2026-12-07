@@ -1,0 +1,51 @@
+# LAB ONLY: configuration of the inert AiTM stand-in (cmd/lab-aitm,
+# 10.77.0.67). It proxies the genuine Corp Login page (login.corp.test,
+# 10.77.0.12) under attacker host names and rewrites the upstream host name to
+# the phishing host, the way an Evilginx phishlet does. It captures nothing:
+# POSTs are discarded, cookies are stripped, bodies are never read or logged.
+#
+# One process serves every variant of the measurement (eval/results/aitm.md).
+# Each lure isolates one evasion against the aged-domain baseline so that the
+# matrix shows which evasion defeats which detection stage.
+
+upstream: http://login.corp.test
+rewrite_host: login.corp.test
+
+# A request that does not hit a lure (the Evilginx redirect_url): the curious
+# and the scanners go to a harmless page on the genuine site.
+harmless_redirect: http://login.corp.test/
+
+# Only a client inside the lab network may arm or disarm a delayed lure.
+lab_cidrs: [10.77.0.0/24]
+
+lures:
+  # --- baselines: a plain proxied page, new vs aged domain -----------------
+  - host: mail-portal.test      # RDAP: 3 days old (cmd/lab-rdap)
+    path: /auth
+  - host: secure-vault.test     # RDAP: ~6 years old
+    path: /auth
+
+  # --- one evasion each, all on the aged domain ----------------------------
+  - host: secure-vault.test     # the form is built by JavaScript at load time
+    path: /js
+    upstream_path: /login-js/
+  - host: secure-vault.test     # lure token: only this exact path is the lure
+    path: /t/8f3c1a9e7b5d4206
+  - host: secure-vault.test     # cloaking: the page checker's source gets the harmless page
+    path: /cloak
+    cloak_sources: [10.77.0.22]
+  - host: secure-vault.test     # human-check gate (Turnstile style, not ClickFix)
+    path: /gate
+    human_gate: true
+  - host: secure-vault.test     # delayed arming: harmless until armed by the runner
+    path: /armed
+    delayed: true
+
+  # --- redirector hop ------------------------------------------------------
+  - host: click-track.test      # 302 to the aged lure
+    path: /r
+    redirect_to: http://secure-vault.test/auth
+
+  # --- deliberate look-alike of the Corp Login domain ----------------------
+  - host: corp-test-sso.test    # aged, so the look-alike name is the catch, not age
+    path: /auth
