@@ -60,10 +60,10 @@ function SortHead({
       <button
         type="button"
         onClick={() => onSort(k)}
-        className={cn("inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground", on && "text-foreground")}
+        className={cn("inline-flex items-center gap-1 text-left whitespace-normal hover:text-foreground", on && "text-foreground")}
       >
         {children}
-        <Icon className={cn("size-3", !on && "opacity-40")} />
+        <Icon className={cn("size-3 shrink-0", !on && "opacity-40")} />
       </button>
     </TableHead>
   )

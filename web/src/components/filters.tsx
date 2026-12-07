@@ -271,7 +271,7 @@ export function FilterBar({
   return (
     <div className="@container">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 @4xl:w-80 @4xl:flex-none">{search}</div>
+        <div className="flex min-w-0 flex-1 @4xl:max-w-80">{search}</div>
         <div className="order-last flex w-full flex-wrap items-center gap-2 empty:hidden @4xl:order-none @4xl:w-auto">
           {children}
         </div>

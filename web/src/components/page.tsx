@@ -114,18 +114,16 @@ export function StatTile({
   const body = (
     <div
       className={cn(
-        "flex h-full flex-col gap-3 rounded-lg border bg-card p-4 transition-colors",
+        "@container flex h-full flex-col gap-3 rounded-lg border bg-card p-4 transition-colors",
         to && "hover:border-nav-border",
         className
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
         <Icon className={cn("size-5 shrink-0 text-brand", tone)} />
-        <span className="truncate text-sm text-label" title={label}>
-          {label}
-        </span>
+        <span className="min-w-0 text-sm leading-tight break-words text-label">{label}</span>
       </div>
-      <div className="text-3xl font-normal tracking-tight whitespace-nowrap tabular-nums">{value}</div>
+      <div className="text-2xl font-normal tracking-tight whitespace-nowrap tabular-nums @[8.5rem]:text-3xl">{value}</div>
       {sub && <div className="-mt-1 text-xs text-muted-foreground">{sub}</div>}
     </div>
   )

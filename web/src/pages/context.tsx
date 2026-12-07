@@ -286,7 +286,7 @@ function Editor({ state }: { state: ContextState }) {
               title={label}
               onClick={() => setParam({ tab: x.key === "organisation" ? undefined : x.key })}
               className={cn(
-                "-mb-px inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 border-b-2 border-transparent px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                "-mb-px inline-flex h-11 min-w-0 flex-auto items-center justify-center gap-2 border-b-2 border-transparent px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
                 tab === x.key && "border-[#22a34a] text-foreground"
               )}
             >

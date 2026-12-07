@@ -76,10 +76,10 @@ function SortHead({
       <button
         type="button"
         onClick={() => onSort(k)}
-        className={cn("inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground", on && "text-foreground")}
+        className={cn("inline-flex items-center gap-1 text-left whitespace-normal hover:text-foreground", on && "text-foreground")}
       >
         {children}
-        <Icon className={cn("size-3", !on && "opacity-40")} />
+        <Icon className={cn("size-3 shrink-0", !on && "opacity-40")} />
       </button>
     </TableHead>
   )
@@ -457,7 +457,7 @@ export function CampaignsPage() {
                   {t("campaigns.col.recipients")}
                 </SortHead>
               )}
-              <SortHead k="last" sort={sort} dir={dir} onSort={sortBy} className="w-28">
+              <SortHead k="last" sort={sort} dir={dir} onSort={sortBy} className="w-32">
                 {t("campaigns.col.lastSeen")}
               </SortHead>
             </tr>
