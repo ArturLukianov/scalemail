@@ -39,6 +39,7 @@ keys. The optional page checker is .22 (profile `pagecheck`). `make lab-up`, `ma
 | `internal/plugins/ioc`, `internal/feeds` | Indicator feeds | 5 |
 | `internal/plugins/llm`, `cmd/plugin-llm` | LLM analyzer as a remote plugin | 6 |
 | `internal/store`, `internal/quarantine`, `internal/api` | GORM store, quarantine, REST API | 7 |
+| `internal/campaigns` | Campaign clustering for the console | 18 |
 | `web/` | React front end | 8 |
 | `lab/`, `eval/`, `cmd/replay` | Scenarios, corpus replay, measurements | 9 |
 | `internal/plugins/domainage`, `cmd/lab-rdap` | Domain age (RDAP), lab RDAP server | 14 |
@@ -311,27 +312,48 @@ instances would count separately. Sessions are not bound to a client address
 or browser. Raw message downloads (`/api/messages/{id}/raw`) need a session
 like every other API route.
 
-The console lists messages, quarantine, rules and plugins as filterable
-tables; a row opens in a side panel whose state is in the URL (`?id=`,
-`?rule=`, `?plugin=`). Messages and Quarantine share one filter bar (search,
+The console lists messages, quarantine, campaigns, rules and plugins as
+filterable tables; a row opens in a side panel whose state is in the URL
+(`?id=`, `?campaign=`, `?rule=`, `?plugin=`). Messages and Quarantine share one filter bar (search,
 direction, rule, minimum score; verdict on Messages, held, released or
 deleted on Quarantine).
 
-The overview's Summary card comes from `GET /api/stats/summary?since=`: the
-window against the previous window of the same length, computed from stored
-data only (counts per verdict, top rules, rules new in the window, the
-sender domains most quarantined or rejected, enabled plugins with errors or
-a p95 of at least half their timeout, failing feeds, mail held now). The
-console turns it into a few lines that link to the filtered views. With a
-`summary:` block in the configuration (an OpenAI-compatible `base_url`,
-`model`, `timeout`, optional `api_key_env`), `POST
-/api/stats/summary/rewrite` asks the model for 2 to 4 sentences. Only
-aggregates and identifiers go to the model: numbers, rule IDs, plugin and
-feed names, and sender domains that pass a host name check, in one JSON
-block the prompt declares as data. Subjects, bodies, addresses and other
-text a sender writes are never sent. The answer must be a JSON object with
-one string, is cached per window and data hash, and is shown as plain text
-labelled as written by the model, under the lines it was made from.
+Campaigns (`GET /api/campaigns?since=`, `GET /api/campaigns/{id}`,
+`internal/campaigns`, console page Campaigns) group related mail of a window
+without a model. Input: the messages that were tagged, quarantined or
+rejected, and accepted ones with a scoring finding (at most the 2000
+newest). Messages are linked when they share a From address, a link's
+organisational domain or a normalised subject (lower case, reply prefixes,
+words with digits and punctuation removed, at least three words left);
+linked messages form one campaign. Flagged single messages that nothing
+links are grouped by their exact set of scoring rules. Not linking keys,
+on purpose: the sender's organisational domain (one attacker domain, a
+mail provider or a compromised host would chain unrelated lures), domains
+the company context lists (a spoofed partner address must not pull in the
+partner's real mail) and a short list of shared platforms (Google,
+Microsoft, Dropbox and the like). Accepted mail links only by sender and
+link domain and only joins a campaign through a flagged message; groups of
+accepted mail alone are not listed. Each campaign carries counts per
+verdict (got through = delivered plus tagged), distinct recipients, first
+and last sighting, senders, sender and link domains, up to three subjects
+cleaned to one line, the rules fired, technique flags derived from rules,
+artifacts and annotations (QR code, PDF link, HTML attachment, archive,
+look-alike of which listed domain, new domain, DMARC or SPF failure,
+indicator feed, page check and others) and a one-sentence description
+built from these facts. The list is ranked by mail that got through, then
+size. The ID hashes the first key of the campaign's oldest message, so it
+stays while the campaign grows in the window. Senders, domains and
+subjects are attacker-written: every address and host name passes a
+syntax check, and the console shows them as text, link domains defanged,
+and links only to its own pages.
+
+`GET /api/stats/problems?since=` lists enabled plugins with errors in the
+window (with the latest error text, clipped), a p95 of at least half their
+timeout or a failed health check, and feeds whose last refresh failed. The
+console polls it every minute for the last hour: a red Problems card at the
+top of the overview (only when there is a problem) and red counts on
+Plugins and Feeds in the sidebar. The overview also shows the top three
+campaigns of its window when there are any.
 
 ## Company context
 
