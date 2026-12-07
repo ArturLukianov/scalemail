@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/chart"
 import { WindowPicker } from "@/components/window-picker"
 import { useWindow } from "@/hooks/use-window"
-import { fmtInt, fmtMs, fmtShortTime, fmtUsd } from "@/lib/format"
+import { fmtInt, fmtMs, fmtShortTime, fmtUsd, WINDOW_TEXT } from "@/lib/format"
 import { DISP_TONE, TONE_TEXT } from "@/lib/tones"
 
 const chartConfig = {
@@ -47,13 +47,6 @@ const DISP_BG: Record<Disposition, string> = {
   quarantine: "bg-disp-quarantine",
   reject: "bg-disp-reject",
   tempfail: "bg-disp-tempfail",
-}
-
-const WINDOW_TEXT: Record<Window, string> = {
-  "1h": "last hour",
-  "24h": "last 24 hours",
-  "7d": "last 7 days",
-  "30d": "last 30 days",
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {

@@ -184,7 +184,7 @@ export function SidePanel({
   const scroller = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 })
+    scroller.current?.scrollTo?.({ top: 0 })
   }, [expandTo])
 
   const save = (w: number) => {

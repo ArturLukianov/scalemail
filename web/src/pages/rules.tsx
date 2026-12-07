@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { WindowPicker } from "@/components/window-picker"
 import { useHotkeys } from "@/hooks/use-hotkeys"
 import { useWindow } from "@/hooks/use-window"
-import { fmtDateTime, fmtInt, fmtRelative, parseAddress } from "@/lib/format"
+import { fmtDateTime, fmtInt, fmtRelative, parseAddress, WINDOW_TEXT } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const FILTER_KEYS = ["q", "plugin", "severity", "fired"] as const
@@ -66,8 +66,6 @@ function SortHead({
     </TableHead>
   )
 }
-
-const WINDOW_TEXT: Record<Window, string> = { "1h": "last hour", "24h": "last 24 h", "7d": "last 7 days", "30d": "last 30 days" }
 
 function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
   const navigate = useNavigate()

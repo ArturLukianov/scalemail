@@ -45,9 +45,9 @@ const pages = [
   ["rules", "/rules"],
   ["rules-panel", `/rules?rule=${encodeURIComponent(topRule)}`],
   ["plugins", "/plugins"],
+  ["plugins-panel", "/plugins?plugin=heuristics"],
   ["feeds", "/feeds"],
   ["policy", "/policy"],
-  ["plugins-settings", "/plugins?view=settings"],
   ["context", "/policy/context"],
   ["not-found", "/no-such-page"],
 ]
