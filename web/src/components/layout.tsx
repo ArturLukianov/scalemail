@@ -16,6 +16,7 @@ import {
   RssIcon,
   ScaleIcon,
   ScrollTextIcon,
+  ShieldBanIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
   SunIcon,
@@ -63,6 +64,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/plugins/, "Plugins"],
   [/^\/feeds/, "Feeds"],
   [/^\/policy\/context/, "Company context"],
+  [/^\/policy\/blocklist/, "Blocklist"],
   [/^\/admin\/users/, "Users"],
   [/^\/admin\/audit/, "Audit log"],
   [/^\/policy/, "Policy"],
@@ -209,6 +211,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
         items: [
           { to: "/policy", label: "Verdicts", icon: ScaleIcon, end: true },
           { to: "/policy/context", label: "Company context", icon: Building2Icon },
+          { to: "/policy/blocklist", label: "Blocklist", icon: ShieldBanIcon },
         ],
       },
       ...(admin.length ? [{ id: "admin", label: "Administration", icon: ShieldIcon, items: admin }] : []),

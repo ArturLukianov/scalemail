@@ -25,6 +25,10 @@ export type User = Schemas["User"]
 export type AuditEntry = Schemas["AuditEntry"]
 export type AuditAction = Schemas["AuditAction"]
 export type AuditQuery = NonNullable<paths["/audit"]["get"]["parameters"]["query"]>
+export type BlocklistEntry = Schemas["BlocklistEntry"]
+export type BlocklistKind = Schemas["BlocklistKind"]
+export type BlocklistMatchAction = Schemas["BlocklistAction"]
+export type BlocklistQuery = NonNullable<paths["/blocklist"]["get"]["parameters"]["query"]>
 
 export const ROLES: Role[] = ["admin", "operator", "observer"]
 export const AUDIT_ACTIONS: AuditAction[] = [
@@ -41,6 +45,9 @@ export const AUDIT_ACTIONS: AuditAction[] = [
   "user.enable",
   "user.password",
   "user.delete",
+  "blocklist.add",
+  "blocklist.update",
+  "blocklist.delete",
 ]
 
 export const DISPOSITIONS: Disposition[] = ["accept", "tag", "quarantine", "reject", "tempfail"]
@@ -58,11 +65,14 @@ export interface FieldProblem {
 export class ApiError extends Error {
   readonly status: number
   readonly problems: FieldProblem[]
-  constructor(status: number, message: string, problems: FieldProblem[] = []) {
+  /** The JSON answer, for fields besides the message (needs_force, entry_id). */
+  readonly body?: Record<string, unknown>
+  constructor(status: number, message: string, problems: FieldProblem[] = [], body?: Record<string, unknown>) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.problems = problems
+    this.body = body
   }
 }
 
@@ -108,7 +118,8 @@ export async function unwrap<T>(
     if (error && typeof error === "object" && "error" in error && typeof error.error === "string") {
       msg = error.error
     }
-    throw new ApiError(response.status, msg, problemsOf(error))
+    const body = error && typeof error === "object" ? (error as Record<string, unknown>) : undefined
+    throw new ApiError(response.status, msg, problemsOf(error), body)
   }
   return data as T
 }
