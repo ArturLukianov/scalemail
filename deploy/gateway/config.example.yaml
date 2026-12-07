@@ -4,6 +4,21 @@
 listen:
   milter: tcp://0.0.0.0:6785
   http: 0.0.0.0:8080 # published on the host's loopback only, see compose.yaml
+  # Host names the console is reached by, besides IP addresses and
+  # localhost (for example the reverse proxy's public name).
+  # allowed_hosts: [scalemail.example.org]
+
+# Login of the web console and API. Create the first administrator with
+#   gateway -config /etc/scalemail/config.yaml user add NAME --role admin
+# (the password is read from the terminal or stdin, never from arguments).
+# Put a TLS-terminating reverse proxy in front before exposing the listener.
+auth:
+  mode: local                # none: no login, only on loopback
+  cookie_secure: true        # must be true behind a TLS-terminating proxy
+  idle_timeout: 2h
+  max_lifetime: 12h
+  # trusted_proxies: [10.77.0.1]   # whose X-Forwarded-For gives the client address
+  # audit_keep: 100000             # audit log entries kept
 
 database:
   driver: sqlite
