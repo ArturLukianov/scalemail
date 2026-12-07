@@ -14,6 +14,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"regexp"
@@ -411,6 +412,30 @@ func Covers(host string, domains []string) (string, bool) {
 	}
 	return "", false
 }
+
+// Line cleans a single-line value as the context fields are cleaned:
+// control and formatting characters dropped, whitespace runs folded.
+func Line(s string) string { return strings.Join(strings.Fields(cleanText(s)), " ") }
+
+// Address validates an e-mail address (local@domain, no display name, a
+// dot-atom local part) and returns it with the domain in lower-case Unicode
+// form.
+func Address(s string) (string, error) {
+	c := &checker{lim: DefaultLimits}
+	c.lim.ReportsProblems = 1
+	out := c.address("address", s)
+	if out == "" {
+		return "", errors.New("is empty")
+	}
+	if len(c.problems) > 0 {
+		return "", errors.New(c.problems[0].Message)
+	}
+	return out, nil
+}
+
+// IsPublicSuffix says whether d, a domain validated by Domain, is a public
+// suffix (co.uk, com) rather than the name of one organisation.
+func IsPublicSuffix(d string) bool { return isPublicSuffix(d) }
 
 // TrustedDomain reports whether host is under a trusted domain of o. Being
 // under one is a fact about a link or an aligned sender; it never lowers a
