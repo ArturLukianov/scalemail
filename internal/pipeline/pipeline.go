@@ -356,9 +356,11 @@ func isHeaderAnnotation(k string) bool {
 // builtinOnly says whether only built-in plugins may set annotation k:
 // headers, and the facts later stages rely on for trust (auth.* from the
 // auth plugin, trust.* from the trust plugin). A remote plugin that sets
-// auth.dmarc=pass must not make a sender trusted.
+// auth.dmarc=pass must not make a sender trusted. blocklist.* names the
+// blocklist entries the console links a message to.
 func builtinOnly(k string) bool {
-	return isHeaderAnnotation(k) || strings.HasPrefix(k, "auth.") || strings.HasPrefix(k, "trust.")
+	return isHeaderAnnotation(k) || strings.HasPrefix(k, "auth.") || strings.HasPrefix(k, "trust.") ||
+		strings.HasPrefix(k, "blocklist.")
 }
 
 func (e *Engine) verdict(m *core.Message, tempfail string) core.Verdict {
