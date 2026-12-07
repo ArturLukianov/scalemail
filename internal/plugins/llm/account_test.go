@@ -115,7 +115,7 @@ func TestInputSenderAndRelations(t *testing.T) {
 			t.Errorf("system prompt lacks %q", s)
 		}
 	}
-	for _, r := range []rune{'–', '—'} {
+	for _, r := range []rune{'\u2013', '\u2014'} {
 		if strings.ContainsRune(pr.System, r) {
 			t.Errorf("system prompt contains %q", r)
 		}
