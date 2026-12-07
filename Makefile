@@ -1,6 +1,6 @@
 LAB := ./lab/dc
 
-.PHONY: proto test lint lab-up lab-down lab-reset lab-logs lab-smoke lab-scenarios lab-attacks
+.PHONY: proto test lint lab-up lab-down lab-reset lab-logs lab-smoke lab-scenarios lab-attacks lab-aitm
 
 proto: ## regenerate Go code from proto/ (needs buf, protoc-gen-go, protoc-gen-go-grpc)
 	buf lint
@@ -30,3 +30,6 @@ lab-scenarios: ## run the attack and failure scenarios against the lab (needs jq
 
 lab-attacks: ## send the modern-attack samples through the lab and print the matrix (needs jq)
 	./lab/attacks/run.sh
+
+lab-aitm: ## measure the gateway against AiTM phishing under four configs (needs jq; --llm local for config D)
+	./lab/aitm/run.sh
