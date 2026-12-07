@@ -17,8 +17,10 @@ import (
 	"strings"
 
 	"mailgate/internal/core"
+	"mailgate/internal/orgctx"
 	"mailgate/internal/plugins"
 	"mailgate/internal/plugins/normalize"
+	"mailgate/internal/plugins/trust"
 )
 
 func init() {
@@ -86,16 +88,24 @@ type Plugin struct {
 	org          *orgCache
 	relatedMatch *Plugin
 	related      map[string]related
+	trusted      []string // trusted domains, see trustedHost
 }
 
 // rule is one heuristic. A rule with a strong variant (a password field
 // rather than only a form) scores strongScore when check says so.
+//
+// wording marks rules that judge only what the text says (pressure
+// phrases, a charge with a phone number). They do not run for a trusted
+// sender (trust.sender, see internal/plugins/trust): an operator who lists
+// a domain has said that its authenticated mail may use such words. Rules
+// about what the message carries or where it leads always run.
 type rule struct {
 	id, title, desc string
 	sev             core.Severity
 	score           int
 	strongSev       core.Severity
 	strongScore     int
+	wording         bool
 	check           func(p *Plugin, v *view) hit
 }
 
@@ -232,9 +242,17 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 	p = p.withOrg(m.Org)
 	v := newView(ctx, m)
 	var d core.Delta
+	// Set by the trust plugin, which runs after auth; when heuristics run
+	// before it (phase cheap) nobody is trusted and every rule runs.
+	trusted := m.Annotations[trust.AnnotationSender] == "true"
+	skipped := 0
 	for _, r := range p.rules {
 		if err := ctx.Err(); err != nil {
 			return core.Delta{}, err
+		}
+		if trusted && r.wording {
+			skipped++
+			continue
 		}
 		h := r.check(p, v)
 		if len(h.items) == 0 {
@@ -252,6 +270,11 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 		return core.Delta{}, err
 	}
 	d.Metrics = map[string]float64{"rules": float64(len(p.rules)), "fired": float64(len(d.Findings))}
+	if trusted {
+		d.Metrics["skipped_trusted"] = float64(skipped)
+	} else if kinds := accountTopic(v); kinds != "" {
+		d.Annotations = map[string]string{AnnotationAccountTopic: kinds}
+	}
 	return d, nil
 }
 
@@ -283,8 +306,8 @@ var allRules = []rule{
 	{id: "HEUR-LOOKALIKE-DOMAIN", title: "Domain looks like a protected domain",
 		desc: "A sender or link domain is close to a protected domain without being it: same confusable skeleton, small edit distance, same name under another suffix, or the protected domain used as labels of another domain.",
 		sev:  core.SeverityCritical, check: (*Plugin).lookalikeDomain},
-	{id: "HEUR-LOOKALIKE-PARTNER", title: "Domain looks like a partner's or a login service's domain",
-		desc: "A sender or link domain imitates a partner or service domain of the company context, by the same tests as HEUR-LOOKALIKE-DOMAIN.",
+	{id: "HEUR-LOOKALIKE-PARTNER", title: "Domain looks like a partner's, a login service's or a trusted domain",
+		desc: "A sender or link domain imitates a partner, service or trusted domain of the company context, by the same tests as HEUR-LOOKALIKE-DOMAIN.",
 		sev:  core.SeverityCritical, check: (*Plugin).lookalikePartner},
 	{id: "HEUR-REPLY-TO-MISMATCH", title: "Reply-To in another organisation than From",
 		desc: "Replies go to an organisational domain other than the sender's (and not to a protected domain).",
@@ -330,11 +353,19 @@ var allRules = []rule{
 		sev:  core.SeverityWarning, check: (*Plugin).qrURL},
 	{id: "HEUR-URGENCY", title: "Pressure wording",
 		desc: "The subject and body use several phrases that pressure the reader (credentials, payment, deadlines).",
-		sev:  core.SeverityNotice, check: (*Plugin).urgencyWording},
+		sev:  core.SeverityNotice, wording: true, check: (*Plugin).urgencyWording},
 	{id: "HEUR-HTML-FORM", title: "Form in the message",
 		desc: "The HTML body or an HTML attachment contains a form; the strong form has a password field.",
 		sev:  core.SeverityWarning, strongSev: core.SeverityCritical, check: (*Plugin).htmlForm},
 	{id: "HEUR-HIDDEN-TEXT", title: "Text hidden from the reader",
 		desc: "The HTML body hides a lot of text from the reader (zero size, display:none, white on white); the strong form addresses a filter or a language model.",
 		sev:  core.SeverityWarning, strongSev: core.SeverityCritical, check: (*Plugin).hiddenText},
+}
+
+// trustedHost says whether host is under a trusted domain of the company
+// context. Link-reputation rules do not count such a link; that only keeps
+// them from adding score, it never takes any away.
+func (p *Plugin) trustedHost(host string) bool {
+	_, ok := orgctx.Covers(host, p.trusted)
+	return ok
 }

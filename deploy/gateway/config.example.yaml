@@ -48,6 +48,10 @@ context:
         Staff reset passwords themselves at https://login.corp.test/reset.
         IT never asks anyone to send or type a password anywhere else.
   notes: ""
+  # Domains whose mail, when it passes DMARC for one of them, skips the
+  # wording checks and the LLM. Never list a domain where outsiders can get
+  # a mailbox (free mail, large shared SaaS senders).
+  trusted_domains: []
 
 plugins:
   # --- extract: take artifacts out of the message -------------------------
@@ -69,16 +73,6 @@ plugins:
     phase: normalize
     enabled: false
 
-  # --- cheap: local data only ------------------------------------------------
-  - name: heuristics
-    type: builtin
-    builtin: heuristics
-    phase: cheap
-    enabled: false
-    settings:
-      protected_domains: [corp.test]
-      protected_names: ["Alice Lab", "Bob Lab"]
-
   # --- network: DNS and cached remote data -----------------------------------
   - name: auth
     type: builtin
@@ -88,6 +82,20 @@ plugins:
     timeout: 5s
     on_error: tempfail
     allow_blocking: true # a DMARC p=reject failure rejects on its own
+  - name: trust
+    type: builtin
+    builtin: trust # trust.sender; must come after auth
+    phase: network
+    enabled: false
+  # After auth and trust, so that trusted senders skip the wording rules.
+  - name: heuristics
+    type: builtin
+    builtin: heuristics
+    phase: network
+    enabled: false
+    settings:
+      protected_domains: [corp.test]
+      protected_names: ["Alice Lab", "Bob Lab"]
   - name: ioc
     type: builtin
     builtin: ioc
@@ -106,5 +114,9 @@ plugins:
     enabled: false
     timeout: 20s
     on_error: ignore # model down or slow: keep the verdict of the other stages
-    when: score >= 3 && score < 20
+    # Asked when the static stages found something (score 3 or more) or the
+    # mail is about an account (password reset, sign-in, code, bank details:
+    # topic.account from heuristics), never for a trusted sender (trust
+    # plugin) and never once the message is rejected anyway.
+    when: (score >= 3 || annotations["topic.account"] != "") && score < 20 && annotations["trust.sender"] != "true"
     max_score: 10

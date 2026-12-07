@@ -30,6 +30,7 @@ type orgDerived struct {
 	// same tests as look-alikes of our own domains.
 	relatedMatch *Plugin
 	related      map[string]related // by domain name
+	trusted      []string
 }
 
 // orgCache keeps the derived lookups of the last context seen, so that
@@ -57,6 +58,7 @@ func (p *Plugin) withOrg(o *core.OrgContext) *Plugin {
 	cp := *p
 	cp.protected, cp.names = d.protected, d.names
 	cp.relatedMatch, cp.related = d.relatedMatch, d.related
+	cp.trusted = d.trusted
 	return &cp
 }
 
@@ -106,6 +108,12 @@ func (p *Plugin) derive(o *core.OrgContext, rev string) *orgDerived {
 			add("partner", pt.Name, dom)
 		}
 	}
+	// Trusted domains are worth imitating for the same reason: their mail
+	// is believed. Their look-alikes are flagged like a partner's.
+	for _, dom := range o.TrustedDomains {
+		add("trusted", "", dom)
+	}
+	d.trusted = slices.Clone(o.TrustedDomains)
 	if len(match.protected) > 0 {
 		d.relatedMatch = match
 	}
@@ -140,7 +148,11 @@ func (p *Plugin) lookalikePartner(v *view) hit {
 		}
 		if target, why, ok := p.relatedMatch.lookalike(host); ok {
 			r := p.related[target]
-			h.add(host+" looks like "+target+", domain of "+r.kind+" \""+r.owner+"\" ("+why+") in "+a.Location, a.ID)
+			whose := "domain of " + r.kind + " \"" + r.owner + "\""
+			if r.kind == "trusted" {
+				whose = "a trusted domain"
+			}
+			h.add(host+" looks like "+target+", "+whose+" ("+why+") in "+a.Location, a.ID)
 		}
 	}
 	return h

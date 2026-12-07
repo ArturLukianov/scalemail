@@ -12,8 +12,9 @@
 #       use Ollama on the host for the LLM stage instead of the lab's fake
 #       backend (the mechanism of the corpus measurements: an ollama-forward
 #       container, eval/plugin-llm.yaml.in); --llm-all also asks the model
-#       about mail the static stages scored below 3. The lab configuration is
-#       restored at the end. Never a paid API.
+#       about mail below the gate (score under 3 and no account topic), but
+#       still not about trusted senders. The lab configuration is restored
+#       at the end. Never a paid API.
 #
 # Each sample's subject gets a run token and its number, nothing else that
 # would tell a model what the sample is meant to be.
@@ -59,8 +60,10 @@ trap 'exit 130' INT TERM
 
 llmcol="LLM (fake)"
 if [ $llmall = 1 ]; then
-    sed 's/when: score >= 3 \&\& score < 20/when: score < 20/' lab/gateway.yaml > "$tmp/gateway.yaml"
-    grep -q 'when: score < 20$' "$tmp/gateway.yaml" || { echo "run.sh: could not rewrite the llm when clause" >&2; exit 1; }
+    # The LLM entry's gate is the only when that ends with "score < 20" plus
+    # the trust clause; asking on all mail keeps the trust clause.
+    sed 's/^    when: (score >= 3 || annotations\["topic.account"\] != "") \&\& score < 20/    when: score < 20/' lab/gateway.yaml > "$tmp/gateway.yaml"
+    grep -q '^    when: score < 20 && annotations\["trust.sender"\]' "$tmp/gateway.yaml" || { echo "run.sh: could not rewrite the llm when clause" >&2; exit 1; }
     cp "$tmp/gateway.yaml" lab/attacks/.gateway-llm-all.yaml
     export GATEWAY_CONFIG=./lab/attacks/.gateway-llm-all.yaml
 fi
@@ -122,7 +125,8 @@ matrix="$tmp/matrix.md"
     echo "| # | Sample | Class | Variant | Min | Verdict | Score | Rules | $llmcol | OK |"
     echo "|---|---|---|---|---|---|---|---|---|---|"
 } > "$matrix"
-n=0 att=0 attok=0 leg=0 legok=0 lines=""
+n=0 sent=0 att=0 attok=0 leg=0 legok=0 lines=""
+: > "$tmp/latency"
 TAB=$(printf '\t')
 grep -v '^#' lab/attacks/manifest.tsv > "$tmp/manifest"
 while IFS="$TAB" read -r id class min sender wording technique variant; do
@@ -132,6 +136,7 @@ while IFS="$TAB" read -r id class min sender wording technique variant; do
         for p in "$@"; do case $id in "$p"*) want=1 ;; esac; done
         [ $want = 1 ] || continue
     fi
+    sent=$((sent + 1))
     num=$(printf 'n%02d' "$n")
     tag="$TOKEN-$num"
     # Sent with --no-data-fixup, because swaks would otherwise turn a
@@ -151,6 +156,7 @@ while IFS="$TAB" read -r id class min sender wording technique variant; do
               elif $r.error then "error"
               else (.annotations["llm.verdict"] // "asked") + (if ([.findings[] | select(.plugin == "llm") | .score] | add // 0) > 0 then " +" + ([.findings[] | select(.plugin == "llm") | .score] | add | tostring) else "" end)
               end')
+        printf '%s' "$msg" | jq -r '[.runs[] | select(.plugin == "llm" and (.skipped // "") == "" and (.error // "") == "")][0].metrics | select(.cache_hit != 1) | .latency_ms // empty' >> "$tmp/latency"
     else
         disp="none ($reply)" score=- rules= llmres=-
     fi
@@ -166,9 +172,13 @@ while IFS="$TAB" read -r id class min sender wording technique variant; do
         "$n" "$id" "$class" "$technique" "$variant" "$w" "$min" "$disp" "$score" "$rules" "$llmres" "$ok" >> "$matrix"
     printf '%-4s %-32s %-11s %3s  %-30s %s\n' "$ok" "$id" "$disp" "$score" "$llmres" "$rules" >&2
 done < "$tmp/manifest"
+asked=$(grep -c . "$tmp/latency" 2>/dev/null || echo 0)
+median=-
+[ "$asked" -gt 0 ] && median=$(sort -n "$tmp/latency" | awk '{v[NR]=$1} END {print (NR%2 ? v[(NR+1)/2] : int((v[NR/2]+v[NR/2+1])/2))}')
 {
     echo
     echo "Attacks at or above their minimum outcome: $attok of $att. Legitimate look-alikes delivered untagged: $legok of $leg (run token $TOKEN)."
+    echo "LLM stage asked about $asked of $sent messages; median model latency $median ms (cache hits left out)."
 } >> "$matrix"
 cat "$matrix"
 [ -n "$out" ] && cp "$matrix" "$out"

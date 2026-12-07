@@ -64,21 +64,29 @@ func heurRules(r *core.Result) []string {
 	return ids
 }
 
-// TestLabConfig: the lab entry is enabled in the cheap phase and protects
-// what the tests here assume.
+// TestLabConfig: the lab entry is enabled, runs after auth and trust in the
+// network phase (so that trusted senders skip the wording rules), and
+// protects what the tests here assume.
 func TestLabConfig(t *testing.T) {
 	cfg, err := config.Load(labConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var entry *config.Plugin
+	pos := map[string]int{}
 	for i := range cfg.Plugins {
+		pos[cfg.Plugins[i].Builtin] = i
 		if cfg.Plugins[i].Builtin == "heuristics" {
 			entry = &cfg.Plugins[i]
 		}
 	}
-	if entry == nil || !entry.IsEnabled() || entry.Phase != "cheap" {
-		t.Fatalf("heuristics entry missing, disabled or not in phase cheap: %+v", entry)
+	if entry == nil || !entry.IsEnabled() || entry.Phase != "network" {
+		t.Fatalf("heuristics entry missing, disabled or not in phase network: %+v", entry)
+	}
+	at, okA := pos["auth"]
+	tr, okT := pos["trust"]
+	if !okA || !okT || cfg.Plugins[at].Phase != "network" || cfg.Plugins[tr].Phase != "network" || !(at < tr && tr < pos["heuristics"]) {
+		t.Errorf("want auth, trust, heuristics in this order in phase network: positions %v", pos)
 	}
 	s := DefaultSettings()
 	if err := entry.DecodeSettings(&s); err != nil {
