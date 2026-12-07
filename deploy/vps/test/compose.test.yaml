@@ -1,0 +1,35 @@
+# Additions for the local dry run (test/run.sh), never used on the VPS:
+#  - fake-llm stands in for the DeepSeek API at 10.88.77.40:8000;
+#  - the containers' upstream DNS is test-dns, which answers NXDOMAIN for
+#    every name (test/Corefile): SPF/DKIM/DMARC come out "none" instead of
+#    failing, and RDAP, IoC feeds, posture probes and page fetches never
+#    reach the internet. Names of the stack still resolve (Docker's DNS).
+services:
+  test-dns:
+    image: coredns/coredns:1.12.1
+    command: ["-conf", "/Corefile"]
+    volumes:
+      - ${KIT_TEST_DIR:-./test}/Corefile:/Corefile:ro
+    read_only: true
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.53
+  fake-llm:
+    image: python:3.13-alpine
+    command: ["python3", "-u", "/fake-llm.py", "8000"]
+    volumes:
+      - ${KIT_TEST_DIR:-./test}/fake-llm.py:/fake-llm.py:ro
+    read_only: true
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.40
+  gateway:
+    dns: ["${SUBNET_PREFIX}.53"]
+  plugin-llm:
+    dns: ["${SUBNET_PREFIX}.53"]
+  plugin-pagecheck:
+    dns: ["${SUBNET_PREFIX}.53"]
+  postfix:
+    dns: ["${SUBNET_PREFIX}.53"]
+  dovecot:
+    dns: ["${SUBNET_PREFIX}.53"]
