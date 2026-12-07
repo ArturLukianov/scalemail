@@ -262,7 +262,8 @@ paths:
       description: >
         Sign-ins (successful, failed and throttled; never the password),
         sign-outs, password changes, quarantine releases and deletions,
-        company context changes and every user management action.
+        company context changes, blocklist additions, changes and
+        deletions, and every user management action.
       x-min-role: operator
       parameters:
         - {name: action, in: query, schema: {$ref: '#/components/schemas/AuditAction'}}
@@ -600,6 +601,193 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ContextState'}
 
+  /blocklist:
+    get:
+      summary: List blocklist entries, newest first
+      description: >
+        Expired entries stay listed (expired true) until the retention job
+        deletes them; they no longer match. Entries of source config come
+        from the configuration file and are read-only.
+      x-min-role: observer
+      parameters:
+        - {name: q, in: query, description: Substring of the value or the note, schema: {type: string}}
+        - {name: kind, in: query, schema: {$ref: '#/components/schemas/BlocklistKind'}}
+        - {name: action, in: query, schema: {$ref: '#/components/schemas/BlocklistAction'}}
+        - {name: state, in: query, schema: {type: string, enum: [active, expired]}}
+        - {name: source, in: query, schema: {type: string, enum: [console, config]}}
+        - {name: limit, in: query, schema: {type: integer, default: 100, maximum: 500}}
+        - {name: cursor, in: query, description: next_cursor of the previous page, schema: {type: string}}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, max_entries]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/BlocklistEntry'}}
+                  total: {type: integer, description: Entries matching the filter on all pages}
+                  next_cursor: {type: string, description: Absent on the last page}
+                  max_entries: {type: integer}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      summary: Block a sender address or domain
+      description: >
+        The value is normalised (lower case, domain in punycode); a domain
+        covers its subdomains. Public suffixes, bare top-level domains and
+        invalid values get 400. The organisation's own domains, and
+        addresses in them, get 409 with needs_force false. A domain that
+        is, covers or lies under a trusted, partner or service domain of the
+        company context gets 409 with needs_force true; an administrator
+        may repeat the request with force true. force from a lower role
+        gets 403. A value already listed gets 409 with entry_id. Applies
+        from the next message without a restart. Audited.
+      x-min-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BlocklistInput'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlocklistEntry'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/BlocklistConflict'}
+        '415': {$ref: '#/components/responses/Error'}
+
+  /blocklist/bulk:
+    post:
+      summary: Block a pasted list of addresses and domains
+      description: >
+        text holds one value per line (commas, semicolons and spaces also
+        separate; '#' starts a comment), at most 1000 values and 60 KiB.
+        Each value gets the same action, note and expiry. Invalid, refused
+        and already listed values are skipped with the reason; the others
+        are added together, or none when the list would exceed its limit
+        (409). Each added value is audited.
+      x-min-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              additionalProperties: false
+              properties:
+                text: {type: string}
+                kind: {$ref: '#/components/schemas/BlocklistKind'}
+                action: {$ref: '#/components/schemas/BlocklistAction'}
+                note: {type: string, maxLength: 300}
+                expires_at: {type: string, format: date-time}
+                force: {type: boolean, description: Administrators only}
+      responses:
+        '200':
+          description: What was added and what was skipped
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [added, skipped]
+                properties:
+                  added: {type: array, items: {$ref: '#/components/schemas/BlocklistEntry'}}
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      required: [value, error]
+                      properties:
+                        value: {type: string}
+                        error: {type: string}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+
+  /blocklist/lookup:
+    get:
+      summary: The active entries that cover addresses or domains
+      description: From the list in force (the plugin's snapshot). An address matches its address entry and the entries of its domain and parent domains.
+      x-min-role: observer
+      parameters:
+        - name: value
+          in: query
+          required: true
+          description: An address or a domain; 1 to 10 times
+          schema: {type: array, items: {type: string}, maxItems: 10}
+          style: form
+          explode: true
+      responses:
+        '200':
+          description: One result per value, in order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [value, entries]
+                      properties:
+                        value: {type: string}
+                        entries: {type: array, items: {$ref: '#/components/schemas/BlocklistEntry'}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /blocklist/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    patch:
+      summary: Change the action, note or expiry of an entry
+      description: expires_at null removes the expiry. Entries of source config get 409. Audited with the changes.
+      x-min-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                action: {$ref: '#/components/schemas/BlocklistAction'}
+                note: {type: string, maxLength: 300}
+                expires_at: {type: [string, 'null'], format: date-time}
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BlocklistEntry'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Delete an entry
+      description: Entries of source config get 409. Audited with the value.
+      x-min-role: operator
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
 components:
   securitySchemes:
     session:
@@ -649,6 +837,19 @@ components:
             required: [error]
             properties:
               error: {type: string}
+    BlocklistConflict:
+      description: >
+        The value is refused (own domain), needs force (trusted, partner or
+        service domain), or is already listed (entry_id)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, needs_force]
+            properties:
+              error: {type: string}
+              needs_force: {type: boolean}
+              entry_id: {type: integer}
     ValidationError:
       description: The value was refused; problems says why, field by field
       content:
@@ -692,7 +893,8 @@ components:
     AuditAction:
       type: string
       enum: [login, logout, password.change, message.release, message.delete, context.update, context.reset,
-             user.create, user.role, user.disable, user.enable, user.password, user.delete]
+             user.create, user.role, user.disable, user.enable, user.password, user.delete,
+             blocklist.add, blocklist.update, blocklist.delete]
     AuditEntry:
       type: object
       required: [id, time, user, action, result]
@@ -705,6 +907,37 @@ components:
         result: {type: string, enum: [success, failure, throttled]}
         client_ip: {type: string}
         detail: {type: string}
+    BlocklistKind: {type: string, enum: [address, domain]}
+    BlocklistAction: {type: string, enum: [reject, quarantine]}
+    BlocklistInput:
+      type: object
+      required: [value]
+      additionalProperties: false
+      properties:
+        value: {type: string, description: 'An address or a domain; "@example.test" and "*.example.test" mean the domain'}
+        kind: {$ref: '#/components/schemas/BlocklistKind'}
+        action: {$ref: '#/components/schemas/BlocklistAction'}
+        note: {type: string, maxLength: 300}
+        expires_at: {type: string, format: date-time, description: Must be in the future}
+        force: {type: boolean, description: Administrators only; accepts a trusted, partner or service domain}
+    BlocklistEntry:
+      type: object
+      required: [id, kind, value, display, action, note, source, expired, created_by, created_at, updated_at, hits]
+      properties:
+        id: {type: integer}
+        kind: {$ref: '#/components/schemas/BlocklistKind'}
+        value: {type: string, description: Normalised, domain in punycode}
+        display: {type: string, description: The value with the domain in Unicode}
+        action: {$ref: '#/components/schemas/BlocklistAction'}
+        note: {type: string}
+        source: {type: string, enum: [console, config]}
+        expires_at: {type: string, format: date-time}
+        expired: {type: boolean}
+        created_by: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        hits: {type: integer, description: Messages matched; counted in memory and written every few seconds}
+        last_hit_at: {type: string, format: date-time}
     Disposition: {type: string, enum: [accept, tag, quarantine, reject, tempfail]}
     Direction: {type: string, enum: [inbound, outbound]}
     Severity: {type: string, enum: [info, notice, warning, error, critical]}

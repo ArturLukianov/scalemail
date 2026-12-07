@@ -59,9 +59,10 @@ type Options struct {
 	Store      Store
 	Quarantine Quarantine
 	Config     *config.Config
-	Plugins    PluginProvider // optional
-	Feeds      FeedProvider   // optional
-	Context    ContextService // optional; the company context
+	Plugins    PluginProvider   // optional
+	Feeds      FeedProvider     // optional
+	Context    ContextService   // optional; the company context
+	Blocklist  BlocklistService // optional; blocked senders
 	// UI holds the front end with index.html at its root; default is the
 	// embedded placeholder page.
 	UI     fs.FS
@@ -143,6 +144,12 @@ func newServer(opts Options) (*server, http.Handler) {
 	s.route(mux, "PUT /api/context", s.putContext)
 	s.route(mux, "DELETE /api/context", s.deleteContext)
 	s.route(mux, "GET /api/audit", s.listAudit)
+	s.route(mux, "GET /api/blocklist", s.listBlocklist)
+	s.route(mux, "GET /api/blocklist/lookup", s.lookupBlocklist)
+	s.route(mux, "POST /api/blocklist", s.addBlocklist)
+	s.route(mux, "POST /api/blocklist/bulk", s.bulkBlocklist)
+	s.route(mux, "PATCH /api/blocklist/{id}", s.patchBlocklist)
+	s.route(mux, "DELETE /api/blocklist/{id}", s.deleteBlocklist)
 	s.route(mux, "GET /api/users", s.listUsers)
 	s.route(mux, "POST /api/users", s.createUser)
 	s.route(mux, "PATCH /api/users/{name}", s.patchUser)
