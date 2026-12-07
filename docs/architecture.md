@@ -133,7 +133,8 @@ Modelled on ModSecurity anomaly scoring.
   for the severity: notice 2, warning 3, error 4, critical 5. `info` never
   scores. Negative scores are treated as 0: no plugin can lower the total.
 - Rule IDs are `FAMILY-NAME` in upper case. Families: `AUTH`, `HEUR`, `IOC`,
-  `LLM`, `DLP`, `EXTRACT`, `DOMAIN` (domain age), `PAGE` (page check). Declare every rule in `PluginInfo.Rules`.
+  `LLM`, `DLP`, `EXTRACT`, `DOMAIN` (domain age), `PAGE` (page check),
+  `BLOCK` (blocklist). Declare every rule in `PluginInfo.Rules`.
 - `Title` is one line for a list; `Evidence` says what matched. Both are plain
   text and may contain attacker-controlled data: never treat them as markup.
 - `Action` asks for at least quarantine or rejection regardless of the total.
@@ -146,9 +147,11 @@ Key/value facts about the message, namespaced by family: `auth.spf`,
 `domain.age.min_days`, `domain.newest`, `page.fetched`, `page.final_host`.
 Later plugins and `when` expressions may read them.
 `topic.account` (heuristics: account mail, see below), `trust.sender`,
-`trust.reason` (trust plugin). Later plugins and `when` expressions may read
-them; a missing key reads as `""`. Remote plugins cannot set `auth.*` or
-`trust.*`, so a later stage can rely on them.
+`trust.reason` (trust plugin), `blocklist.entries` (the IDs of the blocklist
+entries a message matched, comma-separated). Later plugins and `when`
+expressions may read them; a missing key reads as `""`. Remote plugins
+cannot set `auth.*`, `trust.*` or `blocklist.*`, so a later stage can rely
+on them.
 
 Annotations named `header:<Name>` ask the milter to add that header to a
 delivered message (`header:Authentication-Results`, `header:DKIM-Signature`).
@@ -171,8 +174,8 @@ For each enabled plugin in phase order:
    records the error and continues; `tempfail` ends with a temporary failure.
 3. Apply the delta: assign artifact IDs and `Source`, set `Finding.Plugin`,
    clamp scores, cut the run's total to `max_score` if set, drop `Action`
-   unless `allow_blocking`, drop `header:`, `auth.*` and `trust.*`
-   annotations from remote plugins.
+   unless `allow_blocking`, drop `header:`, `auth.*`, `trust.*` and
+   `blocklist.*` annotations from remote plugins.
 4. After each phase, stop early if the score has reached the reject threshold
    or a finding demands rejection. Remaining plugins are recorded as skipped.
 
@@ -225,7 +228,7 @@ Roles. Each role includes the one above it in the table.
 | Role | May |
 |---|---|
 | Observer | read everything: messages, statistics, rules, plugins, feeds, policy, company context |
-| Operator | also release and delete quarantined mail, edit and reset the company context, read the audit log |
+| Operator | also release and delete quarantined mail, edit and reset the company context, add, edit and delete blocklist entries, read the audit log |
 | Administrator | also manage users |
 
 Every user may change their own password. The server enforces the roles in
@@ -271,9 +274,10 @@ administrators, Audit log for administrators and operators).
 never the password, and the attempted name only when such an account
 exists, since people type passwords into the name field), logouts, own
 password changes, quarantine release and delete, company context updates
-and resets, and every user management action (create, role change, disable,
-enable, password reset, delete), each with user, time, action, target
-(message ID, user name or `context`), result and client address. The
+and resets, blocklist additions, changes and deletions, and every user
+management action (create, role change, disable, enable, password reset,
+delete), each with user, time, action, target (message ID, user name,
+`context`, or the blocked address or domain), result and client address. The
 newest `auth.audit_keep` entries are kept (default 100000, 0 keeps all).
 Actions from the command line are recorded as `(cli)`. Passwords, hashes
 and session IDs are never logged.
@@ -551,6 +555,97 @@ organisational domain, a phishing or fraud verdict adds at most
 `scores.consistent_account_max` (3) and a suspicious one nothing, so the
 model alone cannot tag it. A change of bank details is never
 capped.
+
+## Blocklist
+
+Operators block a sender they have seen enough of: one address, or a domain
+with all its subdomains. The list lives in the database (`blocklist_entries`)
+and is edited under Policy, Blocklist, or from a message (Block sender).
+
+Entries. Each entry has a kind (`address` or `domain`), a value, an action
+(`reject`, the default, or `quarantine`), a note of at most 300 characters,
+an optional expiry, who added it and when, and a hit count with the time of
+the last hit. Values are stored normalised: lower case, internationalised
+domains in their ASCII (punycode) form; the console shows the Unicode form
+next to it. `<a@b>`, `mailto:a@b`, `@b` and `*.b` are accepted as input. A
+domain entry covers its subdomains: `evil.test` matches `mail.evil.test`
+but not `notevil.test`. At most 10000 entries; a pasted list adds at most
+1000 values at once and reports the ones it skipped.
+
+Validation. Invalid values, public suffixes (`co.uk`, `github.io`) and bare
+top-level domains get 400. The organisation's own domains, and addresses in
+them, get 409 and cannot be blocked at all: that would stop the
+organisation's own mail. A domain that is, covers or lies under a trusted,
+partner or service domain of the company context gets 409 with
+`needs_force`; an administrator may repeat the request with `force`, an
+operator cannot (403). An address at a partner domain needs no force:
+blocking one compromised mailbox of a supplier is the normal use. A value
+already listed gets 409 with the ID of the existing entry.
+
+The plugin. `blocklist` is built in and runs first in the cheap phase,
+without network. It checks the envelope sender and every address in the
+`From`, `Sender` and `Reply-To` headers (a header that does not parse is
+searched for address-shaped text; at most 50 addresses per field). A match
+is one finding `BLOCK-SENDER` (critical, score 5) whose evidence names each
+field, address and entry, with the action `reject` if any matched entry
+says reject, otherwise `quarantine`. The matched entry IDs go to the
+annotation `blocklist.entries`; the console links the finding to them. The
+plugin only adds findings, so it never lowers a score.
+
+`allow_blocking: true` is set on its entry in `lab/gateway.yaml` and
+`deploy/gateway/config.example.yaml`. Without it the pipeline drops the
+finding's action and a match only adds 5 points, which tags at most: a
+blocklist that does not block. Giving this plugin the right is safe because
+the list is written by the operators, never derived from message content.
+
+Early stop. A reject match stops the pipeline after the cheap phase (see
+"Pipeline rules"): the network and expensive plugins are recorded as
+skipped, so no SPF or DNS lookup, feed check, RDAP query, page fetch or
+model call is made for a blocked sender. The milter answers
+`550 5.7.1 Message rejected, reference <ID>` during the SMTP dialogue, the
+same neutral text as every rejection; the reason is only in the console.
+A quarantine match does not stop early: the message is held anyway, and
+the later stages still record what else is wrong with it.
+
+Snapshot and hits. The plugin reads an in-memory snapshot of the active
+entries (two maps, one lookup per address and one per parent domain),
+replaced as a whole after every change through the API. Every 30 seconds
+the gateway compares a cheap fingerprint of the table (count, highest ID,
+sum of versions) and reloads only if another instance changed it. Hits are
+counted in memory and written in one batch every 10 seconds and at
+shutdown, never once per message; a failed write keeps them for the next
+batch. Expired entries stop matching at once, stay in the list as expired,
+and are deleted by the retention job (`-retention-days`, default 30) that
+long after their expiry.
+
+Outbound mail. Messages from a logged-in SMTP client (submission) are not
+checked, so a user cannot be cut off by a stale entry. The plugin setting
+`check_outbound: true` checks them too.
+
+Spoofing. The envelope sender and the `From` header are claims. Blocking an
+address stops mail that claims it, including mail an attacker forges to
+look like it came from someone else, and it stops nothing that uses another
+address. A block is a tool against a sender that keeps writing from the
+same address or domain, not proof of who sent a message; authentication
+(SPF, DKIM, DMARC) is what tells forged from genuine.
+
+Configuration. An optional `blocklist:` list in the configuration file
+(value, and optionally kind, action, note, expires) is checked at start-up
+like console entries (own domains and duplicates are refused) and kept in
+the database with source `config`. The console shows these entries as from
+the configuration file and offers no edit or delete for them; the API
+refuses to change them (409). An entry removed from the file is removed
+from the database at the next start; a console entry with the same value
+as a file entry is taken over by the file.
+
+API. `GET /api/blocklist` (search, kind, action, state active or expired,
+source, cursor paging), `GET /api/blocklist/{id}` and
+`GET /api/blocklist/lookup?value=` (up to 10 values; which entries would
+match each) need an observer. `POST /api/blocklist`, `POST
+/api/blocklist/bulk`, `PATCH /api/blocklist/{id}` and `DELETE
+/api/blocklist/{id}` need an operator. Additions, changes and deletions are
+audited with the value as target, failures included. Changes apply from the
+next message, without a restart.
 
 ## Security rules for all code
 
