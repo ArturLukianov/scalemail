@@ -52,7 +52,7 @@ copy). `--dry-run` prints every action without changing anything.
 In order, it:
 
 1. installs the packages (`docker.io`, `docker-compose-v2`, `nftables`,
-   `certbot`, `sqlite3`, `unattended-upgrades`; Debian 12 takes Docker from
+   `certbot`, `sqlite3`, `unattended-upgrades`, `bind9-dnsutils` for `dns-records.sh --check`; Debian 12 takes Docker from
    download.docker.com because its compose is too old);
 2. creates the groups `scalemail` and `ssl-cert` and the directories
    `/etc/scalemail` (0750 root:scalemail), `/var/lib/scalemail` and

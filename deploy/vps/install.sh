@@ -251,7 +251,7 @@ check_os() {
 step_packages() {
     log "packages"
     export DEBIAN_FRONTEND=noninteractive
-    local pkgs="nftables certbot sqlite3 openssl ca-certificates unattended-upgrades"
+    local pkgs="nftables certbot sqlite3 openssl ca-certificates unattended-upgrades bind9-dnsutils"
     if ! docker compose version >/dev/null 2>&1; then
         case "$OS_ID:$OS_VERSION" in
             debian:12) install_docker_upstream ;;
