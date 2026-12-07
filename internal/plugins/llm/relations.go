@@ -99,22 +99,24 @@ func fromDomain(m *core.Message) string {
 	return strings.ToLower(strings.TrimSuffix(list[0].Address[at+1:], "."))
 }
 
-// consistentAccountMail says whether the message is account mail that only
-// the account-topic gate brought to the model and that is consistent on
-// every fact the gateway can check: the sender is authenticated (DMARC
-// pass, or an authenticated submission), its domain is listed in the
-// company context (own, service, partner or trusted), and every link stays
-// on the sender's organisational domain. A change of bank details never
-// counts: such requests come from compromised genuine accounts too, which
-// is why payment procedures ask for a call-back. A "payment" topic (update
-// your card, payment declined) is ordinary account mail and does count.
+// consistentAccountMail says whether the message reached the model only
+// through a gate that needs no finding (the account topic, or the wide gate
+// for mail with a link, QR code or attachment: its score is still below the
+// score gate) and is consistent on every fact the gateway can check: the
+// sender is authenticated (DMARC pass, or an authenticated submission), its
+// domain is listed in the company context (own, service, partner or
+// trusted), and every link stays on the sender's organisational domain. A
+// change of bank details never counts: such requests come from compromised
+// genuine accounts too, which is why payment procedures ask for a
+// call-back. A "payment" topic (update your card, payment declined) is
+// ordinary account mail and does count.
 //
 // The listed-sender condition is what keeps this from helping an attacker
 // who registers a domain, sets up DMARC and links to it: that domain is not
 // in the context.
 func consistentAccountMail(m *core.Message, mi modelInput, gateBelow int) bool {
 	kinds := m.Annotations["topic.account"]
-	if kinds == "" || m.Score >= gateBelow {
+	if m.Score >= gateBelow {
 		return false
 	}
 	if strings.Contains(kinds, "bank-change") {

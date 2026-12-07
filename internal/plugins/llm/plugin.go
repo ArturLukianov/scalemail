@@ -251,7 +251,7 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 		if f, ok := verdictFinding(a, res.Model, p.cfg.Scores); ok {
 			if consistentAccountMail(m, mi, p.cfg.Scores.AccountGate) {
 				f, ok = capConsistent(f, p.cfg.Scores.ConsistentAccountMax)
-				d.Annotations["llm.capped"] = "consistent account mail"
+				d.Annotations["llm.capped"] = "consistent mail from a listed sender"
 			}
 			if ok {
 				d.Findings = append(d.Findings, f)
@@ -261,7 +261,7 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 	return d, nil
 }
 
-// capConsistent applies the rule for consistent account mail: a suspicious
+// capConsistent applies the rule for consistent mail from a listed sender: a suspicious
 // verdict adds nothing, phishing or fraud at most max. The verdict stays in
 // the annotations either way.
 func capConsistent(f core.Finding, max int) (core.Finding, bool) {

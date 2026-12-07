@@ -600,15 +600,18 @@ gate for the LLM (and the example configuration's) is
 ```
 
 (one line in the YAML), so wording-only account phishing reaches the
-model, and so does inbound mail in a language without a phrase pack that
-gives the reader something to act on. `eval/run.sh` uses the same gate
+model, and so does any inbound mail that gives the reader something to act
+on (a link, a QR code or an attachment), in any language: with the
+attacker on an aged domain the narrower gate missed 13 of 99 lab attacks
+that the model catches (`eval/results/gate-comparison.md`). `eval/run.sh` uses the same gate
 since task/22; corpus runs before it used `score >= 3 and score < 20`.
 
 The LLM input carries, besides the `auth` results, a `sender` object
 (From domain, which context lists it is on, direction, authenticated
 submission) and a `relation` for every link (`sender`, `own`, `service`,
-`partner`, `trusted` or `none`). For account mail that reached the model
-only through the topic (static score below `scores.account_gate`), from an
+`partner`, `trusted` or `none`). For mail that reached the model without a
+finding to speak of (static score below `scores.account_gate`: through the
+account topic or the link, QR code or attachment clause), from an
 authenticated sender listed in the context whose links all stay on its own
 organisational domain, a phishing or fraud verdict adds at most
 `scores.consistent_account_max` (3) and a suspicious one nothing, so the
