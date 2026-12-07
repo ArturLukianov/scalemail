@@ -122,6 +122,21 @@ describe("MessageDetailView with hostile content", () => {
     expect(screen.getByTestId("envelope-sender").textContent).toBe("bounce@evil.test")
   })
 
+  it("shows the language badge only when the gateway detected a language", () => {
+    const { unmount } = renderHostile()
+    expect(screen.queryByTestId("language")).toBeNull()
+    unmount()
+    const ru = { ...hostile, annotations: { ...hostile.annotations, "lang.guess": "ru", "lang.covered": "true" } }
+    const { unmount: unmountRu } = render(<MessageDetailView message={ru} thresholds={thresholds} />)
+    expect(screen.getByTestId("language").textContent).toBe("ru")
+    expect(screen.getByTitle("Language of the text: ru")).toBeTruthy()
+    unmountRu()
+    const ar = { ...hostile, annotations: { ...hostile.annotations, "lang.script": "arabic", "lang.covered": "false" } }
+    render(<MessageDetailView message={ar} thresholds={thresholds} />)
+    expect(screen.getByTestId("language").textContent).toBe("arabic")
+    expect(screen.getByTitle("Language of the text: arabic, no phrase pack for it")).toBeTruthy()
+  })
+
   it("shows the attachment name as literal text", async () => {
     renderHostile()
     await userEvent.click(screen.getByRole("tab", { name: /attachment/ }))

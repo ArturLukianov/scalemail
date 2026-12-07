@@ -8,6 +8,7 @@ import {
   FileTextIcon,
   GaugeIcon,
   HighlighterIcon,
+  LanguagesIcon,
   NetworkIcon,
   PaperclipIcon,
   ScrollTextIcon,
@@ -381,6 +382,10 @@ export function SenderCard({ m, action }: { m: MessageDetail; action?: React.Rea
   const auth = ["auth.spf", "auth.dkim", "auth.dmarc"]
     .map((k) => [k.slice(5), m.annotations[k]] as const)
     .filter(([, v]) => v)
+  // The language badge: the guessed language, or the script when it is a
+  // language no phrase pack covers.
+  const uncovered = m.annotations["lang.covered"] === "false"
+  const lang = m.annotations["lang.guess"] || (uncovered ? m.annotations["lang.script"] : "")
   // The envelope sender is only worth a line when it is not the From address.
   const envDiffers = (envelope ?? "").toLowerCase() !== shown.address.toLowerCase()
 
@@ -400,8 +405,18 @@ export function SenderCard({ m, action }: { m: MessageDetail; action?: React.Rea
           {shown.address || "-"}
         </span>
         {action}
-        {auth.length > 0 && (
+        {(auth.length > 0 || lang) && (
           <span className="ml-auto flex flex-wrap gap-1.5">
+            {lang && (
+              <Chip
+                tone={uncovered ? "amber" : "gray"}
+                className="h-5 font-mono"
+                title={t(uncovered ? "message.languageUncovered" : "message.language", { lang })}
+              >
+                <LanguagesIcon className="size-3" aria-hidden />
+                <span data-testid="language">{lang}</span>
+              </Chip>
+            )}
             {auth.map(([k, v]) => (
               <Chip key={k} tone={v === "pass" ? "green" : v === "none" ? "gray" : "red"} className="h-5 font-mono">
                 {k}={v}

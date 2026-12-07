@@ -275,6 +275,8 @@ const en = {
     senderSeen: "Sender as the recipient sees it:",
     noDisplayName: "(no display name)",
     sameAsEnvelope: "Same as the envelope sender",
+    language: "Language of the text: {{lang}}",
+    languageUncovered: "Language of the text: {{lang}}, no phrase pack for it",
     envelopeSender: "envelope sender {{address}}",
     replyTo: "reply-to {{address}}",
     warnDomain: "The From domain ({{shown}}) differs from the envelope sender domain ({{envelope}}).",
