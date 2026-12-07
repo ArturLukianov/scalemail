@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useHotkeys } from "@/hooks/use-hotkeys"
-import { fmtDateTime, fmtRelative, parseAddress } from "@/lib/format"
+import { fmtDateTime, fmtRelative, fmtShortTime, parseAddress } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type Filter = Omit<MessageQuery, "cursor" | "limit">
@@ -177,16 +177,16 @@ export function MessagesTable({
               </TableHead>
             )}
             {compact ? (
-              <TableHead>Message</TableHead>
+              <TableHead className="w-full">Message</TableHead>
             ) : (
               <>
-                <TableHead className="w-36">Received</TableHead>
+                <TableHead className="w-28">Received</TableHead>
                 <TableHead className="w-12">
                   <HeadLabel on={filtered.direction}>Dir</HeadLabel>
                 </TableHead>
                 <TableHead className="w-52">From</TableHead>
                 <TableHead className="w-40">To</TableHead>
-                <TableHead>Subject</TableHead>
+                <TableHead className="w-full">Subject</TableHead>
               </>
             )}
             <TableHead className="w-16 text-right">
@@ -238,8 +238,8 @@ export function MessagesTable({
                   </TableCell>
                 ) : (
                   <>
-                    <TableCell className="font-mono text-xs whitespace-nowrap text-label" title={fmtRelative(m.received_at)}>
-                      {fmtDateTime(m.received_at)}
+                    <TableCell className="font-mono text-xs whitespace-nowrap text-label" title={fmtDateTime(m.received_at)}>
+                      {fmtShortTime(m.received_at)}
                     </TableCell>
                     <TableCell>
                       <DirectionBadge value={m.direction} />

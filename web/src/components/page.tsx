@@ -249,7 +249,7 @@ export function SidePanel({
             onClick={onClose}
             className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
             aria-label="Close panel"
-            title="Close (Esc)"
+            title="Close"
           >
             <XIcon />
           </button>

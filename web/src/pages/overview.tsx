@@ -202,7 +202,7 @@ export function OverviewPage() {
       <div className="grid gap-6 xl:grid-cols-3">
         <section className="flex flex-col gap-3">
           <SectionTitle>Traffic</SectionTitle>
-          <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4">
+          <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-2">
             <StatTile icon={MailIcon} label="Messages" value={fmtInt(o.total)} sub={WINDOW_TEXT[win]} to="/messages" />
             <StatTile
               icon={ArchiveIcon}
@@ -235,7 +235,7 @@ export function OverviewPage() {
         </section>
         <section className="flex flex-col gap-3">
           <SectionTitle>Cost and speed</SectionTitle>
-          <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4">
+          <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-2">
             <StatTile icon={BotIcon} label="LLM calls" value={fmtInt(o.llm_calls ?? 0)} sub="excluding cache hits" />
             <StatTile icon={CoinsIcon} label="LLM cost" value={fmtUsd(o.llm_cost_usd ?? 0)} sub={WINDOW_TEXT[win]} />
             <StatTile icon={TimerIcon} label="Latency p50" value={fmtMs(o.latency_ms_p50)} sub="whole pipeline" />

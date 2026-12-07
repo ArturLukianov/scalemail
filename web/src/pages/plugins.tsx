@@ -25,15 +25,27 @@ import { useHotkeys } from "@/hooks/use-hotkeys"
 import { useOpenItem } from "@/hooks/use-param"
 import { useWindow } from "@/hooks/use-window"
 import { fmtInt, fmtMs, fmtUsd, WINDOW_TEXT } from "@/lib/format"
+import type { Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 
 type PluginConf = NonNullable<PolicyView["plugins"]>[number]
 
-function Health({ type, enabled, healthy }: { type: string; enabled: boolean; healthy?: boolean }) {
-  if (!enabled) return <StatusDot tone="gray">disabled</StatusDot>
-  if (type !== "grpc") return <StatusDot tone="green">in process</StatusDot>
-  if (healthy === undefined) return <StatusDot tone="gray">unknown</StatusDot>
-  return healthy ? <StatusDot tone="green">healthy</StatusDot> : <StatusDot tone="red">failing</StatusDot>
+function Health({ type, enabled, healthy, bare }: { type: string; enabled: boolean; healthy?: boolean; bare?: boolean }) {
+  const [tone, text]: [Tone, string] = !enabled
+    ? ["gray", "disabled"]
+    : type !== "grpc"
+      ? ["green", "in process"]
+      : healthy === undefined
+        ? ["gray", "unknown"]
+        : healthy
+          ? ["green", "healthy"]
+          : ["red", "failing"]
+  // Beside the side panel only the dot is shown; the word stays for screen readers and as a tooltip.
+  return (
+    <span title={bare ? text : undefined}>
+      <StatusDot tone={tone}>{bare ? <span className="sr-only">{text}</span> : text}</StatusDot>
+    </span>
+  )
 }
 
 const PHASE_ORDER = ["extract", "normalize", "cheap", "network", "expensive"]
@@ -49,9 +61,9 @@ function errorRate(p: PluginStats) {
 /** One labelled value in a dense grid. */
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("flex min-w-0 flex-1 basis-28 flex-col gap-1 rounded-md bg-row px-3 py-2", wide && "basis-full")}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 text-sm break-words">{children}</dd>
+    <div className={cn("flex min-h-9 min-w-0 items-center justify-between gap-3 border-b py-1.5", wide && "col-span-full")}>
+      <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right text-sm break-words">{children}</dd>
     </div>
   )
 }
@@ -69,7 +81,7 @@ function Metric({
   tone?: string
 }) {
   return (
-    <div className="flex min-w-0 flex-1 basis-28 flex-col gap-0.5 rounded-md bg-row px-3 py-2">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-md border px-3 py-2">
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className={cn("text-xl whitespace-nowrap tabular-nums", tone)}>{value}</span>
       {sub && <span className="text-[11px] text-muted-foreground tabular-nums">{sub}</span>}
@@ -106,7 +118,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
         <CardHeader title="Settings" icon={SettingsIcon} />
         <CardContent>
           {conf ? (
-            <dl className="flex flex-wrap gap-2">
+            <dl className="grid gap-x-8 sm:grid-cols-2">
               <Field label="Enabled">
                 {conf.enabled ? <Chip tone="green">yes</Chip> : <Chip tone="gray">no</Chip>}
               </Field>
@@ -141,7 +153,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
           <span className="text-xs text-muted-foreground">{WINDOW_TEXT[win]}</span>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
             <Metric label="Runs" value={fmtInt(p.runs)} />
             <Metric label="Skipped" value={fmtInt(p.skipped)} />
             <Metric
@@ -199,7 +211,9 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
                       </span>
                       {r.description && <span className="truncate text-xs text-label">{r.description}</span>}
                     </span>
-                    <SeverityBadge value={r.default_severity} />
+                    <span className="justify-self-start">
+                      <SeverityBadge value={r.default_severity} />
+                    </span>
                     <span
                       className={cn("text-right tabular-nums", !r.count && "text-muted-foreground")}
                       title="Fired in this window"
@@ -293,38 +307,40 @@ export function PluginsPage() {
         </EmptyState>
       ) : (
         <>
-          <div className="@container">
-            <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
-              <StatTile
-                icon={BlocksIcon}
-                label="Enabled plugins"
-                value={`${rows.filter((p) => p.enabled).length} / ${rows.length}`}
-                sub="in the configuration"
-              />
-              <StatTile icon={ActivityIcon} label="Runs" value={fmtInt(runs)} sub="all plugins" />
-              <StatTile
-                icon={TriangleAlertIcon}
-                label="Errors"
-                value={fmtInt(errors)}
-                sub={runs ? `${((errors / runs) * 100).toFixed(1)}% of runs` : "no runs"}
-                tone={errors ? "text-tone-red" : undefined}
-              />
-              <StatTile
-                icon={cost ? CoinsIcon : TimerIcon}
-                label={cost ? "Cost" : "Slowest p95"}
-                value={cost ? fmtUsd(cost) : fmtMs(slowest)}
-                sub={WINDOW_TEXT[win]}
-              />
+          {wide && (
+            <div className="@container">
+              <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
+                <StatTile
+                  icon={BlocksIcon}
+                  label="Enabled plugins"
+                  value={`${rows.filter((p) => p.enabled).length} / ${rows.length}`}
+                  sub="in the configuration"
+                />
+                <StatTile icon={ActivityIcon} label="Runs" value={fmtInt(runs)} sub="all plugins" />
+                <StatTile
+                  icon={TriangleAlertIcon}
+                  label="Errors"
+                  value={fmtInt(errors)}
+                  sub={runs ? `${((errors / runs) * 100).toFixed(1)}% of runs` : "no runs"}
+                  tone={errors ? "text-tone-red" : undefined}
+                />
+                <StatTile
+                  icon={cost ? CoinsIcon : TimerIcon}
+                  label={cost ? "Cost" : "Slowest p95"}
+                  value={cost ? fmtUsd(cost) : fmtMs(slowest)}
+                  sub={WINDOW_TEXT[win]}
+                />
+              </div>
             </div>
-          </div>
+          )}
           <Table>
             <TableHeader>
               <tr>
-                <TableHead className="w-10 text-right">#</TableHead>
+                {wide && <TableHead className="w-10 text-right">#</TableHead>}
                 <TableHead>Plugin</TableHead>
                 {wide && <TableHead>Phase</TableHead>}
                 <TableHead>Health</TableHead>
-                <TableHead className="text-right">Runs</TableHead>
+                {wide && <TableHead className="text-right">Runs</TableHead>}
                 {wide && <TableHead className="text-right">Skipped</TableHead>}
                 <TableHead className="text-right">Errors</TableHead>
                 {wide && <TableHead className="text-right">Findings</TableHead>}
@@ -352,12 +368,14 @@ export function PluginsPage() {
                     data-state={cur === i || isOpen ? "selected" : undefined}
                     onClick={() => open(p.plugin)}
                   >
-                    <TableCell className="text-right font-mono text-xs text-muted-foreground">
-                      {order.has(p.plugin) ? (order.get(p.plugin) ?? 0) + 1 : "-"}
-                    </TableCell>
+                    {wide && (
+                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
+                        {order.has(p.plugin) ? (order.get(p.plugin) ?? 0) + 1 : "-"}
+                      </TableCell>
+                    )}
                     <TableCell className="whitespace-nowrap">
                       <span className="font-mono font-semibold">{p.plugin}</span>
-                      {p.version && <span className="ml-1.5 font-mono text-xs text-muted-foreground">v{p.version}</span>}
+                      {wide && p.version && <span className="ml-1.5 font-mono text-xs text-muted-foreground">v{p.version}</span>}
                       {wide && (
                         <Chip tone="gray" className="ml-2 h-5 px-1.5 font-mono text-[11px]">
                           {p.type}
@@ -366,9 +384,9 @@ export function PluginsPage() {
                     </TableCell>
                     {wide && <TableCell>{p.phase}</TableCell>}
                     <TableCell className="whitespace-nowrap">
-                      <Health type={p.type} enabled={p.enabled} healthy={p.healthy} />
+                      <Health type={p.type} enabled={p.enabled} healthy={p.healthy} bare={!wide} />
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{fmtInt(p.runs)}</TableCell>
+                    {wide && <TableCell className="text-right tabular-nums">{fmtInt(p.runs)}</TableCell>}
                     {wide && <TableCell className="text-right tabular-nums text-label">{fmtInt(p.skipped)}</TableCell>}
                     <TableCell
                       className={cn("text-right tabular-nums", p.errors > 0 && "text-tone-red")}

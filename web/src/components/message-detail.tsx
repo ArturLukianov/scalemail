@@ -319,15 +319,15 @@ export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Th
               style={{ left: pct(m.score) }}
             />
           </div>
-          <div className="relative h-3.5 font-mono text-[10px] text-muted-foreground">
+          <div className="relative h-3.5 font-mono text-[10px] whitespace-nowrap text-muted-foreground">
             <span className="absolute -translate-x-1/2" style={{ left: pct(tag) }}>
-              tag {tag}
+              {tag}
             </span>
             <span className="absolute -translate-x-1/2" style={{ left: pct(quar) }}>
-              quarantine {quar}
+              {quar}
             </span>
             <span className="absolute -translate-x-1/2" style={{ left: pct(rej) }}>
-              reject {rej}
+              {rej}
             </span>
           </div>
         </div>

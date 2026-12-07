@@ -286,7 +286,7 @@ export function RulesPage() {
           <Table>
             <TableHeader>
               <tr>
-                <SortHead k="rule" sort={sort} dir={dir} onSort={sortBy}>Rule</SortHead>
+                <SortHead k="rule" sort={sort} dir={dir} onSort={sortBy} className="w-full">Rule</SortHead>
                 {!openId && <SortHead k="plugin" sort={sort} dir={dir} onSort={sortBy} className="w-28">Plugin</SortHead>}
                 <SortHead k="severity" sort={sort} dir={dir} onSort={sortBy} className="w-28">Severity</SortHead>
                 <SortHead k="fired" sort={sort} dir={dir} onSort={sortBy} className="w-24 [&>button]:float-right">Fired</SortHead>
@@ -312,7 +312,7 @@ export function RulesPage() {
                     <div className={cn("font-mono text-[13px] font-semibold", r.count === 0 && "text-muted-foreground")}>
                       {r.id}
                     </div>
-                    <div className="mt-0.5 text-sm text-label">
+                    <div className={cn("mt-0.5 text-sm text-label", openId && "line-clamp-2")}>
                       {r.description || <span className="text-muted-foreground">Not declared by a loaded plugin</span>}
                     </div>
                   </TableCell>
