@@ -38,22 +38,47 @@ var seedPlugins = []struct {
 	{"llm", core.PhaseExpensive},
 }
 
+// seedKind is one stream of mail: ordinary correspondence, or a campaign
+// that keeps its sender, subject, link host and rules across messages.
+type seedKind struct {
+	from, subject, url string
+	rules, maybe       []string
+	weight             int
+	internal           bool // may be sent by an authenticated local user
+}
+
 var (
-	seedSenders = []string{
-		"Alice Lab <alice@corp.test>", "Bob Lab <bob@corp.test>", "Partner Billing <billing@partner.test>",
-		"IT Support <helpdesk@evil.test>", "Alice Lab <alice@c0rp.test>", "noreply@newsletter.partner.test",
-		"\"<script>alert(1)</script>\" <x@evil.test>",
+	seedKinds = []seedKind{
+		{from: "Alice Lab <alice@corp.test>", subject: "Lunch on Friday?", url: "https://docs.corp.test/d/%d", weight: 14, internal: true},
+		{from: "Bob Lab <bob@corp.test>", subject: "Re: contract draft", url: "https://docs.corp.test/d/%d", weight: 10, internal: true},
+		{from: "Partner Billing <billing@partner.test>", subject: "Invoice 2026-%03d", url: "https://partner.test/invoices/%d", weight: 12},
+		{from: "noreply@newsletter.partner.test", subject: "Quarterly report", url: "https://partner.test/news/%d", weight: 8},
+		{from: "IT Support <helpdesk@evil.test>", subject: "Password expires today", url: "http://evil.test/login?u=%d",
+			rules: []string{"AUTH-SPF-FAIL", "IOC-URL-MATCH"}, maybe: []string{"LLM-PHISHING", "HEUR-URGENCY"}, weight: 8},
+		{from: "Alice Lab <alice@c0rp.test>", subject: "<b>Urgent</b> wire transfer", url: "https://xn--crp-qqa.test/pay/%d",
+			rules: []string{"HEUR-LOOKALIKE-DOMAIN", "HEUR-DISPLAY-NAME-SPOOF"}, maybe: []string{"HEUR-URGENCY", "LLM-PHISHING"}, weight: 6},
+		{from: "\"<script>alert(1)</script>\" <x@mailbox-quota.test>", subject: "Your mailbox is almost full", url: "http://mailbox-quota.test/keep/%d",
+			rules: []string{"HEUR-LINK-TEXT-MISMATCH"}, maybe: []string{"IOC-DOMAIN-MATCH", "AUTH-DKIM-INVALID"}, weight: 5},
+		{from: "Bob Lab <bob@corp.test>", subject: "Shared document: budget.xlsx", url: "https://files-share.test/s/%d",
+			rules: []string{"AUTH-DMARC-REJECT"}, maybe: []string{"AUTH-SPF-FAIL"}, weight: 3},
 	}
-	seedRcpts    = []string{"alice@corp.test", "bob@corp.test", "carol@corp.test", "dave@partner.test"}
-	seedSubjects = []string{
-		"Quarterly report", "Invoice 2026-%03d overdue", "Your mailbox is almost full", "Lunch on Friday?",
-		"Password expires today", "Shared document: budget.xlsx", "Re: contract draft", "<b>Urgent</b> wire transfer",
-	}
-	seedURLs = []string{
-		"https://partner.test/invoices/%d", "http://evil.test/login?u=%d", "https://xn--crp-qqa.test/reset/%d",
-		"https://docs.corp.test/d/%d",
-	}
+	seedRcpts = []string{"alice@corp.test", "bob@corp.test", "carol@corp.test", "dave@corp.test"}
 )
+
+func pickKind(rng *rand.Rand) seedKind {
+	total := 0
+	for _, k := range seedKinds {
+		total += k.weight
+	}
+	n := rng.IntN(total)
+	for _, k := range seedKinds {
+		if n < k.weight {
+			return k
+		}
+		n -= k.weight
+	}
+	return seedKinds[0]
+}
 
 // Seed records n plausible messages spread over the last seven days, for
 // front-end work and screenshots. Quarantined ones are held in q when q is
@@ -78,7 +103,8 @@ func Seed(ctx context.Context, rec core.Recorder, q core.QuarantineStore, n int,
 
 func seedResult(rng *rand.Rand, i int, at time.Time) *core.Result {
 	pick := func(l []string) string { return l[rng.IntN(len(l))] }
-	from := pick(seedSenders)
+	kind := pickKind(rng)
+	from := kind.from
 	addr := from
 	if j := strings.LastIndexByte(from, '<'); j >= 0 {
 		addr = strings.Trim(from[j:], "<>")
@@ -87,11 +113,11 @@ func seedResult(rng *rand.Rand, i int, at time.Time) *core.Result {
 	if rng.IntN(4) == 0 {
 		rcpts = append(rcpts, pick(seedRcpts))
 	}
-	subject := pick(seedSubjects)
+	subject := kind.subject
 	if strings.Contains(subject, "%") {
 		subject = fmt.Sprintf(subject, i)
 	}
-	url := fmt.Sprintf(pick(seedURLs), i)
+	url := fmt.Sprintf(kind.url, i)
 	body := fmt.Sprintf("Hello,\n\nplease see %s and reply today.\n\nRegards\n", url)
 	raw := fmt.Sprintf("Received: from mx.partner.test (mx.partner.test [10.77.0.30])\r\n\tby mail.corp.test\r\n"+
 		"From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%d@seed.test>\r\n"+
@@ -100,7 +126,7 @@ func seedResult(rng *rand.Rand, i int, at time.Time) *core.Result {
 
 	dir := core.Inbound
 	authUser := ""
-	if strings.HasSuffix(addr, "@corp.test") && rng.IntN(2) == 0 {
+	if kind.internal && rng.IntN(2) == 0 {
 		dir, authUser = core.Outbound, strings.TrimSuffix(addr, "@corp.test")
 	}
 	m := &core.Message{
@@ -123,10 +149,17 @@ func seedResult(rng *rand.Rand, i int, at time.Time) *core.Result {
 		Annotations: map[string]string{"auth.spf": pick([]string{"pass", "fail", "softfail", "none"})},
 	}
 
-	// Most mail is clean; the rest gets one to four findings.
-	if rng.IntN(3) > 0 {
-		for range 1 + rng.IntN(4) {
-			r := seedRules[rng.IntN(len(seedRules))]
+	ids := append([]string(nil), kind.rules...)
+	for _, id := range kind.maybe {
+		if rng.IntN(2) == 0 {
+			ids = append(ids, id)
+		}
+	}
+	for _, id := range ids {
+		for _, r := range seedRules {
+			if r.id != id {
+				continue
+			}
 			m.Findings = append(m.Findings, core.Finding{
 				RuleID: r.id, Plugin: r.plugin, Severity: r.sev, Title: r.title, Action: r.action,
 				Evidence: fmt.Sprintf("matched %q", url), ArtifactIDs: []string{"a2"},

@@ -794,7 +794,8 @@ var techNoun = map[string]string{
 	TechDeviceCode: "a device code request", TechConsent: "an app consent request", TechCallback: "a phone number to call",
 	TechCalendar: "a calendar invitation", TechForm: "a form in the mail", TechRedirect: "a redirecting link",
 	TechDisplayName: "a colleague's display name", TechIOC: "a link on an indicator feed", TechPageCheck: "a phishing page",
-	TechInjection: "text aimed at AI filters",
+	TechInjection: "text aimed at AI filters", TechLookalike: "a look-alike domain", TechNewDomain: "a newly registered domain",
+	TechDMARCFail: "a forged sender address",
 }
 
 // Describe is one sentence about the campaign from its facts, for example
