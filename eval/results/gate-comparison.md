@@ -19,6 +19,8 @@ Both exclude trusted senders and messages at score 20 or more.
 | English | wide | 55 of 55 | 15 of 17 | 64 of 72 |
 | Multilingual | narrow | 34 of 44 | 18 of 19 | 37 of 63 |
 | Multilingual | wide | 42 of 44 | 17 of 19 | 55 of 63 |
+| English | wide, listed-sender cap | 55 of 55 | 17 of 17 | 64 of 72 |
+| Multilingual | wide, listed-sender cap | 42 of 44 | 18 of 19 | 55 of 63 |
 
 Missed with the narrow gate (never shown to the model): cf-5-image-only,
 ls-1-file-sharing, th-1-reply-link, ru-a07, zh-a07, ru-n3, ho-ru-a1, a2, a4,
@@ -33,11 +35,19 @@ lg-4-signed-pdf-invoice (model +8), lg-14-invoice-bank (model +8),
 ho-ru-l2-act-partner (model +8), ru-l06-security-awareness (urgency wording
 plus model +3; also tagged with the narrow gate).
 
+The listed-sender cap rows are the wide gate after the model's verdict was
+limited to 3 for mail below the score gate from an authenticated sender
+listed in the company context whose links stay on its own domain (bank
+detail changes excepted). It removes the three partner messages tagged by
+the model alone; ru-l06 stays tagged (urgency wording 2 plus model 3). The
+cap was written after seeing these three samples, so its rows are tuned.
+
 With the attacker's domain 3 days old (the lab default) both gates reach 55
 of 55 and 44 of 44, because DOMAIN-NEW-SENDER alone opens the narrow gate:
 `modern-attacks-widegate-qwen.md`, `multilingual-qwen-langgate.md`,
 `multilingual-qwen-widegate.md`.
 
-Full matrices: `aged-attacker-{narrow,wide}gate-{en,i18n}.md`. One run per
+Full matrices: `aged-attacker-{narrow,wide}gate-{en,i18n}.md and
+`aged-attacker-widegate-cap-{en,i18n}.md``. One run per
 cell; the model is not deterministic, so single differences of one message
 are within run-to-run variation.
