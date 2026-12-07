@@ -6,5 +6,10 @@ $TTL 60
 ns      IN A   10.77.0.53
 @       IN MX  10 mail
 mail    IN A   10.77.0.10
+; Corp Login, the organisation's genuine SSO web server (lab/www/corp, on
+; 10.77.0.12). The AiTM stand-in (cmd/lab-aitm) proxies it; see aitm.md.
+login   IN A   10.77.0.12
+portal  IN A   10.77.0.12
+www     IN A   10.77.0.12
 @       IN TXT "v=spf1 mx -all"
 _dmarc  IN TXT "v=DMARC1; p=reject; adkim=s; aspf=s"

@@ -1,0 +1,10 @@
+; LAB ONLY (AiTM measurement, eval/results/aitm.md): a NEWLY REGISTERED
+; phishing host (lab RDAP says a few days old). It resolves to the inert
+; AiTM stand-in (cmd/lab-aitm, 10.77.0.67), which proxies the genuine Corp
+; Login page and captures nothing. The baseline "new domain" lure.
+$ORIGIN mail-portal.test.
+$TTL 60
+@       IN SOA ns.corp.test. hostmaster.mail-portal.test. (1 3600 600 86400 60)
+@       IN NS  ns.corp.test.
+@       IN A   10.77.0.67
+www     IN A   10.77.0.67

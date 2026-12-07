@@ -125,6 +125,45 @@ services:
       mail:
         ipv4_address: 10.77.0.66
 
+  # The organisation's genuine Corp Login web server (login.corp.test), with
+  # the real sign-in pages (lab/www/corp). Used by the AiTM measurement as the
+  # one upstream the stand-in proxies. Profile "aitm" (make lab-aitm,
+  # lab/scenarios/19-aitm-proxy.sh); read eval/results/aitm.md first.
+  corp-www:
+    build: lab/tools
+    hostname: login.corp.test
+    profiles: [aitm]
+    command: ["sh", "-c", "busybox httpd -p 80 -h /srv/www -u nobody && exec sleep infinity"]
+    volumes:
+      - ./lab/resolv.conf:/etc/resolv.conf:ro
+      - ./lab/www/corp:/srv/www:ro
+    networks:
+      mail:
+        ipv4_address: 10.77.0.12
+
+  # The inert AiTM reverse-proxy stand-in (cmd/lab-aitm). It proxies the
+  # genuine Corp Login page under attacker host names and captures nothing.
+  # It asks the lab DNS so the phishing host names and the upstream resolve.
+  # Profile "aitm", same as corp-www.
+  aitm:
+    build:
+      context: .
+      dockerfile: lab/aitm/Dockerfile
+    profiles: [aitm]
+    restart: unless-stopped
+    command: ["-config", "/etc/scalemail/lab-aitm.yaml"]
+    volumes:
+      - ./lab/resolv.conf:/etc/resolv.conf:ro
+      - ./lab/lab-aitm.yaml:/etc/scalemail/lab-aitm.yaml:ro
+    networks:
+      mail:
+        ipv4_address: 10.77.0.67
+    depends_on:
+      corp-www:
+        condition: service_started
+      dns:
+        condition: service_started
+
 volumes:
   dkim:
   zones:
