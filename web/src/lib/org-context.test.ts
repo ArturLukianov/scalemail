@@ -17,6 +17,7 @@ const limits = {
   topic_runes: 100,
   procedure_runes: 2000,
   notes_runes: 2000,
+  trusted_domains: 50,
 }
 
 describe("org context validation (mirrors internal/orgctx)", () => {

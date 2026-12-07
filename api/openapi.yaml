@@ -460,7 +460,7 @@ components:
         heuristics (protected domains and names, look-alikes of partner and
         service domains) and sent to the language model as an organisation
         profile. Plain text; may reach an external LLM service.
-      required: [name, domains, people, partners, services, procedures, notes]
+      required: [name, domains, people, partners, services, procedures, notes, trusted_domains]
       additionalProperties: false
       properties:
         name: {type: string}
@@ -504,11 +504,19 @@ components:
               topic: {type: string}
               text: {type: string}
         notes: {type: string}
+        trusted_domains:
+          type: array
+          items: {type: string}
+          description: >
+            Domains, each with its subdomains, whose mail is trusted when it
+            passes DMARC aligned with one of them: wording checks and the
+            language model are skipped, rules about dangerous content still
+            apply. Links to them are not counted by link-reputation rules.
 
     ContextLimits:
       type: object
       description: The bounds the server enforces; lengths in characters unless named bytes
-      required: [max_bytes, name_runes, domains, domain_bytes, people, partners, services, entry_name_runes, role_runes, address_bytes, entry_domains, note_runes, procedures, topic_runes, procedure_runes, notes_runes]
+      required: [max_bytes, name_runes, domains, domain_bytes, people, partners, services, entry_name_runes, role_runes, address_bytes, entry_domains, note_runes, procedures, topic_runes, procedure_runes, notes_runes, trusted_domains]
       properties:
         max_bytes: {type: integer, description: The whole value as JSON}
         name_runes: {type: integer}
@@ -526,6 +534,7 @@ components:
         topic_runes: {type: integer}
         procedure_runes: {type: integer}
         notes_runes: {type: integer}
+        trusted_domains: {type: integer}
 
     ContextState:
       type: object

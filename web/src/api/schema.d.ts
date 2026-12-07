@@ -717,6 +717,8 @@ export interface components {
                 text: string;
             }[];
             notes: string;
+            /** @description Domains, each with its subdomains, whose mail is trusted when it passes DMARC aligned with one of them: wording checks and the language model are skipped, rules about dangerous content still apply. Links to them are not counted by link-reputation rules. */
+            trusted_domains: string[];
         };
         /** @description The bounds the server enforces; lengths in characters unless named bytes */
         ContextLimits: {
@@ -738,6 +740,7 @@ export interface components {
             topic_runes: number;
             procedure_runes: number;
             notes_runes: number;
+            trusted_domains: number;
         };
         ContextState: {
             context: components["schemas"]["OrgContext"];

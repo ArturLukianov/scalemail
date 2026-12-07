@@ -22,6 +22,7 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/net/idna"
+	"golang.org/x/net/publicsuffix"
 
 	"mailgate/internal/core"
 )
@@ -45,6 +46,7 @@ type Limits struct {
 	TopicRunes      int `json:"topic_runes"`      //
 	ProcedureRunes  int `json:"procedure_runes"`  // text of one procedure
 	NotesRunes      int `json:"notes_runes"`      // free notes
+	TrustedDomains  int `json:"trusted_domains"`  //
 	ReportsProblems int `json:"-"`                // at most this many problems in one error
 }
 
@@ -67,6 +69,7 @@ var DefaultLimits = Limits{
 	TopicRunes:      100,
 	ProcedureRunes:  2000,
 	NotesRunes:      2000,
+	TrustedDomains:  50,
 	ReportsProblems: 20,
 }
 
@@ -111,7 +114,7 @@ func NormalizeWith(in core.OrgContext, lim Limits) (core.OrgContext, error) {
 	c := &checker{lim: lim}
 	out := core.OrgContext{
 		Domains: []string{}, People: []core.OrgPerson{}, Partners: []core.OrgPartner{},
-		Services: []core.OrgService{}, Procedures: []core.OrgProcedure{},
+		Services: []core.OrgService{}, Procedures: []core.OrgProcedure{}, TrustedDomains: []string{},
 	}
 	out.Name = c.line("name", in.Name, lim.NameRunes)
 	out.Domains = c.domains("domains", in.Domains, lim.Domains)
@@ -193,6 +196,13 @@ func NormalizeWith(in core.OrgContext, lim Limits) (core.OrgContext, error) {
 		c.fail("procedures", "at most %d procedures", lim.Procedures)
 	}
 	out.Notes = c.text("notes", in.Notes, lim.NotesRunes)
+	out.TrustedDomains = c.domains("trusted_domains", in.TrustedDomains, lim.TrustedDomains)
+	for i, d := range out.TrustedDomains {
+		// A public suffix (co.uk) would trust every organisation under it.
+		if isPublicSuffix(d) {
+			c.fail(fmt.Sprintf("trusted_domains[%d]", i), "%q is a public suffix, not the domain of one organisation", d)
+		}
+	}
 
 	if len(c.problems) == 0 {
 		data, _ := json.Marshal(out)
@@ -370,4 +380,44 @@ func (c *checker) address(field, s string) string {
 		return s
 	}
 	return s[:at] + "@" + d
+}
+
+// isPublicSuffix says whether d (validated, Unicode) is a public suffix
+// such as co.uk, under which unrelated organisations register names.
+func isPublicSuffix(d string) bool {
+	a, err := strict.ToASCII(d)
+	if err != nil {
+		return false
+	}
+	ps, _ := publicsuffix.PublicSuffix(a)
+	return ps == a
+}
+
+// Covers reports whether host (any case, Unicode or punycode) is one of
+// domains or a subdomain of one, and returns that domain. domains are
+// normalized context domains (lower-case Unicode).
+func Covers(host string, domains []string) (string, bool) {
+	h := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
+	if h == "" || len(domains) == 0 {
+		return "", false
+	}
+	if u, err := idna.Lookup.ToUnicode(h); err == nil {
+		h = strings.ToLower(u)
+	}
+	for _, d := range domains {
+		if h == d || strings.HasSuffix(h, "."+d) {
+			return d, true
+		}
+	}
+	return "", false
+}
+
+// TrustedDomain reports whether host is under a trusted domain of o. Being
+// under one is a fact about a link or an aligned sender; it never lowers a
+// score (see docs/architecture.md, "Trusted domains").
+func TrustedDomain(o *core.OrgContext, host string) (string, bool) {
+	if o == nil {
+		return "", false
+	}
+	return Covers(host, o.TrustedDomains)
 }

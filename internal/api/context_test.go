@@ -61,7 +61,7 @@ const goodContext = `{"name":"Corp","domains":["corp.test"],
  "partners":[{"name":"Partner","domains":["partner.test"]}],
  "services":[{"name":"Login","domains":["login.corp.test"],"note":"SSO"}],
  "procedures":[{"topic":"Password reset","text":"IT never asks for passwords by e-mail. SECRET-PROCEDURE-TEXT"}],
- "notes":""}`
+ "notes":"", "trusted_domains":["Payroll.test"]}`
 
 func TestContextAPI(t *testing.T) {
 	var logs bytes.Buffer
@@ -75,7 +75,8 @@ func TestContextAPI(t *testing.T) {
 
 	rec = e.send("PUT", goodContext, jsonWrite, false)
 	st = decode[contextState](t, rec)
-	if rec.Code != 200 || st.Source != "edited" || st.UpdatedAt == nil || st.Context.People[0].Name != "Alice Lab" || st.Config.Name != "" {
+	if rec.Code != 200 || st.Source != "edited" || st.UpdatedAt == nil || st.Context.People[0].Name != "Alice Lab" || st.Config.Name != "" ||
+		len(st.Context.TrustedDomains) != 1 || st.Context.TrustedDomains[0] != "payroll.test" {
 		t.Fatalf("PUT: %d %s", rec.Code, rec.Body)
 	}
 	if got := decode[contextState](t, e.do(req{target: "/api/context"})); got.Revision != st.Revision {
@@ -88,7 +89,7 @@ func TestContextAPI(t *testing.T) {
 		t.Error("the log carries the procedure text")
 	}
 
-	rec = e.send("PUT", `{"name":"x","domains":["192.0.2.1"],"people":[{"name":"","address":"nope","role":""}],"partners":[],"services":[],"procedures":[],"notes":""}`, jsonWrite, false)
+	rec = e.send("PUT", `{"name":"x","domains":["192.0.2.1"],"people":[{"name":"","address":"nope","role":""}],"partners":[],"services":[],"procedures":[],"notes":"","trusted_domains":[]}`, jsonWrite, false)
 	ve := decode[validationError](t, rec)
 	if rec.Code != 400 || len(ve.Problems) != 3 || ve.Problems[0].Field != "domains[0]" {
 		t.Errorf("invalid value: %d %s", rec.Code, rec.Body)

@@ -88,11 +88,13 @@ func TestContext(t *testing.T) {
 	}
 	cfg, err = Parse([]byte("policy:\n  local_domains: [corp.test]\ncontext:\n  name: Corp\n  domains: [Corp.Example]\n" +
 		"  people: [{name: Alice Lab, address: alice@corp.example, role: CEO}]\n" +
-		"  procedures: [{topic: Password reset, text: \"Only at login.corp.example.\"}]\n"))
+		"  procedures: [{topic: Password reset, text: \"Only at login.corp.example.\"}]\n" +
+		"  trusted_domains: [Payroll.Example]\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Context.Domains[0] != "corp.example" || cfg.Context.People[0].Role != "CEO" || cfg.Context.Procedures[0].Topic != "Password reset" {
+	if cfg.Context.Domains[0] != "corp.example" || cfg.Context.People[0].Role != "CEO" || cfg.Context.Procedures[0].Topic != "Password reset" ||
+		len(cfg.Context.TrustedDomains) != 1 || cfg.Context.TrustedDomains[0] != "payroll.example" {
 		t.Errorf("context read wrongly: %+v", cfg.Context)
 	}
 	if _, err := Parse([]byte("context:\n  domains: [192.0.2.1]\n")); err == nil || !strings.Contains(err.Error(), "domains[0]") {

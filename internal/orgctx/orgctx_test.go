@@ -3,6 +3,7 @@ package orgctx
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -14,13 +15,14 @@ import (
 
 func sample() core.OrgContext {
 	return core.OrgContext{
-		Name:       "  Corp   Test‮ ",
-		Domains:    []string{"Corp.TEST.", "corp.test", " ", "münchen.test"},
-		People:     []core.OrgPerson{{Name: "Alice Lab", Address: "Alice@Corp.Test", Role: "CEO"}, {}},
-		Partners:   []core.OrgPartner{{Name: "Partner", Domains: []string{"partner.test"}}},
-		Services:   []core.OrgService{{Name: "Login", Domains: []string{"login.corp.test"}, Note: "SSO\nportal"}},
-		Procedures: []core.OrgProcedure{{Topic: "Password reset", Text: "Line one.\r\n\r\n\r\n\x07Line two.  "}},
-		Notes:      "​notes",
+		Name:           "  Corp   Test‮ ",
+		Domains:        []string{"Corp.TEST.", "corp.test", " ", "münchen.test"},
+		People:         []core.OrgPerson{{Name: "Alice Lab", Address: "Alice@Corp.Test", Role: "CEO"}, {}},
+		Partners:       []core.OrgPartner{{Name: "Partner", Domains: []string{"partner.test"}}},
+		Services:       []core.OrgService{{Name: "Login", Domains: []string{"login.corp.test"}, Note: "SSO\nportal"}},
+		Procedures:     []core.OrgProcedure{{Topic: "Password reset", Text: "Line one.\r\n\r\n\r\n\x07Line two.  "}},
+		Notes:          "​notes",
+		TrustedDomains: []string{"Payroll.TEST.", "payroll.test", "", "hr.example"},
 	}
 }
 
@@ -47,12 +49,15 @@ func TestNormalize(t *testing.T) {
 	if got.Notes != "notes" || got.Revision == "" {
 		t.Errorf("notes %q revision %q", got.Notes, got.Revision)
 	}
+	if strings.Join(got.TrustedDomains, ",") != "payroll.test,hr.example" {
+		t.Errorf("trusted domains %q", got.TrustedDomains)
+	}
 	again, err := Normalize(got)
 	if err != nil || again.Revision != got.Revision {
 		t.Errorf("not idempotent: %v %q %q", err, again.Revision, got.Revision)
 	}
 	empty, err := Normalize(core.OrgContext{})
-	if err != nil || empty.Domains == nil || empty.People == nil || !empty.IsEmpty() {
+	if err != nil || empty.Domains == nil || empty.People == nil || empty.TrustedDomains == nil || !empty.IsEmpty() {
 		t.Errorf("empty: %+v %v", empty, err)
 	}
 }
@@ -73,6 +78,15 @@ func TestNormalizeRejects(t *testing.T) {
 		{"partner without domain", func(o *core.OrgContext) { o.Partners = []core.OrgPartner{{Name: "P"}} }, "partners[0].domains"},
 		{"service bad domain", func(o *core.OrgContext) { o.Services = []core.OrgService{{Name: "S", Domains: []string{"x..test"}}} }, "services[0].domains[0]"},
 		{"procedure without text", func(o *core.OrgContext) { o.Procedures = []core.OrgProcedure{{Topic: "T"}} }, "procedures[0].text"},
+		{"trusted IP", func(o *core.OrgContext) { o.TrustedDomains = []string{"192.0.2.1"} }, "trusted_domains[0]"},
+		{"trusted public suffix", func(o *core.OrgContext) { o.TrustedDomains = []string{"co.uk"} }, "trusted_domains[0]"},
+		{"trusted URL", func(o *core.OrgContext) { o.TrustedDomains = []string{"https://payroll.test/"} }, "trusted_domains[0]"},
+		{"too many trusted", func(o *core.OrgContext) {
+			o.TrustedDomains = nil
+			for i := range 51 {
+				o.TrustedDomains = append(o.TrustedDomains, fmt.Sprintf("t%d.test", i))
+			}
+		}, "trusted_domains"},
 		{"long notes", func(o *core.OrgContext) { o.Notes = long }, "notes"},
 		{"too many procedures", func(o *core.OrgContext) {
 			for range 21 {
@@ -169,5 +183,43 @@ func TestService(t *testing.T) {
 	s3, err := NewService(ctx, cfg, nil, &memStore{data: bad, ok: true}, log)
 	if err != nil || s3.State().Source != SourceConfig {
 		t.Errorf("invalid stored value: %v %+v", err, s3.State())
+	}
+}
+
+func TestCovers(t *testing.T) {
+	list := []string{"payroll.test", "münchen.test"}
+	cases := []struct {
+		host string
+		want string
+		ok   bool
+	}{
+		{"payroll.test", "payroll.test", true},
+		{"mail.Payroll.TEST.", "payroll.test", true},
+		{"xn--mnchen-3ya.test", "münchen.test", true},
+		{"a.xn--mnchen-3ya.test", "münchen.test", true},
+		{"evilpayroll.test", "", false}, // not a subdomain
+		{"payroll.test.evil.test", "", false},
+		{"test", "", false},
+		{"", "", false},
+	}
+	for _, c := range cases {
+		got, ok := Covers(c.host, list)
+		if got != c.want || ok != c.ok {
+			t.Errorf("Covers(%q) = %q %v, want %q %v", c.host, got, ok, c.want, c.ok)
+		}
+	}
+	if _, ok := TrustedDomain(nil, "payroll.test"); ok {
+		t.Error("nil context trusts")
+	}
+	if d, ok := TrustedDomain(&core.OrgContext{TrustedDomains: list}, "x.payroll.test"); !ok || d != "payroll.test" {
+		t.Errorf("TrustedDomain: %q %v", d, ok)
+	}
+}
+
+func TestDiffTrusted(t *testing.T) {
+	a := &core.OrgContext{TrustedDomains: []string{"a.test"}}
+	b := &core.OrgContext{TrustedDomains: []string{"b.test"}}
+	if got := Diff(a, b); got != "trusted domains +b.test -a.test" {
+		t.Errorf("Diff = %q", got)
 	}
 }
