@@ -418,6 +418,36 @@ paths:
                   items: {type: array, items: {$ref: '#/components/schemas/PluginStats'}}
         '400': {$ref: '#/components/responses/Error'}
 
+  /stats/plugins/{name}/errors:
+    get:
+      summary: Distinct errors of one plugin in the window, latest first
+      x-min-role: observer
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string}}
+        - {name: since, in: query, schema: {type: string, default: 24h}}
+      responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '200':
+          description: Up to 20 distinct error texts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [error, count, last_seen, message_id]
+                      properties:
+                        error: {type: string}
+                        count: {type: integer}
+                        last_seen: {type: string, format: date-time}
+                        message_id: {type: string, description: The latest message it happened on}
+        '400': {$ref: '#/components/responses/Error'}
+
   /stats/summary:
     get:
       summary: A digest of the window against the previous window of the same length

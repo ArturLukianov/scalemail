@@ -12,7 +12,7 @@ import {
 } from "lucide-react"
 
 import type { PluginStats, PolicyView, Window } from "@/api/client"
-import { usePluginStats, usePolicy, useRules } from "@/api/hooks"
+import { usePluginErrors, usePluginStats, usePolicy, useRules } from "@/api/hooks"
 import { Chip, SeverityBadge, StatusDot } from "@/components/badges"
 import { RefreshButton } from "@/components/filters"
 import { Page, PageHeader, SidePanel, StatTile } from "@/components/page"
@@ -24,7 +24,7 @@ import { WindowPicker } from "@/components/window-picker"
 import { useHotkeys } from "@/hooks/use-hotkeys"
 import { useOpenItem } from "@/hooks/use-param"
 import { useWindow } from "@/hooks/use-window"
-import { fmtInt, fmtMs, fmtUsd, WINDOW_TEXT } from "@/lib/format"
+import { fmtDateTime, fmtInt, fmtMs, fmtRelative, fmtUsd, WINDOW_TEXT } from "@/lib/format"
 import type { Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
 
@@ -91,6 +91,7 @@ function Metric({
 
 function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf; pos?: number; win: Window }) {
   const rules = useRules(win)
+  const errs = usePluginErrors(p.plugin, win, (p.errors ?? 0) > 0)
   const own = (rules.data?.items ?? [])
     .filter((r) => r.plugin === p.plugin)
     .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
@@ -173,6 +174,43 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
           </div>
         </CardContent>
       </Card>
+
+      {(p.errors ?? 0) > 0 && (
+        <Card>
+          <CardHeader title="Errors" icon={TriangleAlertIcon} count={errs.data?.items?.length}>
+            <span className="text-xs text-muted-foreground">{WINDOW_TEXT[win]}</span>
+          </CardHeader>
+          <CardContent>
+            {errs.isPending ? (
+              <LoadingBlock className="h-20" />
+            ) : errs.isError ? (
+              <ErrorState error={errs.error} onRetry={() => void errs.refetch()} />
+            ) : (
+              <ul className="flex flex-col divide-y overflow-hidden rounded-lg border bg-row">
+                {(errs.data.items ?? []).map((e) => (
+                  <li key={e.error} className="flex items-start gap-3 px-3 py-2">
+                    <span className="mt-0.5 min-w-8 rounded bg-tone-red-bg px-1.5 text-center font-mono text-xs text-tone-red tabular-nums">
+                      {fmtInt(e.count)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-mono text-xs break-words">{e.error}</div>
+                      <div className="mt-0.5 text-[11px] text-muted-foreground" title={fmtDateTime(e.last_seen)}>
+                        last {fmtRelative(e.last_seen)}
+                      </div>
+                    </div>
+                    <Link
+                      to={`/messages?id=${encodeURIComponent(e.message_id)}`}
+                      className={buttonVariants({ variant: "outline", size: "xs" })}
+                    >
+                      Message <ArrowRightIcon />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader

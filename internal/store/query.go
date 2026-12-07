@@ -268,6 +268,42 @@ type PluginAgg struct {
 	MetricsSum map[string]float64
 }
 
+// PluginError is one distinct error text of a plugin with how often and
+// when it last happened.
+type PluginError struct {
+	Error     string
+	Count     int
+	LastSeen  time.Time
+	MessageID string // the latest message it happened on
+}
+
+// PluginErrors groups the failed runs of one plugin since t by error text,
+// latest first. It reads at most the 1000 latest failed runs.
+func (s *DB) PluginErrors(ctx context.Context, plugin string, since time.Time, limit int) ([]PluginError, error) {
+	var runs []PluginRun
+	err := s.db.WithContext(ctx).Select("message_id", "received_at", "error").
+		Where("plugin = ? AND received_at >= ? AND error <> ''", plugin, dbTime(since)).
+		Order("received_at DESC").Limit(1000).Find(&runs).Error
+	if err != nil {
+		return nil, fmt.Errorf("store: plugin errors: %w", err)
+	}
+	out := []PluginError{}
+	at := map[string]int{}
+	for _, r := range runs {
+		i, ok := at[r.Error]
+		if !ok {
+			if len(out) >= limit {
+				continue
+			}
+			at[r.Error] = len(out)
+			out = append(out, PluginError{Error: r.Error, Count: 1, LastSeen: r.ReceivedAt, MessageID: r.MessageID})
+			continue
+		}
+		out[i].Count++
+	}
+	return out, nil
+}
+
 // PluginStats aggregates the runs since t by configured plugin name.
 func (s *DB) PluginStats(ctx context.Context, since time.Time) (map[string]*PluginAgg, error) {
 	since = dbTime(since)

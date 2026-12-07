@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Navigate, useNavigate, useSearchParams } from "react-router"
-import { LogInIcon } from "lucide-react"
+import { LoaderCircleIcon, LogInIcon, TriangleAlertIcon } from "lucide-react"
 
 import { useLogin, useMe } from "@/api/auth"
 import { ApiError } from "@/api/client"
@@ -36,48 +36,54 @@ export function LoginPage() {
   if (me && !login.isPending) return <Navigate to={next} replace />
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background px-4">
+    <main className="flex min-h-svh flex-col items-center justify-center bg-background px-4">
+      <Logo className="mb-5 size-32" />
       <form
-        className="flex w-full max-w-sm flex-col gap-5 rounded-lg border bg-card p-7"
+        className="flex w-full max-w-[350px] flex-col gap-6"
         aria-label="Sign in"
         onSubmit={(e) => {
           e.preventDefault()
           login.mutate({ name: name.trim(), password }, { onSuccess: () => navigate(next, { replace: true }) })
         }}
       >
-        <div className="flex items-center gap-2.5">
-          <Logo className="size-7" />
-          <span className="text-xl font-semibold tracking-tight text-[#15803d] dark:text-[#4ade80]">Scalemail</span>
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="text-3xl font-bold">
+            Sign in to <span className="text-[#15803d] dark:text-[#4ade80]">Scalemail</span>
+          </h1>
+          <p className="text-balance text-muted-foreground">Enter your user name and password</p>
         </div>
-        <FormField label="User name" htmlFor="login-name">
-          <Input
-            id="login-name"
-            name="username"
-            autoComplete="username"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </FormField>
-        <FormField label="Password" htmlFor="login-password">
-          <Input
-            id="login-password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </FormField>
         {login.isError && (
-          <p role="alert" className="text-sm text-tone-red">
+          <p role="alert" className="flex items-center gap-2 rounded-md bg-tone-red-bg p-4 text-sm text-tone-red">
+            <TriangleAlertIcon className="size-4 shrink-0" />
             {loginError(login.error)}
           </p>
         )}
-        <Button type="submit" disabled={login.isPending || !name.trim() || !password}>
-          <LogInIcon /> Sign in
-        </Button>
+        <div className="grid gap-4">
+          <FormField label="User name" htmlFor="login-name">
+            <Input
+              id="login-name"
+              name="username"
+              autoComplete="username"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </FormField>
+          <FormField label="Password" htmlFor="login-password">
+            <Input
+              id="login-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </FormField>
+          <Button type="submit" className="w-full" disabled={login.isPending || !name.trim() || !password}>
+            {login.isPending ? <LoaderCircleIcon className="animate-spin" /> : <LogInIcon />} Sign in
+          </Button>
+        </div>
       </form>
     </main>
   )

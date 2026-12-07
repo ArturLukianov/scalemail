@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -456,6 +457,32 @@ func TestTimeOrdering(t *testing.T) {
 		}
 		if g := strings.Join(got, ""); g != "edcbfa" {
 			t.Errorf("order %s, want edcbfa", g)
+		}
+	})
+}
+
+func TestPluginErrorsGroupsByText(t *testing.T) {
+	eachDB(t, func(t *testing.T, s *DB) {
+		now := time.Now().UTC()
+		for i, e := range []string{"timeout", "", "timeout", "bad answer"} {
+			run := PluginRun{MessageID: fmt.Sprintf("m%d", i), Plugin: "llm", Phase: "expensive", Error: e,
+				ReceivedAt: now.Add(time.Duration(i) * time.Second), StartedAt: now}
+			if err := s.db.Create(&run).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := s.PluginErrors(context.Background(), "llm", now.Add(-time.Hour), 20)
+		if err != nil || len(got) != 2 {
+			t.Fatalf("%+v %v", got, err)
+		}
+		if got[0].Error != "bad answer" || got[0].Count != 1 || got[0].MessageID != "m3" {
+			t.Errorf("latest first: %+v", got[0])
+		}
+		if got[1].Error != "timeout" || got[1].Count != 2 || got[1].MessageID != "m2" {
+			t.Errorf("grouped: %+v", got[1])
+		}
+		if other, _ := s.PluginErrors(context.Background(), "ioc", now.Add(-time.Hour), 20); len(other) != 0 {
+			t.Errorf("another plugin's errors: %+v", other)
 		}
 	})
 }

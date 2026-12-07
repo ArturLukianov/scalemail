@@ -249,6 +249,39 @@ func (s *server) pluginStatus(r *http.Request) map[string]PluginStatus {
 	return out
 }
 
+// pluginErrors lists the distinct errors of one plugin in the window.
+func (s *server) pluginErrors(w http.ResponseWriter, r *http.Request) {
+	win, _, ok := window(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, badSince)
+		return
+	}
+	errs, err := s.opts.Store.PluginErrors(r.Context(), r.PathValue("name"), time.Now().Add(-win), 20)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	type item struct {
+		Error     string    `json:"error"`
+		Count     int       `json:"count"`
+		LastSeen  time.Time `json:"last_seen"`
+		MessageID string    `json:"message_id"`
+	}
+	items := make([]item, 0, len(errs))
+	for _, e := range errs {
+		items = append(items, item{Error: clip(e.Error, 500), Count: e.Count, LastSeen: e.LastSeen, MessageID: e.MessageID})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func clip(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n]) + "..."
+}
+
 func (s *server) pluginStats(w http.ResponseWriter, r *http.Request) {
 	win, _, ok := window(r)
 	if !ok {

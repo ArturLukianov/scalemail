@@ -61,6 +61,15 @@ export function useRules(since: Window) {
   })
 }
 
+export function usePluginErrors(name: string, since: Window, enabled: boolean) {
+  return useQuery({
+    queryKey: ["plugin-stats", "errors", name, since],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/stats/plugins/{name}/errors", { params: { path: { name }, query: { since } }, signal })),
+    enabled,
+  })
+}
+
 export function useFeeds() {
   return useQuery({
     queryKey: ["feeds"],

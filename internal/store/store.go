@@ -34,6 +34,7 @@ type Store interface {
 
 	Overview(ctx context.Context, since time.Time, bucket time.Duration) (*Overview, error)
 	PluginStats(ctx context.Context, since time.Time) (map[string]*PluginAgg, error)
+	PluginErrors(ctx context.Context, plugin string, since time.Time, limit int) ([]PluginError, error)
 	RuleCounts(ctx context.Context, since time.Time) ([]RuleCount, error)
 
 	PutQuarantine(ctx context.Context, e *QuarantineEntry) error
