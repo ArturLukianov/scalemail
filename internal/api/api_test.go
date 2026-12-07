@@ -14,6 +14,7 @@ import (
 
 	"github.com/pb33f/libopenapi"
 	validator "github.com/pb33f/libopenapi-validator"
+	vconfig "github.com/pb33f/libopenapi-validator/config"
 
 	"scalemail/internal/config"
 	"scalemail/internal/core"
@@ -49,7 +50,7 @@ type env struct {
 	v     validator.Validator
 }
 
-func loadValidator(t *testing.T) validator.Validator {
+func loadValidator(t *testing.T, opts ...vconfig.Option) validator.Validator {
 	t.Helper()
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {
@@ -59,7 +60,7 @@ func loadValidator(t *testing.T) validator.Validator {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, errs := validator.NewValidator(doc)
+	v, errs := validator.NewValidator(doc, opts...)
 	if len(errs) > 0 {
 		t.Fatal(errs)
 	}
@@ -97,7 +98,7 @@ func newEnv(t *testing.T, mod func(*Options)) *env {
 	if mod != nil {
 		mod(&opts)
 	}
-	e := &env{t: t, h: New(opts), db: db, q: q, smtpd: smtpd, v: loadValidator(t)}
+	e := &env{t: t, h: New(opts), db: db, q: q, smtpd: smtpd, v: loadValidator(t, specOpts(opts)...)}
 	e.fixtures()
 	return e
 }

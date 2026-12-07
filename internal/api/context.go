@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"scalemail/internal/auth"
 	"scalemail/internal/core"
 	"scalemail/internal/orgctx"
 )
@@ -103,6 +104,7 @@ func (s *server) putContext(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st, err := s.opts.Context.Update(r.Context(), in)
+	s.audit(r, auth.ActionContextUpdate, "context", resultOf(err == nil), "")
 	if ve, ok := orgctx.IsValidation(err); ok {
 		writeJSON(w, http.StatusBadRequest, validationError{Error: ve.Error(), Problems: ve.Problems})
 		return
@@ -111,7 +113,7 @@ func (s *server) putContext(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	s.log.Info("api: company context updated", "remote", r.RemoteAddr, "revision", st.Context.Revision)
+	s.log.Info("api: company context updated", "remote", s.clientIP(r), "user", userName(r), "revision", st.Context.Revision)
 	writeJSON(w, http.StatusOK, toContextState(st))
 }
 
@@ -120,10 +122,11 @@ func (s *server) deleteContext(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st, err := s.opts.Context.Reset(r.Context())
+	s.audit(r, auth.ActionContextReset, "context", resultOf(err == nil), "")
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	s.log.Info("api: company context reset to the configuration file", "remote", r.RemoteAddr, "revision", st.Context.Revision)
+	s.log.Info("api: company context reset to the configuration file", "remote", s.clientIP(r), "user", userName(r), "revision", st.Context.Revision)
 	writeJSON(w, http.StatusOK, toContextState(st))
 }
