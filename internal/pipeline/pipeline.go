@@ -300,7 +300,7 @@ func (e *Engine) apply(s step, m *core.Message, d core.Delta, run *core.PluginRu
 			if k == "" || len(k) > MaxAnnotationKey {
 				continue
 			}
-			if s.remote && isHeaderAnnotation(k) {
+			if s.remote && builtinOnly(k) {
 				continue
 			}
 			if _, exists := ann[k]; !exists && len(ann) >= MaxAnnotations {
@@ -351,6 +351,14 @@ const HeaderAnnotationPrefix = "header:"
 
 func isHeaderAnnotation(k string) bool {
 	return strings.HasPrefix(k, HeaderAnnotationPrefix)
+}
+
+// builtinOnly says whether only built-in plugins may set annotation k:
+// headers, and the facts later stages rely on for trust (auth.* from the
+// auth plugin, trust.* from the trust plugin). A remote plugin that sets
+// auth.dmarc=pass must not make a sender trusted.
+func builtinOnly(k string) bool {
+	return isHeaderAnnotation(k) || strings.HasPrefix(k, "auth.") || strings.HasPrefix(k, "trust.")
 }
 
 func (e *Engine) verdict(m *core.Message, tempfail string) core.Verdict {

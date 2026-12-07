@@ -41,6 +41,7 @@ import (
 	_ "mailgate/internal/plugins/heuristics"
 	_ "mailgate/internal/plugins/ioc"
 	_ "mailgate/internal/plugins/normalize" // normalize-idn
+	_ "mailgate/internal/plugins/trust"
 )
 
 // shutdownGrace is how long messages in progress get to finish. It is above
