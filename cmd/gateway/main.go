@@ -14,6 +14,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -57,6 +58,7 @@ const shutdownGrace = 55 * time.Second
 func main() {
 	configPath := flag.String("config", "/etc/scalemail/config.yaml", "path to the configuration file")
 	check := flag.Bool("check", false, "check the configuration and exit")
+	health := flag.Bool("healthcheck", false, "ask the running gateway's /api/health on listen.http and exit 0 if it answers (container health check)")
 	flag.IntVar(&seedN, "seed", 0, "record N made-up messages in the database and exit (front-end work)")
 	flag.IntVar(&retentionDays, "retention-days", 30, "delete held mail and records older than this many days; 0 keeps them")
 	flag.Usage = func() {
@@ -72,6 +74,14 @@ func main() {
 		}
 		if err := runUser(*configPath, flag.Args()[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
 			fmt.Fprintln(os.Stderr, "gateway:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *health {
+		if err := healthcheck(*configPath); err != nil {
+			fmt.Fprintln(os.Stderr, "gateway: unhealthy:", err)
 			os.Exit(1)
 		}
 		return
@@ -250,6 +260,29 @@ func run(configPath string, check bool, log *slog.Logger) error {
 }
 
 var seedN, retentionDays int
+
+// healthcheck asks the gateway's own HTTP listener, by loopback, whether it
+// is up: the distroless image has no curl for the container health check.
+func healthcheck(configPath string) error {
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		return err
+	}
+	_, port, err := net.SplitHostPort(cfg.Listen.HTTP)
+	if err != nil {
+		return err
+	}
+	c := &http.Client{Timeout: 5 * time.Second}
+	resp, err := c.Get("http://127.0.0.1:" + port + "/api/health")
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return nil
+}
 
 // runRetention purges old records and held mail (when retention is
 // positive) and prunes the archive by its own bounds, once at start and
