@@ -25,7 +25,7 @@ restore() {
     rm -f "$cfg"
     env -u GATEWAY_CONFIG lab/dc up -d --wait --no-deps --force-recreate gateway >/dev/null 2>&1 \
         || echo "18-pagecheck: WARNING: restoring the gateway failed; run make lab-up" >&2
-    lab/dc --profile pagecheck stop plugin-pagecheck >/dev/null 2>&1 || true
+    lab/dc --profile pagecheck rm -sf plugin-pagecheck >/dev/null 2>&1 || true
 }
 trap restore EXIT
 

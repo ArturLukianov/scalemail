@@ -59,12 +59,14 @@ restore() {
     echo "run.sh: restoring the lab configuration" >&2
     # Put the aged delayed lure back to harmless.
     ev exec -T attacker curl -s -m 3 -X POST http://10.77.0.67:8081/disarm/secure-vault.test/armed >/dev/null 2>&1 || true
-    env -u GATEWAY_CONFIG -u PLUGIN_LLM_CONFIG -u PLUGIN_LLM_ORDER -u PAGECHECK_CONFIG \
-        ev up -d --wait --force-recreate gateway plugin-llm >/dev/null 2>&1 \
+    # ev is a shell function, so the variables are unset in a subshell (env
+    # cannot run a function).
+    (unset GATEWAY_CONFIG PLUGIN_LLM_CONFIG PLUGIN_LLM_ORDER PAGECHECK_CONFIG
+     ev up -d --wait --force-recreate gateway plugin-llm >/dev/null 2>&1) \
         || echo "run.sh: WARNING: restoring the lab failed; run make lab-up" >&2
     ev --profile ollama rm -sf ollama-forward >/dev/null 2>&1 || true
-    ev --profile pagecheck stop plugin-pagecheck >/dev/null 2>&1 || true
-    ev --profile aitm stop aitm corp-www >/dev/null 2>&1 || true
+    ev --profile pagecheck rm -sf plugin-pagecheck >/dev/null 2>&1 || true
+    ev --profile aitm rm -sf aitm corp-www >/dev/null 2>&1 || true
     rm -rf "$tmp" "$work"
 }
 trap restore EXIT

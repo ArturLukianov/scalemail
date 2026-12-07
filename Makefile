@@ -14,10 +14,10 @@ lab-up: ## build and start the local lab
 	$(LAB) up -d --build --wait
 
 lab-down:
-	$(LAB) down
+	$(LAB) --profile "*" down --remove-orphans
 
 lab-reset: ## stop the lab and delete its mail, keys and database
-	$(LAB) down -v
+	$(LAB) --profile "*" down -v --remove-orphans
 
 lab-logs:
 	$(LAB) logs -f --tail=50
