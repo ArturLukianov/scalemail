@@ -125,3 +125,33 @@ export function useContextMutation() {
     onSuccess: (state) => qc.setQueryData(["context"], state),
   })
 }
+
+export function useCampaigns(since: Window) {
+  return useQuery({
+    queryKey: ["campaigns", since],
+    queryFn: ({ signal }) => unwrap(api.GET("/campaigns", { params: { query: { since } }, signal })),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useCampaign(id: string, since: Window) {
+  return useQuery({
+    queryKey: ["campaigns", since, id],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/campaigns/{id}", { params: { path: { id }, query: { since } }, signal })),
+  })
+}
+
+/** The window problems are reported for, in the sidebar and on the overview. */
+export const PROBLEMS_WINDOW: Window = "1h"
+
+/** Plugin and feed problems, polled for the sidebar dots and the overview. */
+export function useProblems() {
+  return useQuery({
+    queryKey: ["problems", PROBLEMS_WINDOW],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET("/stats/problems", { params: { query: { since: PROBLEMS_WINDOW } }, signal })),
+    refetchInterval: 60_000,
+  })
+}

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -30,33 +29,7 @@ type Config struct {
 	// can replace it at run time. Empty domains default to
 	// policy.local_domains. Parse validates and normalizes it.
 	Context core.OrgContext `yaml:"context"`
-	// Summary configures the optional model wording of the dashboard
-	// digest. Off unless base_url and model are set.
-	Summary Summary `yaml:"summary"`
 }
-
-// Summary is an OpenAI-compatible chat completions endpoint that rewrites
-// the dashboard digest in a few sentences. It receives only counts, rule
-// IDs, plugin, feed and sender domain names, never message content.
-type Summary struct {
-	BaseURL string `yaml:"base_url"` // e.g. http://ollama:11434/v1
-	Model   string `yaml:"model"`
-	// Timeout of one request; default 20s.
-	Timeout time.Duration `yaml:"timeout"`
-	// MaxTokens bounds the answer; default 300.
-	MaxTokens int `yaml:"max_tokens"`
-	// APIKeyEnv names the environment variable holding the key, if the
-	// endpoint needs one. The key itself is never written in the file.
-	APIKeyEnv string `yaml:"api_key_env"`
-	// ExtraBody is merged into the request, for provider switches such as
-	// reasoning_effort: none (qwen3 on Ollama) or DeepSeek's
-	// thinking: {type: disabled}. Without it a thinking model can spend
-	// max_tokens on its reasoning and return no answer.
-	ExtraBody map[string]any `yaml:"extra_body"`
-}
-
-// Enabled reports whether the model wording is configured.
-func (s Summary) Enabled() bool { return s.BaseURL != "" && s.Model != "" }
 
 type Listen struct {
 	// Milter is where Postfix connects, e.g. "tcp://0.0.0.0:6785".
@@ -263,12 +236,6 @@ func Parse(data []byte) (*Config, error) {
 		return nil, fmt.Errorf("config: %w", err)
 	}
 	cfg.Context = oc
-	if cfg.Summary.Timeout == 0 {
-		cfg.Summary.Timeout = 20 * time.Second
-	}
-	if cfg.Summary.MaxTokens == 0 {
-		cfg.Summary.MaxTokens = 300
-	}
 	return cfg, nil
 }
 
@@ -354,17 +321,6 @@ func (c *Config) Validate() error {
 		if p.Timeout < 0 || p.MaxScore < 0 {
 			fail("%s: timeout and max_score must not be negative", where)
 		}
-	}
-	if sm := c.Summary; sm.BaseURL != "" || sm.Model != "" {
-		if u, err := url.Parse(sm.BaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
-			fail("summary.base_url: %q is not an http or https URL without credentials", sm.BaseURL)
-		}
-		if sm.Model == "" {
-			fail("summary.model is required with summary.base_url")
-		}
-	}
-	if c.Summary.Timeout < 0 || c.Summary.MaxTokens < 0 {
-		fail("summary: timeout and max_tokens must not be negative")
 	}
 	return errors.Join(errs...)
 }

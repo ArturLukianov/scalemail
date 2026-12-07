@@ -10,6 +10,7 @@ import {
   LayoutDashboardIcon,
   ListChecksIcon,
   MailIcon,
+  MegaphoneIcon,
   MonitorIcon,
   MoonIcon,
   RadarIcon,
@@ -24,7 +25,7 @@ import {
 
 import { useMe } from "@/api/auth"
 import { ApiError } from "@/api/client"
-import { useOverview } from "@/api/hooks"
+import { useOverview, useProblems } from "@/api/hooks"
 import { useTheme, type Theme } from "@/components/theme"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -40,6 +41,8 @@ interface Item {
   icon: Icon
   end?: boolean
   badge?: number
+  /** What the badge counts, for the collapsed sidebar's tooltip. */
+  badgeLabel?: string
 }
 
 interface Section {
@@ -59,6 +62,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/messages\/.+/, "Message"],
   [/^\/messages/, "Messages"],
   [/^\/quarantine/, "Quarantine"],
+  [/^\/campaigns/, "Campaigns"],
   [/^\/rules/, "Rules"],
   [/^\/plugins/, "Plugins"],
   [/^\/feeds/, "Feeds"],
@@ -167,6 +171,9 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
   const { pathname } = useLocation()
   const overview = useOverview("24h")
   const held = overview.data?.quarantine_held ?? 0
+  const problems = useProblems()
+  const pluginProblems = problems.data?.plugins.length ?? 0
+  const feedProblems = problems.data?.feeds.length ?? 0
   const { theme, setTheme } = useTheme()
   const ThemeIcon = THEME_ICON[theme]
   const { me, can } = useMe()
@@ -187,17 +194,25 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
         dot: held > 0,
         items: [
           { to: "/messages", label: "Messages", icon: InboxIcon },
-          { to: "/quarantine", label: "Quarantine", icon: ArchiveIcon, badge: held },
+          { to: "/quarantine", label: "Quarantine", icon: ArchiveIcon, badge: held, badgeLabel: `${held} held` },
+          { to: "/campaigns", label: "Campaigns", icon: MegaphoneIcon },
         ],
       },
       {
         id: "detection",
         label: "Detection",
         icon: RadarIcon,
+        dot: pluginProblems + feedProblems > 0,
         items: [
           { to: "/rules", label: "Rules", icon: ListChecksIcon },
-          { to: "/plugins", label: "Plugins", icon: BlocksIcon },
-          { to: "/feeds", label: "Feeds", icon: RssIcon },
+          {
+            to: "/plugins",
+            label: "Plugins",
+            icon: BlocksIcon,
+            badge: pluginProblems,
+            badgeLabel: `${pluginProblems} with problems`,
+          },
+          { to: "/feeds", label: "Feeds", icon: RssIcon, badge: feedProblems, badgeLabel: `${feedProblems} failing` },
         ],
       },
     ],
@@ -283,7 +298,7 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
                 )
               ) : (
                 (isSection(e) ? e.items : [e]).map((it) => (
-                  <IconTip key={it.to} label={it.badge ? `${it.label} · ${it.badge} held` : it.label}>
+                  <IconTip key={it.to} label={it.badge ? `${it.label} · ${it.badgeLabel ?? it.badge}` : it.label}>
                     <NavLink
                       to={it.to}
                       end={it.end}

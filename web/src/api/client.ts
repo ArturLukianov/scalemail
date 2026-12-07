@@ -24,6 +24,10 @@ export type Role = Schemas["Role"]
 export type User = Schemas["User"]
 export type AuditEntry = Schemas["AuditEntry"]
 export type AuditAction = Schemas["AuditAction"]
+export type Campaign = Schemas["Campaign"]
+export type CampaignDetail = Schemas["CampaignDetail"]
+export type Technique = Campaign["techniques"][number]
+export type Problems = Schemas["Problems"]
 export type AuditQuery = NonNullable<paths["/audit"]["get"]["parameters"]["query"]>
 
 export const ROLES: Role[] = ["admin", "operator", "observer"]

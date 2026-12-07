@@ -448,53 +448,78 @@ paths:
                         message_id: {type: string, description: The latest message it happened on}
         '400': {$ref: '#/components/responses/Error'}
 
-  /stats/summary:
+  /stats/problems:
     get:
-      summary: A digest of the window against the previous window of the same length
+      summary: What needs a look about the gateway itself
       x-min-role: observer
       description: >
-        Computed from stored data only: message counts now and in the
-        previous window, the most frequent rules, rules not seen in the
-        previous window, the sender domains most often quarantined or
-        rejected (only valid host names, in ASCII form), enabled plugins
-        with errors or a p95 of at least half their timeout, feeds whose
-        last refresh failed, and the messages held now.
+        Enabled plugins with errors in the window, a p95 duration of at least
+        half their timeout, or a failed health check, and feeds whose last
+        refresh failed. Error texts are clipped to 200 characters. Empty
+        lists when all is well.
       parameters:
         - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '200':
-          description: The digest
+          description: The problems
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Summary'}
+              schema: {$ref: '#/components/schemas/Problems'}
         '400': {$ref: '#/components/responses/Error'}
 
-  /stats/summary/rewrite:
-    post:
-      summary: Word the digest with the configured language model
-      x-min-role: operator
+  /campaigns:
+    get:
+      summary: Campaigns of related flagged mail in the window
+      x-min-role: observer
       description: >
-        Sends only the digest's counts, durations, rule IDs and plugin, feed
-        and sender domain names to the model configured under `summary:`
-        and returns its 2 to 4 sentences as plain text. Answers are cached
-        per window and data hash. 404 when no model is configured, 502 when
-        the model fails or answers in the wrong form.
+        Messages of the window that were tagged, quarantined or rejected, and
+        accepted ones with a scoring finding, grouped by shared sender
+        address, link domain or normalised subject (internal/campaigns).
+        Only groups with at least one tagged, quarantined or rejected message
+        are listed, most urgent first: mail that got through, then size.
+        Computed from stored data on every request; at most the 2000 newest
+        messages are read. Senders and subjects are attacker-written text.
       parameters:
         - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
-          description: The model's wording
+          description: Campaigns
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/SummaryRewrite'}
+              schema:
+                type: object
+                required: [items, scanned, truncated]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Campaign'}}
+                  scanned: {type: integer, description: Messages clustered}
+                  truncated: {type: boolean, description: The window had more messages than were read}
         '400': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
+
+  /campaigns/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: One campaign with its messages
+      x-min-role: observer
+      description: >
+        The campaign as in the list, with up to 200 of its messages, newest
+        first. 404 when no campaign of the window has this ID.
+      parameters:
+        - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
+      responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '200':
+          description: The campaign
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignDetail'}
+        '400': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
-        '502': {$ref: '#/components/responses/Error'}
-        '503': {$ref: '#/components/responses/Error'}
 
   /rules:
     get:
@@ -842,69 +867,96 @@ components:
               rule_id: {type: string}
               count: {type: integer}
 
-    Summary:
+    Problems:
       type: object
-      required: [window, from, to, total, previous_total, by_disposition, previous_by_disposition, held, top_rules, new_rules, sender_domains, plugins, feeds_failing, hash, rewrite_available]
+      required: [plugins, feeds]
       properties:
-        window: {type: string}
-        from: {type: string, format: date-time, description: 'Start of the window; the previous window ends here'}
-        to: {type: string, format: date-time}
-        total: {type: integer}
-        previous_total: {type: integer}
-        by_disposition: {type: object, additionalProperties: {type: integer}}
-        previous_by_disposition: {type: object, additionalProperties: {type: integer}}
-        held: {type: integer, description: Held now, regardless of the window}
-        top_rules:
-          type: array
-          description: At most 3, most frequent first
-          items: {$ref: '#/components/schemas/SummaryRule'}
-        new_rules:
-          type: array
-          description: At most 5 rules that fired in the window and not in the previous one
-          items: {$ref: '#/components/schemas/SummaryRule'}
-        sender_domains:
-          type: array
-          description: At most 3 envelope sender domains of quarantined or rejected mail
-          items:
-            type: object
-            required: [domain, count]
-            properties:
-              domain: {type: string}
-              count: {type: integer}
         plugins:
           type: array
-          description: Enabled plugins with errors or a p95 of at least half their timeout
           items:
             type: object
-            required: [plugin, runs, errors, p95_ms, timeout_ms, slow]
+            required: [plugin, runs, errors, slow, p95_ms, timeout_ms, unhealthy]
             properties:
               plugin: {type: string}
               runs: {type: integer}
-              errors: {type: integer}
+              errors: {type: integer, description: Failed runs in the window}
+              last_error: {type: string, description: 'The latest error text, clipped'}
+              last_seen: {type: string, format: date-time, description: When the latest error happened}
+              slow: {type: boolean, description: p95 is at least half the timeout}
               p95_ms: {type: number}
               timeout_ms: {type: number}
-              slow: {type: boolean}
-        feeds_failing: {type: array, items: {type: string}, description: Names of feeds whose last refresh failed}
-        hash: {type: string, description: Identifies the data the model would see}
-        rewrite_available: {type: boolean, description: Whether POST /stats/summary/rewrite is configured}
+              unhealthy: {type: boolean, description: The last health check of a remote plugin failed}
+        feeds:
+          type: array
+          items:
+            type: object
+            required: [name, last_error]
+            properties:
+              name: {type: string}
+              last_error: {type: string}
+              last_success: {type: string, format: date-time, description: 'Failing since; absent if it never loaded'}
 
-    SummaryRule:
+    Campaign:
       type: object
-      required: [rule_id, count, previous]
+      required: [id, description, messages, recipients, first_seen, last_seen, counts, got_through, held, senders, senders_total, sender_domains, link_domains, link_domains_total, techniques, lookalikes, rules, account_topics, subjects, grouped_by]
       properties:
-        rule_id: {type: string}
-        count: {type: integer}
-        previous: {type: integer, description: Count in the previous window}
+        id: {type: string, description: "Stable while the campaign's oldest message stays in the window"}
+        description: {type: string, description: 'One sentence built from the facts; contains sender addresses'}
+        messages: {type: integer}
+        recipients: {type: integer, description: Distinct envelope recipients}
+        first_seen: {type: string, format: date-time}
+        last_seen: {type: string, format: date-time}
+        counts:
+          type: object
+          required: [rejected, quarantined, tagged, delivered]
+          properties:
+            rejected: {type: integer}
+            quarantined: {type: integer}
+            tagged: {type: integer}
+            delivered: {type: integer, description: Accepted}
+        got_through: {type: integer, description: Tagged plus delivered}
+        held: {type: integer, description: Held in quarantine now}
+        senders: {type: array, items: {type: string}, description: 'Up to 5 From addresses, most frequent first'}
+        senders_total: {type: integer}
+        sender_domains: {type: array, items: {type: string}, description: Organisational domains of the senders}
+        link_domains: {type: array, items: {type: string}, description: Up to 5 link host names}
+        link_domains_total: {type: integer}
+        techniques:
+          type: array
+          items: {type: string, enum: [qr_code, pdf_link, html_attachment, archive, executable, paste_and_run, device_code, oauth_consent, callback_phone, calendar_lure, html_form, redirect, lookalike, display_name_spoof, new_domain, dmarc_fail, spf_fail, ioc_feed, page_check, prompt_injection]}
+        lookalikes:
+          type: array
+          items:
+            type: object
+            required: [domain, imitates]
+            properties:
+              domain: {type: string}
+              imitates: {type: string}
+        newest_domain:
+          type: object
+          required: [domain, age_days]
+          properties:
+            domain: {type: string}
+            age_days: {type: integer}
+        rules:
+          type: array
+          items:
+            type: object
+            required: [rule_id, count]
+            properties:
+              rule_id: {type: string}
+              count: {type: integer}
+        account_topics: {type: array, items: {type: string}}
+        subjects: {type: array, items: {type: string}, description: 'Up to 3, cleaned to one line; attacker-written'}
+        grouped_by: {type: array, items: {type: string, enum: [sender, link_domain, subject, rules]}}
 
-    SummaryRewrite:
-      type: object
-      required: [text, model, hash, generated_at, cached]
-      properties:
-        text: {type: string, description: Plain text written by the model; never HTML}
-        model: {type: string}
-        hash: {type: string, description: hash of the digest it was written from}
-        generated_at: {type: string, format: date-time}
-        cached: {type: boolean}
+    CampaignDetail:
+      allOf:
+        - {$ref: '#/components/schemas/Campaign'}
+        - type: object
+          required: [message_list]
+          properties:
+            message_list: {type: array, items: {$ref: '#/components/schemas/MessageSummary'}}
 
     PluginStats:
       type: object
