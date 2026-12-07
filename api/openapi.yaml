@@ -131,6 +131,49 @@ paths:
                   items: {type: array, items: {$ref: '#/components/schemas/PluginStats'}}
         '400': {$ref: '#/components/responses/Error'}
 
+  /stats/summary:
+    get:
+      summary: A digest of the window against the previous window of the same length
+      description: >
+        Computed from stored data only: message counts now and in the
+        previous window, the most frequent rules, rules not seen in the
+        previous window, the sender domains most often quarantined or
+        rejected (only valid host names, in ASCII form), enabled plugins
+        with errors or a p95 of at least half their timeout, feeds whose
+        last refresh failed, and the messages held now.
+      parameters:
+        - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
+      responses:
+        '200':
+          description: The digest
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Summary'}
+        '400': {$ref: '#/components/responses/Error'}
+
+  /stats/summary/rewrite:
+    post:
+      summary: Word the digest with the configured language model
+      description: >
+        Sends only the digest's counts, durations, rule IDs and plugin, feed
+        and sender domain names to the model configured under `summary:`
+        and returns its 2 to 4 sentences as plain text. Answers are cached
+        per window and data hash. 404 when no model is configured, 502 when
+        the model fails or answers in the wrong form.
+      parameters:
+        - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
+      responses:
+        '200':
+          description: The model's wording
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SummaryRewrite'}
+        '400': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+
   /rules:
     get:
       summary: Rules the plugins declare, with how often each fired
@@ -385,6 +428,70 @@ components:
             properties:
               rule_id: {type: string}
               count: {type: integer}
+
+    Summary:
+      type: object
+      required: [window, from, to, total, previous_total, by_disposition, previous_by_disposition, held, top_rules, new_rules, sender_domains, plugins, feeds_failing, hash, rewrite_available]
+      properties:
+        window: {type: string}
+        from: {type: string, format: date-time, description: 'Start of the window; the previous window ends here'}
+        to: {type: string, format: date-time}
+        total: {type: integer}
+        previous_total: {type: integer}
+        by_disposition: {type: object, additionalProperties: {type: integer}}
+        previous_by_disposition: {type: object, additionalProperties: {type: integer}}
+        held: {type: integer, description: Held now, regardless of the window}
+        top_rules:
+          type: array
+          description: At most 3, most frequent first
+          items: {$ref: '#/components/schemas/SummaryRule'}
+        new_rules:
+          type: array
+          description: At most 5 rules that fired in the window and not in the previous one
+          items: {$ref: '#/components/schemas/SummaryRule'}
+        sender_domains:
+          type: array
+          description: At most 3 envelope sender domains of quarantined or rejected mail
+          items:
+            type: object
+            required: [domain, count]
+            properties:
+              domain: {type: string}
+              count: {type: integer}
+        plugins:
+          type: array
+          description: Enabled plugins with errors or a p95 of at least half their timeout
+          items:
+            type: object
+            required: [plugin, runs, errors, p95_ms, timeout_ms, slow]
+            properties:
+              plugin: {type: string}
+              runs: {type: integer}
+              errors: {type: integer}
+              p95_ms: {type: number}
+              timeout_ms: {type: number}
+              slow: {type: boolean}
+        feeds_failing: {type: array, items: {type: string}, description: Names of feeds whose last refresh failed}
+        hash: {type: string, description: Identifies the data the model would see}
+        rewrite_available: {type: boolean, description: Whether POST /stats/summary/rewrite is configured}
+
+    SummaryRule:
+      type: object
+      required: [rule_id, count, previous]
+      properties:
+        rule_id: {type: string}
+        count: {type: integer}
+        previous: {type: integer, description: Count in the previous window}
+
+    SummaryRewrite:
+      type: object
+      required: [text, model, hash, generated_at, cached]
+      properties:
+        text: {type: string, description: Plain text written by the model; never HTML}
+        model: {type: string}
+        hash: {type: string, description: hash of the digest it was written from}
+        generated_at: {type: string, format: date-time}
+        cached: {type: boolean}
 
     PluginStats:
       type: object

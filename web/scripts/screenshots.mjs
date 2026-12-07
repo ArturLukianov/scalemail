@@ -45,9 +45,9 @@ const pages = [
   ["rules", "/rules"],
   ["rules-panel", `/rules?rule=${encodeURIComponent(topRule)}`],
   ["plugins", "/plugins"],
+  ["plugins-panel", "/plugins?plugin=heuristics"],
   ["feeds", "/feeds"],
   ["policy", "/policy"],
-  ["plugins-settings", "/plugins?view=settings"],
   ["context", "/policy/context"],
   ["not-found", "/no-such-page"],
 ]
@@ -101,6 +101,17 @@ for (const theme of ["light", "dark"]) {
     await shot("highlight")
   } else {
     problems.push(`[${theme}] no highlighted finding in message ${marked.id}`)
+  }
+
+  // The summary worded by the model, when the gateway has a summary: block
+  // (point it at a fake endpoint; never a paid API from this script).
+  await page.goto(base + "/", { waitUntil: "networkidle" })
+  const writeUp = page.getByRole("button", { name: "Write up" })
+  if (await writeUp.count()) {
+    await writeUp.click()
+    await page.locator("figure blockquote").waitFor()
+    await page.waitForTimeout(200)
+    await shot("overview-summary")
   }
 
   // The filter menu open.

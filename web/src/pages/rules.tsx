@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { WindowPicker } from "@/components/window-picker"
 import { useHotkeys } from "@/hooks/use-hotkeys"
 import { useWindow } from "@/hooks/use-window"
-import { fmtDateTime, fmtInt, fmtRelative, parseAddress } from "@/lib/format"
+import { fmtDateTime, fmtInt, fmtRelative, parseAddress, WINDOW_TEXT } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const FILTER_KEYS = ["q", "plugin", "severity", "fired"] as const
@@ -66,8 +66,6 @@ function SortHead({
     </TableHead>
   )
 }
-
-const WINDOW_TEXT: Record<Window, string> = { "1h": "last hour", "24h": "last 24 h", "7d": "last 7 days", "30d": "last 30 days" }
 
 function RulePanel({ rule, win }: { rule: Rule; win: Window }) {
   const navigate = useNavigate()
@@ -288,7 +286,7 @@ export function RulesPage() {
           <Table>
             <TableHeader>
               <tr>
-                <SortHead k="rule" sort={sort} dir={dir} onSort={sortBy}>Rule</SortHead>
+                <SortHead k="rule" sort={sort} dir={dir} onSort={sortBy} className="w-full">Rule</SortHead>
                 {!openId && <SortHead k="plugin" sort={sort} dir={dir} onSort={sortBy} className="w-28">Plugin</SortHead>}
                 <SortHead k="severity" sort={sort} dir={dir} onSort={sortBy} className="w-28">Severity</SortHead>
                 <SortHead k="fired" sort={sort} dir={dir} onSort={sortBy} className="w-24 [&>button]:float-right">Fired</SortHead>
@@ -314,7 +312,7 @@ export function RulesPage() {
                     <div className={cn("font-mono text-[13px] font-semibold", r.count === 0 && "text-muted-foreground")}>
                       {r.id}
                     </div>
-                    <div className="mt-0.5 text-sm text-label">
+                    <div className={cn("mt-0.5 text-sm text-label", openId && "line-clamp-2")}>
                       {r.description || <span className="text-muted-foreground">Not declared by a loaded plugin</span>}
                     </div>
                   </TableCell>
@@ -326,7 +324,7 @@ export function RulesPage() {
                     {fmtInt(r.count)}
                   </TableCell>
                   {!openId && (
-                    <TableCell className="text-sm text-muted-foreground" title={fmtDateTime(r.last_seen)}>
+                    <TableCell className="text-sm whitespace-nowrap text-muted-foreground" title={fmtDateTime(r.last_seen)}>
                       {r.last_seen ? fmtRelative(r.last_seen) : "-"}
                     </TableCell>
                   )}

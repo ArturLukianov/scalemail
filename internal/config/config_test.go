@@ -78,6 +78,29 @@ plugins:
 	}
 }
 
+func TestSummary(t *testing.T) {
+	cfg, err := Parse([]byte("summary: {base_url: 'http://ollama:11434/v1', model: qwen3, api_key_env: SUMMARY_KEY}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Summary.Enabled() || cfg.Summary.Timeout != 20*time.Second || cfg.Summary.MaxTokens != 300 {
+		t.Errorf("summary %+v", cfg.Summary)
+	}
+	if cfg, _ := Parse(nil); cfg.Summary.Enabled() {
+		t.Error("enabled by default")
+	}
+	for _, bad := range []string{
+		"summary: {base_url: 'http://x/v1'}",
+		"summary: {model: m}",
+		"summary: {base_url: 'ftp://x', model: m}",
+		"summary: {base_url: 'https://user:key@x/v1', model: m}",
+	} {
+		if _, err := Parse([]byte(bad)); err == nil || !strings.Contains(err.Error(), "summary") {
+			t.Errorf("%s: %v", bad, err)
+		}
+	}
+}
+
 func TestContext(t *testing.T) {
 	cfg, err := Parse([]byte("policy:\n  local_domains: [corp.test]\n"))
 	if err != nil {

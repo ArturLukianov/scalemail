@@ -296,6 +296,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A digest of the window against the previous window of the same length
+         * @description Computed from stored data only: message counts now and in the previous window, the most frequent rules, rules not seen in the previous window, the sender domains most often quarantined or rejected (only valid host names, in ASCII form), enabled plugins with errors or a p95 of at least half their timeout, feeds whose last refresh failed, and the messages held now.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Window: 1h, 24h, 7d or 30d */
+                    since?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The digest */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Summary"];
+                    };
+                };
+                400: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stats/summary/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Word the digest with the configured language model
+         * @description Sends only the digest's counts, durations, rule IDs and plugin, feed and sender domain names to the model configured under `summary:` and returns its 2 to 4 sentences as plain text. Answers are cached per window and data hash. 404 when no model is configured, 502 when the model fails or answers in the wrong form.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Window: 1h, 24h, 7d or 30d */
+                    since?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The model's wording */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SummaryRewrite"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                403: components["responses"]["Error"];
+                404: components["responses"]["Error"];
+                502: components["responses"]["Error"];
+                503: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rules": {
         parameters: {
             query?: never;
@@ -632,6 +722,66 @@ export interface components {
                 rule_id: string;
                 count: number;
             }[];
+        };
+        Summary: {
+            window: string;
+            /**
+             * Format: date-time
+             * @description Start of the window; the previous window ends here
+             */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            total: number;
+            previous_total: number;
+            by_disposition: {
+                [key: string]: number;
+            };
+            previous_by_disposition: {
+                [key: string]: number;
+            };
+            /** @description Held now */
+            held: number;
+            /** @description At most 3, most frequent first */
+            top_rules: components["schemas"]["SummaryRule"][];
+            /** @description At most 5 rules that fired in the window and not in the previous one */
+            new_rules: components["schemas"]["SummaryRule"][];
+            /** @description At most 3 envelope sender domains of quarantined or rejected mail */
+            sender_domains: {
+                domain: string;
+                count: number;
+            }[];
+            /** @description Enabled plugins with errors or a p95 of at least half their timeout */
+            plugins: {
+                plugin: string;
+                runs: number;
+                errors: number;
+                p95_ms: number;
+                timeout_ms: number;
+                slow: boolean;
+            }[];
+            /** @description Names of feeds whose last refresh failed */
+            feeds_failing: string[];
+            /** @description Identifies the data the model would see */
+            hash: string;
+            /** @description Whether POST /stats/summary/rewrite is configured */
+            rewrite_available: boolean;
+        };
+        SummaryRule: {
+            rule_id: string;
+            count: number;
+            /** @description Count in the previous window */
+            previous: number;
+        };
+        SummaryRewrite: {
+            /** @description Plain text written by the model; never HTML */
+            text: string;
+            model: string;
+            /** @description hash of the digest it was written from */
+            hash: string;
+            /** Format: date-time */
+            generated_at: string;
+            cached: boolean;
         };
         PluginStats: {
             plugin: string;

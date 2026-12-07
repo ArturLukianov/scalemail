@@ -1,3 +1,5 @@
+import type { Window } from "@/api/client"
+
 const dateTime = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
   month: "2-digit",
@@ -95,4 +97,12 @@ export function parseAddress(raw?: string): ParsedAddress {
 export function domainOf(address: string): string {
   const at = address.lastIndexOf("@")
   return at < 0 ? "" : address.slice(at + 1).toLowerCase()
+}
+
+/** The window as a phrase for tile captions. */
+export const WINDOW_TEXT: Record<Window, string> = {
+  "1h": "last hour",
+  "24h": "last 24 hours",
+  "7d": "last 7 days",
+  "30d": "last 30 days",
 }

@@ -7,12 +7,11 @@ package pagecheck
 // not sent when it has some), the answer is strict JSON with a fixed
 // schema, its score is bounded, answers are cached by content hash.
 //
-// The client, the injection patterns and the fake backend are a reduced
+// The client is llm.NewOpenAIBackend. The injection patterns are a reduced
 // copy of internal/plugins/llm, whose versions are unexported (TODO:
-// export them there and remove the copies here).
+// export them there and remove the copy here).
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -20,120 +19,27 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math"
-	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
-	"sync/atomic"
-	"time"
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
 
 	"scalemail/internal/core"
+	"scalemail/internal/plugins/llm"
 )
 
-type llmRequest struct {
-	System string
-	User   string
-}
+type (
+	llmRequest = llm.Request
+	completion = llm.Completion
+)
 
-type completion struct {
-	Content   string
-	TokensIn  int
-	TokensOut int
-}
-
+// backend is the part of llm.Backend the plugin uses; the client is
+// llm.NewOpenAIBackend, which never gets an API key here.
 type backend interface {
 	Model() string
 	Complete(ctx context.Context, r llmRequest) (completion, error)
-}
-
-const maxLLMResponse = 1 << 20
-
-// openAIBackend speaks the chat completions API (Ollama, vLLM, llama.cpp
-// server and hosted services implement it). It never sends an API key.
-type openAIBackend struct {
-	cfg      LLMConfig
-	client   *http.Client
-	coolUnix atomic.Int64
-}
-
-func (b *openAIBackend) Model() string { return b.cfg.Model }
-
-func (b *openAIBackend) Complete(ctx context.Context, r llmRequest) (completion, error) {
-	if until := b.coolUnix.Load(); until != 0 && time.Now().UnixNano() < until {
-		return completion{}, errors.New("model backend cooling down after HTTP 429")
-	}
-	body, err := json.Marshal(map[string]any{
-		"model": b.cfg.Model,
-		"messages": []map[string]string{
-			{"role": "system", "content": r.System},
-			{"role": "user", "content": r.User},
-		},
-		"temperature":     0,
-		"max_tokens":      b.cfg.MaxTokens,
-		"stream":          false,
-		"response_format": map[string]any{"type": "json_object"},
-	})
-	if err != nil {
-		return completion{}, err
-	}
-	ctx, cancel := context.WithTimeout(ctx, b.cfg.Timeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(b.cfg.BaseURL, "/")+"/chat/completions", bytes.NewReader(body))
-	if err != nil {
-		return completion{}, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := b.client.Do(req)
-	if err != nil {
-		return completion{}, err
-	}
-	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxLLMResponse+1))
-	if err != nil {
-		return completion{}, err
-	}
-	if len(data) > maxLLMResponse {
-		return completion{}, errors.New("model response larger than 1 MiB")
-	}
-	if resp.StatusCode == http.StatusTooManyRequests {
-		wait := 10 * time.Second
-		if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && s > 0 {
-			wait = min(time.Duration(s)*time.Second, 5*time.Minute)
-		}
-		b.coolUnix.Store(time.Now().Add(wait).UnixNano())
-	}
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return completion{}, fmt.Errorf("model backend: HTTP %d", resp.StatusCode)
-	}
-	var cr struct {
-		Choices []struct {
-			Message struct {
-				Content string `json:"content"`
-			} `json:"message"`
-			FinishReason string `json:"finish_reason"`
-		} `json:"choices"`
-		Usage struct {
-			PromptTokens     int `json:"prompt_tokens"`
-			CompletionTokens int `json:"completion_tokens"`
-		} `json:"usage"`
-	}
-	if err := json.Unmarshal(data, &cr); err != nil {
-		return completion{}, fmt.Errorf("model response: %w", err)
-	}
-	c := completion{TokensIn: cr.Usage.PromptTokens, TokensOut: cr.Usage.CompletionTokens}
-	if len(cr.Choices) == 0 {
-		return c, errors.New("model response has no choices")
-	}
-	if cr.Choices[0].FinishReason == "length" {
-		return c, errors.New("model answer cut off at max_tokens")
-	}
-	c.Content = cr.Choices[0].Message.Content
-	return c, nil
 }
 
 // fakeBackend answers from keywords in the page block, for tests and the

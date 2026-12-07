@@ -83,6 +83,15 @@ func newOpenAIBackend(cfg BackendConfig, client *http.Client) *openAIBackend {
 	return &openAIBackend{cfg: cfg, client: client, now: time.Now}
 }
 
+// NewOpenAIBackend is the chat completions client for other packages that
+// talk to a model (the page check plugin, the dashboard digest). apiKey may
+// be empty; a nil client means a new http.Client. Defaults: 15 s timeout,
+// 400 output tokens, a JSON object answer.
+func NewOpenAIBackend(cfg BackendConfig, apiKey string, client *http.Client) Backend {
+	cfg.apiKey = apiKey
+	return newOpenAIBackend(cfg, client)
+}
+
 func (b *openAIBackend) Name() string  { return b.cfg.Name }
 func (b *openAIBackend) Model() string { return b.cfg.Model }
 

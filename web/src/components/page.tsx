@@ -117,11 +117,13 @@ export function StatTile({
         className
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <Icon className={cn("size-5 shrink-0 text-brand", tone)} />
-        <span className="text-sm text-label">{label}</span>
+        <span className="truncate text-sm text-label" title={label}>
+          {label}
+        </span>
       </div>
-      <div className="text-3xl font-normal tracking-tight tabular-nums">{value}</div>
+      <div className="text-3xl font-normal tracking-tight whitespace-nowrap tabular-nums">{value}</div>
       {sub && <div className="-mt-1 text-xs text-muted-foreground">{sub}</div>}
     </div>
   )
@@ -184,7 +186,7 @@ export function SidePanel({
   const scroller = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 })
+    scroller.current?.scrollTo?.({ top: 0 })
   }, [expandTo])
 
   const save = (w: number) => {
@@ -247,7 +249,7 @@ export function SidePanel({
             onClick={onClose}
             className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
             aria-label="Close panel"
-            title="Close (Esc)"
+            title="Close"
           >
             <XIcon />
           </button>

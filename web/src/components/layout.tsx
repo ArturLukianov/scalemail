@@ -225,13 +225,13 @@ function Sidebar({ expanded, setExpanded }: { expanded: boolean; setExpanded: (v
               onClick={() => setExpanded(false)}
               className="ml-auto rounded p-1 text-muted-foreground hover:text-brand focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Collapse sidebar"
-              title="Collapse sidebar (Ctrl+B)"
+              title="Collapse sidebar"
             >
               <ChevronsLeftIcon className="size-5" />
             </button>
           </>
         ) : (
-          <IconTip label="Expand sidebar (Ctrl+B)">
+          <IconTip label="Expand sidebar">
             <button
               type="button"
               onClick={() => setExpanded(true)}
