@@ -101,6 +101,15 @@ plugins:
     phase: normalize
 
   # --- cheap: local data only ------------------------------------------------
+  # First, so that a blocked sender is rejected before the network and
+  # expensive phases (early stop): no RDAP lookup, page fetch or model call.
+  # allow_blocking because rejecting a listed sender is the whole point; the
+  # list is the operator's own (Policy, Blocklist), never message content.
+  - name: blocklist
+    type: builtin
+    builtin: blocklist
+    phase: cheap
+    allow_blocking: true
   - name: debug
     type: builtin
     builtin: debug-header # LAB ONLY: the sender picks the verdict (X-Lab-Score, X-Lab-Action)

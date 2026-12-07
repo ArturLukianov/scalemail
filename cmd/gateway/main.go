@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"scalemail/internal/api"
+	"scalemail/internal/blocklist"
 	"scalemail/internal/config"
 	"scalemail/internal/core"
 	"scalemail/internal/feeds"
@@ -35,6 +36,7 @@ import (
 	"scalemail/web"
 
 	_ "scalemail/internal/plugins/auth"
+	blocklistplugin "scalemail/internal/plugins/blocklist"
 	_ "scalemail/internal/plugins/debug"
 	_ "scalemail/internal/plugins/dkimsign"
 	_ "scalemail/internal/plugins/domainage" // domain-age
@@ -112,11 +114,24 @@ func run(configPath string, check bool, log *slog.Logger) error {
 		return err
 	}
 
+	blSvc, err := blocklist.NewService(ctx, db, blocklistEntries(cfg), orgSvc.Current, log)
+	if err != nil {
+		return err
+	}
+
 	loaded, err := loadPlugins(ctx, cfg, log)
 	if err != nil {
 		return err
 	}
 	defer closePlugins(loaded, log)
+	for _, p := range loaded {
+		if bp, ok := p.Plugin.(*blocklistplugin.Plugin); ok {
+			bp.SetSource(blSvc)
+		}
+	}
+	// Reload for changes made by another instance; hits are written in
+	// batches, so a crash loses at most the last interval's counts.
+	go blSvc.Run(ctx, 30*time.Second, 10*time.Second)
 	engine, err := pipeline.New(cfg.Policy, loaded, log)
 	if err != nil {
 		return err
@@ -155,7 +170,7 @@ func run(configPath string, check bool, log *slog.Logger) error {
 
 	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
-		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Logger: log,
+		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Blocklist: blSvc, Logger: log,
 		UI: webUI(log), Summary: summary.New(cfg.Summary, nil),
 		Auth: authSvc, CookieSecure: cfg.Auth.CookieSecure, TrustedProxies: cfg.Auth.ProxyPrefixes(),
 		AllowedHosts: cfg.Listen.AllowedHosts,
@@ -181,6 +196,9 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	if err := mf.Shutdown(sctx); err != nil {
 		log.Warn("milter shutdown", "error", err)
 	}
+	if err := blSvc.Flush(sctx); err != nil {
+		log.Warn("blocklist hits not written", "error", err)
+	}
 	hctx, hcancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer hcancel()
 	if err := httpSrv.Shutdown(hctx); err != nil {
@@ -191,6 +209,16 @@ func run(configPath string, check bool, log *slog.Logger) error {
 }
 
 var seedN, retentionDays int
+
+// blocklistEntries are the configuration file's blocklist entries, parsed
+// by config.Parse.
+func blocklistEntries(cfg *config.Config) []blocklist.Entry {
+	out := make([]blocklist.Entry, 0, len(cfg.Blocklist))
+	for _, e := range cfg.Blocklist {
+		out = append(out, blocklist.Entry{Kind: e.Kind, Value: e.Value, Action: e.Action, Note: e.Note, ExpiresAt: e.Expires})
+	}
+	return out
+}
 
 // webUI is the console built into the binary from web/dist, or nil (the
 // API's placeholder page) for a binary built without `pnpm build`.

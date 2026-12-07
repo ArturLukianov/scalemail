@@ -13,6 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"scalemail/internal/blocklist"
 	"scalemail/internal/core"
 	"scalemail/internal/orgctx"
 )
@@ -33,6 +34,21 @@ type Config struct {
 	// Summary configures the optional model wording of the dashboard
 	// digest. Off unless base_url and model are set.
 	Summary Summary `yaml:"summary"`
+	// Blocklist are blocked senders shipped with the deployment, in
+	// addition to those added in the console, where these are read-only.
+	// The blocklist plugin matches both.
+	Blocklist []BlocklistEntry `yaml:"blocklist"`
+}
+
+// BlocklistEntry is a blocked sender address or domain (a domain covers its
+// subdomains). Parse normalises Kind and Value.
+type BlocklistEntry struct {
+	Value  string `yaml:"value"`
+	Kind   string `yaml:"kind"`   // address or domain; empty: decided from the value
+	Action string `yaml:"action"` // reject (default) or quarantine
+	Note   string `yaml:"note"`
+	// Expires is optional: the entry stops matching at this time.
+	Expires *time.Time `yaml:"expires"`
 }
 
 // Summary is an OpenAI-compatible chat completions endpoint that rewrites
@@ -263,6 +279,9 @@ func Parse(data []byte) (*Config, error) {
 		return nil, fmt.Errorf("config: %w", err)
 	}
 	cfg.Context = oc
+	if err := cfg.normalizeBlocklist(); err != nil {
+		return nil, err
+	}
 	if cfg.Summary.Timeout == 0 {
 		cfg.Summary.Timeout = 20 * time.Second
 	}
@@ -270,6 +289,45 @@ func Parse(data []byte) (*Config, error) {
 		cfg.Summary.MaxTokens = 300
 	}
 	return cfg, nil
+}
+
+// normalizeBlocklist validates the blocklist entries with the console's
+// rules, except that a domain of a partner, service or trusted domain is
+// accepted (the file is the administrator's decision); own domains are
+// refused all the same.
+func (c *Config) normalizeBlocklist() error {
+	var errs []error
+	seen := map[string]bool{}
+	for i := range c.Blocklist {
+		e := &c.Blocklist[i]
+		where := fmt.Sprintf("blocklist[%d]", i)
+		kind, value, err := blocklist.ParseValue(e.Kind, e.Value)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", where, err))
+			continue
+		}
+		e.Kind, e.Value = kind, value
+		if e.Action, err = blocklist.ParseAction(e.Action); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", where, err))
+		}
+		if e.Note, err = blocklist.CleanNote(e.Note); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", where, err))
+		}
+		if cf := blocklist.OrgConflict(kind, value, &c.Context); cf != nil && !cf.Forceable {
+			errs = append(errs, fmt.Errorf("%s: %s", where, cf.Msg))
+		}
+		if seen[kind+" "+value] {
+			errs = append(errs, fmt.Errorf("%s: %s is listed twice", where, value))
+		}
+		seen[kind+" "+value] = true
+	}
+	if len(c.Blocklist) > blocklist.MaxEntries {
+		errs = append(errs, fmt.Errorf("blocklist: at most %d entries", blocklist.MaxEntries))
+	}
+	if err := errors.Join(errs...); err != nil {
+		return fmt.Errorf("config: %w", err)
+	}
+	return nil
 }
 
 func Default() *Config {
