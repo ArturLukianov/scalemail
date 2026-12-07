@@ -324,7 +324,7 @@ export function RulesPage() {
                     {fmtInt(r.count)}
                   </TableCell>
                   {!openId && (
-                    <TableCell className="text-sm text-muted-foreground" title={fmtDateTime(r.last_seen)}>
+                    <TableCell className="text-sm whitespace-nowrap text-muted-foreground" title={fmtDateTime(r.last_seen)}>
                       {r.last_seen ? fmtRelative(r.last_seen) : "-"}
                     </TableCell>
                   )}
