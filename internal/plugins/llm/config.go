@@ -94,6 +94,16 @@ type ScoreConfig struct {
 	// Injection must be at least the largest verdict score, so that adding
 	// an injection to a message can never lower what the plugin adds.
 	Injection int `yaml:"injection"`
+	// AccountGate is the static score below which account mail reaches the
+	// model only because of its topic (the lab's `when` asks the model at
+	// score 3 or more, or for topic.account). Must match that gate.
+	AccountGate int `yaml:"account_gate"`
+	// ConsistentAccountMax caps what a phishing or fraud verdict adds to
+	// such mail when every checkable fact is consistent with a genuine
+	// account message (see consistentAccountMail); a suspicious verdict
+	// then adds nothing. At most tag - 2 keeps the model from tagging it
+	// alone: it needs one more finding.
+	ConsistentAccountMax int `yaml:"consistent_account_max"`
 }
 
 func DefaultConfig() Config {
@@ -102,7 +112,7 @@ func DefaultConfig() Config {
 		QueueTimeout:  5 * time.Second,
 		Cache:         CacheConfig{Entries: 2000, TTL: 24 * time.Hour},
 		Input:         InputConfig{MaxTextTokens: 1500, MaxLinks: 25, MaxAttachments: 15, MaxFindings: 20, MaxProfileTokens: 1500},
-		Scores:        ScoreConfig{Phishing: 8, Fraud: 8, Suspicious: 4, Injection: 8},
+		Scores:        ScoreConfig{Phishing: 8, Fraud: 8, Suspicious: 4, Injection: 8, AccountGate: 3, ConsistentAccountMax: 3},
 	}
 }
 
@@ -212,7 +222,7 @@ func (c *Config) validate() error {
 		fail("input: max_text_tokens must be positive and the other limits not negative")
 	}
 	s := c.Scores
-	if s.Phishing < 0 || s.Fraud < 0 || s.Suspicious < 0 {
+	if s.Phishing < 0 || s.Fraud < 0 || s.Suspicious < 0 || s.AccountGate < 0 || s.ConsistentAccountMax < 0 {
 		fail("scores must not be negative")
 	}
 	if s.Injection < max(s.Phishing, s.Fraud, s.Suspicious) {

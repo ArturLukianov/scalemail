@@ -84,6 +84,13 @@ scores:
   fraud: 8
   suspicious: 4
   injection: 8
+  # Account mail (topic.account) that scored below account_gate, so that only
+  # its topic brought it here, from an authenticated sender listed in the
+  # company context whose links all stay on its own domain: phishing or
+  # fraud adds at most consistent_account_max, suspicious adds nothing.
+  # account_gate must match the score in the gateway's `when` for llm.
+  account_gate: 3
+  consistent_account_max: 3
 
 # Ask the model about messages that tried to address the filter anyway. Its
 # verdict is then recorded in the annotations but never scored.

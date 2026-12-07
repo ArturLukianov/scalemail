@@ -17,6 +17,7 @@ type orgProfile struct {
 	Services          []core.OrgService   `json:"services,omitempty"`
 	Procedures        []core.OrgProcedure `json:"procedures,omitempty"`
 	Notes             string              `json:"notes,omitempty"`
+	TrustedDomains    []string            `json:"trusted_domains,omitempty"`
 	ProceduresOmitted int                 `json:"procedures_omitted,omitempty"`
 	NotesOmitted      bool                `json:"notes_omitted,omitempty"`
 	Truncated         bool                `json:"truncated,omitempty"`
@@ -33,7 +34,7 @@ func buildProfile(o *core.OrgContext, budget int) (string, orgProfile) {
 	}
 	p := orgProfile{
 		Name: o.Name, Domains: o.Domains, People: o.People, Partners: o.Partners,
-		Services: o.Services, Procedures: o.Procedures, Notes: o.Notes,
+		Services: o.Services, Procedures: o.Procedures, Notes: o.Notes, TrustedDomains: o.TrustedDomains,
 	}
 	for {
 		s := encodeProfile(p)
@@ -46,6 +47,10 @@ func buildProfile(o *core.OrgContext, budget int) (string, orgProfile) {
 			p.ProceduresOmitted++
 		case p.Notes != "":
 			p.Notes, p.NotesOmitted = "", true
+		case len(p.TrustedDomains) > 0:
+			// Links carry their own "trusted" relation; the list is
+			// only a reminder and goes before the people and partners.
+			p.TrustedDomains, p.Truncated = nil, true
 		case len(p.People)+len(p.Partners)+len(p.Services)+len(p.Domains) > 1:
 			p.Truncated = true
 			switch longest(len(p.People), len(p.Partners), len(p.Services), len(p.Domains)) {
