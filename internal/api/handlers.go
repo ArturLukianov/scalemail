@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"scalemail/internal/auth"
 	"scalemail/internal/core"
 	"scalemail/internal/quarantine"
 	"scalemail/internal/store"
@@ -119,11 +120,15 @@ func (s *server) releaseMessage(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.message(w, r); !ok {
 		return
 	}
+	id := r.PathValue("id")
 	if s.opts.Quarantine == nil {
+		s.audit(r, auth.ActionRelease, id, auth.ResultFailure, "not in quarantine")
 		writeError(w, http.StatusConflict, "message is not in quarantine")
 		return
 	}
-	if s.quarantineError(w, r, s.opts.Quarantine.Release(r.Context(), r.PathValue("id"))) {
+	err := s.opts.Quarantine.Release(r.Context(), id)
+	s.audit(r, auth.ActionRelease, id, resultOf(err == nil), errDetail(err))
+	if s.quarantineError(w, r, err) {
 		return
 	}
 	if m, ok := s.message(w, r); ok {
@@ -135,14 +140,33 @@ func (s *server) deleteMessage(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.message(w, r); !ok {
 		return
 	}
+	id := r.PathValue("id")
 	if s.opts.Quarantine == nil {
+		s.audit(r, auth.ActionDelete, id, auth.ResultFailure, "not in quarantine")
 		writeError(w, http.StatusConflict, "message is not in quarantine")
 		return
 	}
-	if s.quarantineError(w, r, s.opts.Quarantine.Delete(r.Context(), r.PathValue("id"))) {
+	err := s.opts.Quarantine.Delete(r.Context(), id)
+	s.audit(r, auth.ActionDelete, id, resultOf(err == nil), errDetail(err))
+	if s.quarantineError(w, r, err) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// errDetail is a short reason for the audit log.
+func errDetail(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, quarantine.ErrNotFound):
+		return "not in quarantine"
+	case errors.Is(err, quarantine.ErrConflict):
+		return "conflict"
+	case errors.Is(err, quarantine.ErrDelivery):
+		return "re-injection failed"
+	}
+	return "error"
 }
 
 func (s *server) rawMessage(w http.ResponseWriter, r *http.Request) {

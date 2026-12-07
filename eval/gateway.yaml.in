@@ -16,6 +16,11 @@ listen:
   milter: tcp://0.0.0.0:6785
   http: 0.0.0.0:8080
 
+# As in the lab: no login, the port is published on the host's loopback only.
+auth:
+  mode: none
+  allow_insecure_no_auth: true
+
 database:
   driver: sqlite
   dsn: /var/lib/scalemail/@DB@ # one database per configuration and run

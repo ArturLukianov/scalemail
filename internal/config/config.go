@@ -4,8 +4,11 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
+	"net/netip"
 	"net/url"
 	"os"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -20,6 +23,8 @@ type Config struct {
 	Quarantine Quarantine `yaml:"quarantine"`
 	Policy     Policy     `yaml:"policy"`
 	Plugins    []Plugin   `yaml:"plugins"`
+	// Auth is the login of the web console and API.
+	Auth Auth `yaml:"auth"`
 	// Context is the company context plugins use (own domains, people,
 	// partners, services, procedures). It is the initial value: the console
 	// can replace it at run time. Empty domains default to
@@ -51,9 +56,91 @@ func (s Summary) Enabled() bool { return s.BaseURL != "" && s.Model != "" }
 type Listen struct {
 	// Milter is where Postfix connects, e.g. "tcp://0.0.0.0:6785".
 	Milter string `yaml:"milter"`
-	// HTTP serves the API and the web UI. Keep it on loopback or on an
-	// internal network: there is no login.
+	// HTTP serves the API and the web UI. With auth.mode none it must be
+	// on loopback (or auth.allow_insecure_no_auth set). Before exposing it
+	// put a TLS-terminating reverse proxy in front.
 	HTTP string `yaml:"http"`
+	// AllowedHosts are host names (without port) accepted in the Host
+	// header besides IP addresses and localhost, e.g. the reverse proxy's
+	// public name. Anything else gets 403 (DNS rebinding protection).
+	AllowedHosts []string `yaml:"allowed_hosts"`
+}
+
+// Auth modes.
+const (
+	AuthNone  = "none"
+	AuthLocal = "local"
+)
+
+type Auth struct {
+	// Mode is none (no login, everybody is an administrator) or local
+	// (users in the database, created with "gateway user add").
+	Mode string `yaml:"mode"`
+	// AllowInsecureNoAuth accepts mode none on a listener that is not on
+	// loopback, for when something else limits who can reach it (the lab
+	// publishes the port on the host's loopback only).
+	AllowInsecureNoAuth bool `yaml:"allow_insecure_no_auth"`
+	// CookieSecure marks the session cookie Secure even when the request
+	// arrived over plain HTTP. Must be true behind a TLS-terminating
+	// reverse proxy.
+	CookieSecure bool `yaml:"cookie_secure"`
+	// IdleTimeout ends a session not used for this long; default 2h.
+	IdleTimeout time.Duration `yaml:"idle_timeout"`
+	// MaxLifetime ends a session this long after login; default 12h.
+	MaxLifetime time.Duration `yaml:"max_lifetime"`
+	// TrustedProxies are addresses or CIDR ranges of reverse proxies whose
+	// X-Forwarded-For header gives the client address (for login
+	// throttling and the audit log). Empty: the header is ignored.
+	TrustedProxies []string `yaml:"trusted_proxies"`
+	// AuditKeep is how many audit log entries are kept, newest first;
+	// default 100000, 0 keeps all.
+	AuditKeep *int `yaml:"audit_keep"`
+}
+
+// AuditKeepOrDefault is AuditKeep with its default.
+func (a Auth) AuditKeepOrDefault() int {
+	if a.AuditKeep == nil {
+		return 100_000
+	}
+	return *a.AuditKeep
+}
+
+// ProxyPrefixes parses TrustedProxies; valid after Validate.
+func (a Auth) ProxyPrefixes() []netip.Prefix {
+	var out []netip.Prefix
+	for _, s := range a.TrustedProxies {
+		if p, err := parsePrefix(s); err == nil {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func parsePrefix(s string) (netip.Prefix, error) {
+	if strings.Contains(s, "/") {
+		p, err := netip.ParsePrefix(s)
+		return p.Masked(), err
+	}
+	a, err := netip.ParseAddr(s)
+	if err != nil {
+		return netip.Prefix{}, err
+	}
+	a = a.Unmap()
+	return netip.PrefixFrom(a, a.BitLen()), nil
+}
+
+// IsLoopback reports whether a listen address host:port binds to loopback
+// only.
+func IsLoopback(hostport string) bool {
+	host, _, err := net.SplitHostPort(hostport)
+	if err != nil {
+		return false
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	a, err := netip.ParseAddr(host)
+	return err == nil && a.Unmap().IsLoopback()
 }
 
 type Database struct {
@@ -185,6 +272,7 @@ func Default() *Config {
 		Listen:     Listen{Milter: "tcp://0.0.0.0:6785", HTTP: "127.0.0.1:8080"},
 		Database:   Database{Driver: "sqlite", DSN: "/var/lib/scalemail/scalemail.db"},
 		Quarantine: Quarantine{Dir: "/var/lib/scalemail/quarantine"},
+		Auth:       Auth{Mode: AuthNone, IdleTimeout: 2 * time.Hour, MaxLifetime: 12 * time.Hour},
 		Policy: Policy{
 			Thresholds:   Thresholds{Tag: 5, Quarantine: 10, Reject: 20},
 			HeaderPrefix: "X-Scalemail",
@@ -199,6 +287,32 @@ func (c *Config) Validate() error {
 	if c.Database.Driver != "sqlite" && c.Database.Driver != "postgres" {
 		fail("database.driver: %q is not sqlite or postgres", c.Database.Driver)
 	}
+	a := c.Auth
+	switch a.Mode {
+	case AuthLocal:
+	case AuthNone:
+		if !IsLoopback(c.Listen.HTTP) && !a.AllowInsecureNoAuth {
+			fail("auth.mode none (no login) is only allowed when listen.http is on loopback, got %q: "+
+				"set auth.mode: local and create an administrator with 'gateway -config FILE user add NAME --role admin', "+
+				"or set auth.allow_insecure_no_auth: true if something else limits who can reach the listener", c.Listen.HTTP)
+		}
+	default:
+		fail("auth.mode: %q is not none or local", a.Mode)
+	}
+	if a.IdleTimeout <= 0 || a.MaxLifetime <= 0 {
+		fail("auth.idle_timeout and auth.max_lifetime must be positive")
+	} else if a.IdleTimeout > a.MaxLifetime {
+		fail("auth.idle_timeout must not be longer than auth.max_lifetime")
+	}
+	for _, p := range a.TrustedProxies {
+		if _, err := parsePrefix(p); err != nil {
+			fail("auth.trusted_proxies: %q is not an IP address or CIDR range", p)
+		}
+	}
+	if a.AuditKeep != nil && *a.AuditKeep < 0 {
+		fail("auth.audit_keep must not be negative")
+	}
+
 	t := c.Policy.Thresholds
 	if t.Tag <= 0 || t.Tag > t.Quarantine || t.Quarantine > t.Reject {
 		fail("policy.thresholds: need 0 < tag <= quarantine <= reject, got %d, %d, %d", t.Tag, t.Quarantine, t.Reject)

@@ -2,9 +2,8 @@
 // message over the milter protocol; it runs the plugin pipeline, scores the
 // message and tells Postfix what to do with it.
 //
-// This is the skeleton: it loads and checks the configuration and builds the
-// plugins. The milter front end, the pipeline, the store and the web UI are
-// added by the work packages in docs/tasks.
+// "gateway -config FILE user ..." manages the users of the web console
+// (see userUsage).
 package main
 
 import (
@@ -39,7 +38,7 @@ import (
 	_ "scalemail/internal/plugins/debug"
 	_ "scalemail/internal/plugins/dkimsign"
 	_ "scalemail/internal/plugins/domainage" // domain-age
-	_ "scalemail/internal/plugins/extract" // extract-mime, extract-urls, extract-qr
+	_ "scalemail/internal/plugins/extract"   // extract-mime, extract-urls, extract-qr
 	_ "scalemail/internal/plugins/heuristics"
 	_ "scalemail/internal/plugins/ioc"
 	_ "scalemail/internal/plugins/normalize" // normalize-idn
@@ -55,7 +54,23 @@ func main() {
 	check := flag.Bool("check", false, "check the configuration and exit")
 	flag.IntVar(&seedN, "seed", 0, "record N made-up messages in the database and exit (front-end work)")
 	flag.IntVar(&retentionDays, "retention-days", 30, "delete held mail and records older than this many days; 0 keeps them")
+	flag.Usage = func() {
+		fmt.Fprintf(flag.CommandLine.Output(), "usage: gateway [flags]\n       gateway [-config FILE] user COMMAND ... (gateway user help)\n\nflags:\n")
+		flag.PrintDefaults()
+	}
 	flag.Parse()
+
+	if flag.NArg() > 0 {
+		if flag.Arg(0) != "user" {
+			flag.Usage()
+			os.Exit(2)
+		}
+		if err := runUser(*configPath, flag.Args()[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
+			fmt.Fprintln(os.Stderr, "gateway:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(log)
@@ -122,10 +137,28 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- mf.Serve(ln) }()
 
+	authSvc, err := newAuth(cfg, db, log)
+	if err != nil {
+		return err
+	}
+	if authSvc.Enabled() {
+		if n, err := db.CountUsers(ctx); err == nil && n == 0 {
+			log.Warn("auth.mode is local but there are no users; create an administrator with: gateway -config " + configPath + " user add NAME --role admin")
+		}
+		if !cfg.Auth.CookieSecure {
+			log.Warn("auth.cookie_secure is false: the session cookie is sent over plain HTTP unless the gateway itself serves TLS; set it to true behind a TLS-terminating proxy")
+		}
+		go authSvc.RunCleanup(ctx, 10*time.Minute)
+	} else if !config.IsLoopback(cfg.Listen.HTTP) {
+		log.Warn("auth.mode is none on a listener that is not loopback (allow_insecure_no_auth): anyone who can reach " + cfg.Listen.HTTP + " is an administrator")
+	}
+
 	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
 		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Logger: log,
 		UI: webUI(log), Summary: summary.New(cfg.Summary, nil),
+		Auth: authSvc, CookieSecure: cfg.Auth.CookieSecure, TrustedProxies: cfg.Auth.ProxyPrefixes(),
+		AllowedHosts: cfg.Listen.AllowedHosts,
 	}), log)
 	go func() {
 		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -133,7 +166,7 @@ func run(configPath string, check bool, log *slog.Logger) error {
 			stop()
 		}
 	}()
-	log.Info("gateway started", "milter", cfg.Listen.Milter, "http", cfg.Listen.HTTP, "plugins", len(loaded))
+	log.Info("gateway started", "milter", cfg.Listen.Milter, "http", cfg.Listen.HTTP, "auth", cfg.Auth.Mode, "plugins", len(loaded))
 
 	select {
 	case <-ctx.Done():

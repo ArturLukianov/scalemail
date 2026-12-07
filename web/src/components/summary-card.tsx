@@ -1,3 +1,4 @@
+import { useMe } from "@/api/auth"
 import * as React from "react"
 import { Link } from "react-router"
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
@@ -221,6 +222,7 @@ function DigestLines({ s, win }: { s: Summary; win: Window }) {
 /** The written digest of the window, with optional model wording. */
 export function SummaryCard({ win, className }: { win: Window; className?: string }) {
   const q = useSummary(win)
+  const { can } = useMe()
   const rewrite = useMutation({
     mutationFn: () => unwrap(api.POST("/stats/summary/rewrite", { params: { query: { since: win } } })),
   })
@@ -232,7 +234,7 @@ export function SummaryCard({ win, className }: { win: Window; className?: strin
         title="Summary"
         icon={NotebookTextIcon}
         action={
-          s?.rewrite_available && (
+          s?.rewrite_available && can("operate") && (
             <Button
               variant="outline"
               size="xs"

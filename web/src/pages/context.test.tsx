@@ -15,7 +15,7 @@ import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createMemoryRouter, RouterProvider } from "react-router"
 
-import type { ContextState } from "@/api/client"
+import type { ContextState, Role } from "@/api/client"
 import { ToastProvider } from "@/components/toast"
 import { ContextPage } from "@/pages/context"
 
@@ -70,10 +70,12 @@ interface Call {
   body: string
 }
 
-function setup(initial: ContextState, answer?: (c: Call) => Response) {
+function setup(initial: ContextState, answer?: (c: Call) => Response, role: Role = "operator") {
   const calls: Call[] = []
   let state = initial
   globalThis.fetch = vi.fn(async (req: Request) => {
+    if (new URL(req.url).pathname === "/api/auth/me")
+      return new Response(JSON.stringify({ name: "u", role, auth_mode: "local" }), { headers: { "Content-Type": "application/json" } })
     const call = { method: req.method, headers: req.headers, body: req.method === "GET" ? "" : await req.text() }
     calls.push(call)
     if (call.method !== "GET" && answer) return answer(call)
@@ -184,5 +186,15 @@ describe("company context page", () => {
     void router.navigate("/policy")
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave" }))
     await screen.findByText("policy page")
+  })
+
+  it("is read-only for observers", async () => {
+    setup(edited, undefined, "observer")
+    const name = await screen.findByLabelText("Name", { selector: "#ctx-name" })
+    await waitFor(() => expect(name).toBeDisabled())
+    expect(screen.queryByRole("button", { name: /Save/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Reset to configuration file/ })).toBeNull()
+    // The section tabs still work.
+    expect(screen.getAllByRole("tab")[1]).toBeEnabled()
   })
 })

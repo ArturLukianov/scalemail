@@ -5,6 +5,13 @@ listen:
   milter: tcp://0.0.0.0:6785
   http: 0.0.0.0:8080 # published on the host's loopback only, see compose.yaml
 
+# No login in the lab: the scripts call the API without a session. The
+# listener is 0.0.0.0 inside the container, but compose publishes it on the
+# host's loopback only, hence allow_insecure_no_auth.
+auth:
+  mode: none
+  allow_insecure_no_auth: true
+
 database:
   driver: sqlite
   dsn: /var/lib/scalemail/scalemail.db

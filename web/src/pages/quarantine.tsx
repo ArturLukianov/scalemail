@@ -2,6 +2,7 @@ import * as React from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ArchiveRestoreIcon, Trash2Icon } from "lucide-react"
 
+import { useMe } from "@/api/auth"
 import { api, unwrap } from "@/api/client"
 import { Confirm } from "@/components/confirm"
 import { RefreshButton } from "@/components/filters"
@@ -20,6 +21,7 @@ export function QuarantinePage() {
   const filters = useMessageFilter("quarantine")
   const { filter, active, reset } = filters
   const { openId, open } = useOpenItem()
+  const { can } = useMe()
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   // A selection belongs to one filter: changing the filter clears it.
   const filterKey = JSON.stringify(filter)
@@ -121,7 +123,7 @@ export function QuarantinePage() {
         openId={openId}
         onOpen={open}
         compact={!!openId}
-        selectable={actionable}
+        selectable={actionable && can("operate")}
         selected={selected}
         onSelectedChange={setSelected}
         omitUniformVerdict

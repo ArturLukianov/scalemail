@@ -14,6 +14,7 @@ import {
   UsersIcon,
 } from "lucide-react"
 
+import { useMe } from "@/api/auth"
 import { ApiError, type ContextState } from "@/api/client"
 import { useContextMutation, useOrgContext } from "@/api/hooks"
 import { Chip } from "@/components/badges"
@@ -174,6 +175,8 @@ function Editor({ state }: { state: ContextState }) {
   const [confirmReset, setConfirmReset] = React.useState(false)
   const m = useContextMutation()
   const toast = useToast()
+  // Observers see the context; the server refuses their changes anyway.
+  const readOnly = !useMe().can("operate")
 
   const problems = React.useMemo(() => validate(draft, lim), [draft, lim])
   const dirty = !sameContext(draft, state.context)
@@ -240,7 +243,7 @@ function Editor({ state }: { state: ContextState }) {
       <Header
         state={state}
         actions={
-          <>
+          readOnly ? undefined : <>
             <Button
               variant="outline"
               size="sm"
@@ -295,7 +298,7 @@ function Editor({ state }: { state: ContextState }) {
         })}
       </div>
 
-      <div>
+      <fieldset disabled={readOnly} className="min-w-0">
         <div hidden={tab !== "organisation"} className={cn("flex-col gap-6", tab === "organisation" && "flex")}>
           <Card>
             <CardHeader title="Organisation" icon={Building2Icon} />
@@ -593,7 +596,7 @@ function Editor({ state }: { state: ContextState }) {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </fieldset>
 
       <Confirm
         open={confirmReset}

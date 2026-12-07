@@ -36,6 +36,8 @@ function msg(id: string, over: Partial<MessageSummary> = {}): MessageSummary {
 function setup(url = "/quarantine", items: MessageSummary[] = [msg("m1"), msg("m2")]) {
   const queries: URLSearchParams[] = []
   globalThis.fetch = vi.fn(async (req: Request) => {
+    if (new URL(req.url).pathname === "/api/auth/me")
+      return new Response(JSON.stringify({ name: "u", role: "operator", auth_mode: "local" }), { headers: { "Content-Type": "application/json" } })
     const u = new URL(req.url)
     let body: unknown = { items: [] }
     if (u.pathname.endsWith("/messages")) {

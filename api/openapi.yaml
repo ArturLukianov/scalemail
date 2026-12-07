@@ -4,21 +4,290 @@ info:
   version: 0.1.0
   description: >
     Read and act on what the gateway has processed. Served by the gateway
-    together with the web UI. There is no authentication: the listener is
-    reachable from the host's loopback only.
+    together with the web UI.
 
-    State-changing requests (POST, PUT, DELETE) must carry either
-    `Content-Type: application/json` or the header `X-Requested-With` (any
-    value), and must not be cross-site (`Sec-Fetch-Site`, `Origin`);
-    otherwise they get 403. The Host header must be an IP address or
-    `localhost` (DNS rebinding protection), otherwise every request gets 403.
+    Authentication (auth.mode local): sign in with POST /auth/login, which
+    sets the session cookie `scalemail_session` (HttpOnly, SameSite=Strict,
+    Secure over TLS or with auth.cookie_secure). Every other operation
+    except /health and /auth/logout needs it and answers 401 without a valid
+    session. `x-min-role` on each operation is the least role it needs
+    (observer < operator < admin); a lower role gets 403. With auth.mode
+    none there is no login and every request acts as an administrator
+    named anonymous.
+
+    State-changing requests (POST, PUT, PATCH, DELETE), login included,
+    must carry either `Content-Type: application/json` or the header
+    `X-Requested-With` (any value), and must not be cross-site
+    (`Sec-Fetch-Site`, `Origin`); otherwise they get 403. The Host header
+    must be an IP address, `localhost` or a name in listen.allowed_hosts
+    (DNS rebinding protection), otherwise every request gets 403. API
+    responses carry `Cache-Control: no-store`.
 servers:
   - url: /api
 
+security:
+  - session: []
+
 paths:
+  /health:
+    get:
+      summary: Liveness and the authentication mode, without a session
+      x-min-role: public
+      security: []
+      responses:
+        '200':
+          description: Up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, auth_mode]
+                properties:
+                  status: {type: string, enum: [ok]}
+                  auth_mode: {$ref: '#/components/schemas/AuthMode'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /auth/login:
+    post:
+      summary: Sign in and get a session cookie
+      description: >
+        Starts a new session (the session ID changes at every login; a
+        session cookie sent along is ended) and sets the cookie. Wrong
+        names, wrong passwords and disabled accounts all get the same 401.
+        After 5 failures for a user name or a client address, further
+        attempts wait 30 s, then twice as long each time up to 15 min (429
+        with Retry-After). 409 when auth.mode is none.
+      x-min-role: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, password]
+              additionalProperties: false
+              properties:
+                name: {type: string}
+                password: {type: string}
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie: {description: The session cookie, schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /auth/logout:
+    post:
+      summary: End the session and clear the cookie
+      description: Works without a valid session too (it then only clears the cookie).
+      x-min-role: public
+      security: []
+      responses:
+        '204': {description: Signed out}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /auth/me:
+    get:
+      summary: Who is signed in
+      description: With auth.mode none, a synthetic administrator named anonymous.
+      x-min-role: observer
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /auth/password:
+    post:
+      summary: Change one's own password
+      description: >
+        Needs the current password. Every session of the user ends and a
+        new session cookie is set for this browser. Passwords have 12 to 256
+        characters and must not be the user name. 409 when auth.mode is none.
+      x-min-role: observer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              additionalProperties: false
+              properties:
+                current_password: {type: string}
+                new_password: {type: string}
+      responses:
+        '204':
+          description: Changed
+          headers:
+            Set-Cookie: {description: The new session cookie, schema: {type: string}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /users:
+    get:
+      summary: List the console's users
+      x-min-role: admin
+      responses:
+        '200':
+          description: Users by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/User'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Error'}
+    post:
+      summary: Create a user
+      description: >
+        Names are case-insensitive (stored in lower case), 1 to 64
+        characters of letters, digits, '.', '_', '-' and '@'. 409 if the
+        name is taken.
+      x-min-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, role, password]
+              additionalProperties: false
+              properties:
+                name: {type: string}
+                role: {$ref: '#/components/schemas/Role'}
+                password: {type: string}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+
+  /users/{name}:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}}
+    patch:
+      summary: Change a user's role, or disable or enable them
+      description: >
+        Either change ends the user's sessions. 409 when it would leave no
+        enabled administrator, or when administrators disable themselves.
+      x-min-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                role: {$ref: '#/components/schemas/Role'}
+                disabled: {type: boolean}
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Delete a user
+      description: 409 for the last enabled administrator and for one's own account. Their sessions end.
+      x-min-role: admin
+      responses:
+        '204': {description: Deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /users/{name}/password:
+    parameters:
+      - {name: name, in: path, required: true, schema: {type: string}}
+    post:
+      summary: Set another user's password
+      description: The user's sessions end.
+      x-min-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: {type: string}
+      responses:
+        '204': {description: Changed}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+
+  /audit:
+    get:
+      summary: The audit log, newest first
+      description: >
+        Sign-ins (successful, failed and throttled; never the password),
+        sign-outs, password changes, quarantine releases and deletions,
+        company context changes and every user management action.
+      x-min-role: operator
+      parameters:
+        - {name: action, in: query, schema: {$ref: '#/components/schemas/AuditAction'}}
+        - {name: user, in: query, description: Exact user name, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
+        - {name: cursor, in: query, description: next_cursor of the previous page, schema: {type: string}}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/AuditEntry'}}
+                  next_cursor: {type: string, description: Absent on the last page}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
   /messages:
     get:
       summary: List processed messages, newest first
+      x-min-role: observer
       parameters:
         - {name: disposition, in: query, schema: {$ref: '#/components/schemas/Disposition'}}
         - {name: direction, in: query, schema: {$ref: '#/components/schemas/Direction'}}
@@ -29,6 +298,8 @@ paths:
         - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
         - {name: cursor, in: query, description: next_cursor of the previous page, schema: {type: string}}
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: One page
           content:
@@ -46,7 +317,10 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string}}
     get:
       summary: One message with everything the pipeline found
+      x-min-role: observer
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: The message
           content:
@@ -55,13 +329,15 @@ paths:
         '404': {$ref: '#/components/responses/Error'}
     delete:
       summary: Delete a quarantined message for good
+      x-min-role: operator
       description: >
         Removes the stored raw message of a held or released message and
         sets its state to deleted. Deleting a deleted message again returns
         204. 409 if the message was never quarantined.
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '204': {description: Deleted}
-        '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
 
@@ -70,18 +346,20 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string}}
     post:
       summary: Deliver a quarantined message to its recipients
+      x-min-role: operator
       description: >
         Releasing a released message again returns 200 and does not deliver
         it twice. 409 if the message was never quarantined or was deleted;
         502 if the mail server refused it, in which case it stays held.
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: Released
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MessageSummary'}
         '404': {$ref: '#/components/responses/Error'}
-        '403': {$ref: '#/components/responses/Error'}
         '409': {$ref: '#/components/responses/Error'}
         '502': {$ref: '#/components/responses/Error'}
 
@@ -90,11 +368,14 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string}}
     get:
       summary: The original message as a download
+      x-min-role: observer
       description: >
         Kept for quarantined messages only, while they are held or released
         and until they are deleted or expire. Always sent as an attachment of
         type message/rfc822 so a browser never renders it.
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: The message
           content:
@@ -104,9 +385,12 @@ paths:
   /stats/overview:
     get:
       summary: Counts for the dashboard
+      x-min-role: observer
       parameters:
         - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: Counts and time series
           content:
@@ -117,9 +401,12 @@ paths:
   /stats/plugins:
     get:
       summary: Per-plugin runs, latency, errors, score and cost
+      x-min-role: observer
       parameters:
         - {name: since, in: query, schema: {type: string, default: 24h}}
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: One entry per configured plugin
           content:
@@ -134,6 +421,7 @@ paths:
   /stats/summary:
     get:
       summary: A digest of the window against the previous window of the same length
+      x-min-role: observer
       description: >
         Computed from stored data only: message counts now and in the
         previous window, the most frequent rules, rules not seen in the
@@ -144,6 +432,8 @@ paths:
       parameters:
         - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: The digest
           content:
@@ -154,6 +444,7 @@ paths:
   /stats/summary/rewrite:
     post:
       summary: Word the digest with the configured language model
+      x-min-role: operator
       description: >
         Sends only the digest's counts, durations, rule IDs and plugin, feed
         and sender domain names to the model configured under `summary:`
@@ -163,6 +454,7 @@ paths:
       parameters:
         - {name: since, in: query, description: 'Window: 1h, 24h, 7d or 30d', schema: {type: string, default: 24h}}
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: The model's wording
           content:
@@ -177,9 +469,12 @@ paths:
   /rules:
     get:
       summary: Rules the plugins declare, with how often each fired
+      x-min-role: observer
       parameters:
         - {name: since, in: query, schema: {type: string, default: 24h}}
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: Rules
           content:
@@ -194,7 +489,10 @@ paths:
   /feeds:
     get:
       summary: State of the indicator feeds
+      x-min-role: observer
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: Feeds
           content:
@@ -208,7 +506,10 @@ paths:
   /config:
     get:
       summary: The policy in force (thresholds, plugin order). Read-only, no secrets.
+      x-min-role: observer
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: Policy
           content:
@@ -218,7 +519,10 @@ paths:
   /context:
     get:
       summary: The company context in force, where it comes from, and the configuration file's value
+      x-min-role: observer
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: The company context
           content:
@@ -226,6 +530,7 @@ paths:
               schema: {$ref: '#/components/schemas/ContextState'}
     put:
       summary: Replace the company context
+      x-min-role: operator
       description: >
         Validates the value and stores it in the database; it applies from
         the next message on, without a restart. Needs both
@@ -242,30 +547,71 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/OrgContext'}
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: The new state
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ContextState'}
         '400': {$ref: '#/components/responses/ValidationError'}
-        '403': {$ref: '#/components/responses/Error'}
         '413': {$ref: '#/components/responses/Error'}
         '415': {$ref: '#/components/responses/Error'}
     delete:
       summary: Go back to the configuration file's company context
+      x-min-role: operator
       description: Needs `X-Requested-With`. The edited value stays in the history kept in the database.
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: The new state
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ContextState'}
-        '403': {$ref: '#/components/responses/Error'}
 
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: scalemail_session
+      description: Set by POST /auth/login. Not needed with auth.mode none.
+
   responses:
     Error:
       description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+    Unauthorized:
+      description: No valid session (signed out, expired, or the user was disabled)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+    Forbidden:
+      description: >
+        The role is below x-min-role, or the request was refused by the
+        cross-site or Host checks
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+    TooManyRequests:
+      description: Too many failed attempts; wait for Retry-After seconds
+      headers:
+        Retry-After: {schema: {type: integer}}
       content:
         application/json:
           schema:
@@ -292,6 +638,43 @@ components:
                     message: {type: string}
 
   schemas:
+    AuthMode: {type: string, enum: [none, local]}
+    Role:
+      type: string
+      enum: [observer, operator, admin]
+      description: observer reads; operator also acts on mail and the company context; admin also manages users
+    Me:
+      type: object
+      required: [name, role, auth_mode]
+      properties:
+        name: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        auth_mode: {$ref: '#/components/schemas/AuthMode'}
+    User:
+      type: object
+      required: [name, role, disabled, created_at]
+      properties:
+        name: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+        disabled: {type: boolean}
+        created_at: {type: string, format: date-time}
+        last_login_at: {type: string, format: date-time}
+    AuditAction:
+      type: string
+      enum: [login, logout, password.change, message.release, message.delete, context.update, context.reset,
+             user.create, user.role, user.disable, user.enable, user.password, user.delete]
+    AuditEntry:
+      type: object
+      required: [id, time, user, action, result]
+      properties:
+        id: {type: integer}
+        time: {type: string, format: date-time}
+        user: {type: string, description: 'Empty for a failed login with an invalid name, "(unknown)" for a name without account, "(cli)" for the command line'}
+        action: {$ref: '#/components/schemas/AuditAction'}
+        target: {type: string, description: 'Message ID, user name or "context"'}
+        result: {type: string, enum: [success, failure, throttled]}
+        client_ip: {type: string}
+        detail: {type: string}
     Disposition: {type: string, enum: [accept, tag, quarantine, reject, tempfail]}
     Direction: {type: string, enum: [inbound, outbound]}
     Severity: {type: string, enum: [info, notice, warning, error, critical]}

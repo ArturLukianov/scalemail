@@ -1,10 +1,15 @@
 // Package api serves the REST API of api/openapi.yaml and the web UI.
 //
-// There is no login: the listener is meant for loopback only. What protects
-// it from a web page in the operator's browser is that state-changing
-// requests need a JSON content type or a custom header (a cross-site page
-// cannot send either without a CORS preflight, which is never answered),
-// and that the Host header must be an IP address or localhost, which stops
+// With auth.mode local every API route except login, logout and health
+// needs a session cookie, and the role the route needs (routeAccess) is
+// checked in one place. With auth.mode none there is no login and the
+// listener is meant for loopback only.
+//
+// What protects the API from a web page in the user's browser is, on top
+// of the SameSite=Strict cookie, that state-changing requests need a JSON
+// content type or a custom header (a cross-site page cannot send either
+// without a CORS preflight, which is never answered), and that the Host
+// header must be an IP address, localhost or a configured name, which stops
 // DNS rebinding.
 package api
 
@@ -18,10 +23,12 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
 
+	"scalemail/internal/auth"
 	"scalemail/internal/config"
 	"scalemail/internal/store"
 	"scalemail/internal/summary"
@@ -65,6 +72,14 @@ type Options struct {
 	RequestTimeout time.Duration
 	// Summary words the dashboard digest with a model; nil when off.
 	Summary *summary.Writer
+	// Auth is the login, sessions and audit log; nil means auth.mode none
+	// without an audit log (tests).
+	Auth *auth.Service
+	// CookieSecure marks the session cookie Secure on plain HTTP requests
+	// too (behind a TLS-terminating proxy). Over TLS it is always Secure.
+	CookieSecure bool
+	// TrustedProxies may set X-Forwarded-For.
+	TrustedProxies []netip.Prefix
 }
 
 // CSRFHeader is the custom header that lets a state-changing request without
@@ -81,12 +96,18 @@ const (
 )
 
 type server struct {
-	opts Options
-	log  *slog.Logger
+	opts     Options
+	log      *slog.Logger
+	patterns []string // every registered API pattern, for the tests
 }
 
 // New returns the handler for the API under /api and the UI under /.
 func New(opts Options) http.Handler {
+	_, h := newServer(opts)
+	return h
+}
+
+func newServer(opts Options) (*server, http.Handler) {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
 	}
@@ -99,26 +120,37 @@ func New(opts Options) http.Handler {
 	s := &server{opts: opts, log: opts.Logger}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/messages", s.listMessages)
-	mux.HandleFunc("GET /api/messages/{id}", s.getMessage)
-	mux.HandleFunc("DELETE /api/messages/{id}", s.deleteMessage)
-	mux.HandleFunc("POST /api/messages/{id}/release", s.releaseMessage)
-	mux.HandleFunc("GET /api/messages/{id}/raw", s.rawMessage)
-	mux.HandleFunc("GET /api/stats/overview", s.overview)
-	mux.HandleFunc("GET /api/stats/plugins", s.pluginStats)
-	mux.HandleFunc("GET /api/stats/summary", s.summary)
-	mux.HandleFunc("POST /api/stats/summary/rewrite", s.rewriteSummary)
-	mux.HandleFunc("GET /api/rules", s.rules)
-	mux.HandleFunc("GET /api/feeds", s.feeds)
-	mux.HandleFunc("GET /api/config", s.policy)
-	mux.HandleFunc("GET /api/context", s.getContext)
-	mux.HandleFunc("PUT /api/context", s.putContext)
-	mux.HandleFunc("DELETE /api/context", s.deleteContext)
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+	s.route(mux, "GET /api/health", s.health)
+	s.route(mux, "POST /api/auth/login", s.login)
+	s.route(mux, "POST /api/auth/logout", s.logout)
+	s.route(mux, "GET /api/auth/me", s.getMe)
+	s.route(mux, "POST /api/auth/password", s.changePassword)
+	s.route(mux, "GET /api/messages", s.listMessages)
+	s.route(mux, "GET /api/messages/{id}", s.getMessage)
+	s.route(mux, "DELETE /api/messages/{id}", s.deleteMessage)
+	s.route(mux, "POST /api/messages/{id}/release", s.releaseMessage)
+	s.route(mux, "GET /api/messages/{id}/raw", s.rawMessage)
+	s.route(mux, "GET /api/stats/overview", s.overview)
+	s.route(mux, "GET /api/stats/plugins", s.pluginStats)
+	s.route(mux, "GET /api/stats/summary", s.summary)
+	s.route(mux, "POST /api/stats/summary/rewrite", s.rewriteSummary)
+	s.route(mux, "GET /api/rules", s.rules)
+	s.route(mux, "GET /api/feeds", s.feeds)
+	s.route(mux, "GET /api/config", s.policy)
+	s.route(mux, "GET /api/context", s.getContext)
+	s.route(mux, "PUT /api/context", s.putContext)
+	s.route(mux, "DELETE /api/context", s.deleteContext)
+	s.route(mux, "GET /api/audit", s.listAudit)
+	s.route(mux, "GET /api/users", s.listUsers)
+	s.route(mux, "POST /api/users", s.createUser)
+	s.route(mux, "PATCH /api/users/{name}", s.patchUser)
+	s.route(mux, "DELETE /api/users/{name}", s.deleteUser)
+	s.route(mux, "POST /api/users/{name}/password", s.resetPassword)
+	s.route(mux, "/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
 	mux.Handle("/", s.ui())
-	return s.guard(mux)
+	return s, s.guard(mux)
 }
 
 // NewServer wraps h in an http.Server with timeouts suited to the API.

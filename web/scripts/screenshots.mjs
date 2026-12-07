@@ -49,6 +49,7 @@ const pages = [
   ["feeds", "/feeds"],
   ["policy", "/policy"],
   ["context", "/policy/context"],
+  ["audit", "/admin/audit"],
   ["not-found", "/no-such-page"],
 ]
 

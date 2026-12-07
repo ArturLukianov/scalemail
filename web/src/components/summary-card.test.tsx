@@ -41,6 +41,8 @@ const hostile = '<img src=x onerror="window.__pwned=1"> All quiet. <b>bold</b>'
 function setup(d: Schemas["Summary"], rewrite: () => Response) {
   const calls: Request[] = []
   globalThis.fetch = vi.fn(async (req: Request) => {
+    if (new URL(req.url).pathname === "/api/auth/me")
+      return new Response(JSON.stringify({ name: "u", role: "operator", auth_mode: "local" }), { headers: { "Content-Type": "application/json" } })
     calls.push(req)
     if (new URL(req.url).pathname.endsWith("/rewrite")) return rewrite()
     return new Response(JSON.stringify(d), { status: 200, headers: { "Content-Type": "application/json" } })
