@@ -268,34 +268,34 @@ function Editor({ state }: { state: ContextState }) {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div role="tablist" aria-label="Sections" className="inline-flex flex-wrap items-center gap-1 rounded-md bg-segment p-1">
-          {TABS.map((t) => {
-            const n = t.count?.(draft)
-            const bad = [...errors.keys()].some((k) => t.fields.some((f) => k === f || k.startsWith(`${f}[`) || k.startsWith(`${f}.`)))
-            return (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.key}
-                onClick={() => setParam({ tab: t.key === "organisation" ? undefined : t.key })}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded px-3 text-[13px] font-semibold whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                  tab === t.key && "bg-segment-active text-foreground shadow-sm"
-                )}
-              >
-                <t.icon className="size-3.5" />
-                {t.label}
-                {n !== undefined && <span className="font-mono text-[11px] font-normal text-muted-foreground">{n}</span>}
-                {bad && <span className="size-1.5 rounded-full bg-tone-red" aria-label="has errors" />}
-              </button>
-            )
-          })}
-        </div>
+      <div role="tablist" aria-label="Sections" className="flex w-full border-b">
+        {TABS.map((t) => {
+          const n = t.count?.(draft)
+          const bad = [...errors.keys()].some((k) => t.fields.some((f) => k === f || k.startsWith(`${f}[`) || k.startsWith(`${f}.`)))
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setParam({ tab: t.key === "organisation" ? undefined : t.key })}
+              className={cn(
+                "-mb-px inline-flex h-11 flex-1 items-center justify-center gap-2 border-b-2 border-transparent px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                tab === t.key && "border-[#22a34a] text-foreground"
+              )}
+            >
+              <t.icon className="size-4" />
+              {t.label}
+              {n !== undefined && (
+                <span className="rounded-full bg-segment px-1.5 font-mono text-[11px] font-normal text-muted-foreground">{n}</span>
+              )}
+              {bad && <span className="size-1.5 rounded-full bg-tone-red" aria-label="has errors" />}
+            </button>
+          )
+        })}
       </div>
 
-      <div className="max-w-4xl">
+      <div>
         <div hidden={tab !== "organisation"} className={cn("flex-col gap-6", tab === "organisation" && "flex")}>
           <Card>
             <CardHeader title="Organisation" icon={Building2Icon} />
