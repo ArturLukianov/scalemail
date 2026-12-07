@@ -145,6 +145,15 @@ plugins:
         test: http://10.77.0.40:8080/
 
   # --- expensive: only for mail the cheaper stages could not settle -----------
+  - name: pagecheck
+    type: grpc
+    address: plugin-pagecheck:9000
+    phase: expensive
+    enabled: false # lab/scenarios/18-pagecheck.sh switches it on; needs --profile pagecheck
+    timeout: 12s
+    on_error: ignore # page server down or slow: keep the verdict of the other stages
+    when: direction == "inbound" && score < 20
+    max_score: 9
   - name: llm
     type: grpc
     address: plugin-llm:9000

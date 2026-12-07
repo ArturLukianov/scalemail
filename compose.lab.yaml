@@ -80,6 +80,13 @@ services:
         # names for a minute and the gateway would dial the old one.
         ipv4_address: 10.77.0.21
 
+  # Page checker, a remote plugin; only with --profile pagecheck (see
+  # lab/scenarios/18-pagecheck.sh). It asks the lab DNS, so that the
+  # attacker's pages on 10.77.0.66 resolve.
+  plugin-pagecheck:
+    volumes:
+      - ./lab/resolv.conf:/etc/resolv.conf:ro
+
   # LAB ONLY: stand-in RDAP server for the .test zones (cmd/lab-rdap), asked
   # by the domain-age plugin through the "servers" override in
   # lab/gateway.yaml.
@@ -104,13 +111,16 @@ services:
       mail:
         ipv4_address: 10.77.0.30
 
-  # The attacker's mail server (mail.evil.test).
+  # The attacker's mail server (mail.evil.test), and its web server with
+  # inert pages (lab/www/evil) for the pagecheck plugin.
   attacker:
     build: lab/tools
     hostname: mail.evil.test
+    command: ["sh", "-c", "busybox httpd -p 80 -h /srv/www -u nobody && exec sleep infinity"]
     volumes:
       - ./lab/resolv.conf:/etc/resolv.conf:ro
       - certs:/certs:ro
+      - ./lab/www/evil:/srv/www:ro
     networks:
       mail:
         ipv4_address: 10.77.0.66

@@ -143,6 +143,22 @@ plugins:
       skip_domains: []
 
   # --- expensive: only for mail the cheaper stages could not settle -----------
+  # Optional page checker (deploy/plugin-pagecheck, compose profile
+  # "pagecheck"): fetches up to 5 linked pages per message (GET only, no
+  # scripts run, private addresses refused) and flags fake captchas
+  # (ClickFix), credential forms on foreign hosts, HTML smuggling and
+  # redirect chains. Side effects remain: the sender sees a request from our
+  # address, and a page may show a scanner other content than a person, so a
+  # clean page proves nothing. Off unless you decide otherwise.
+  - name: pagecheck
+    type: grpc
+    address: plugin-pagecheck:9000
+    phase: expensive
+    enabled: false
+    timeout: 12s # above the plugin's budget (8s)
+    on_error: ignore # page server down or slow: keep the verdict of the other stages
+    when: direction == "inbound" && score < 20
+    max_score: 9
   - name: llm
     type: grpc
     address: plugin-llm:9000
