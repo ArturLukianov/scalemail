@@ -402,7 +402,7 @@ export function PosturePage() {
     content = (
       <>
         {families.length ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" data-testid="posture-tiles">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2" data-testid="posture-tiles">
             {[...families]
               .sort((a, b) => familyOrder(a.family) - familyOrder(b.family))
               .map((f) => (

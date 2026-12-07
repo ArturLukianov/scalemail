@@ -151,7 +151,7 @@ export function DmarcTab({
   return (
     <div className="flex flex-col gap-4">
       {toolbar}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
         <StatTile icon={MailIcon} label={t("posture.dmarc.messages")} value={fmtInt(d.messages)} />
         <StatTile icon={PercentIcon} label={t("posture.dmarc.passRate")} value={fmtPct(d.pass, d.messages)} />
         <StatTile icon={MailXIcon} label={t("posture.dmarc.fail")} value={fmtInt(d.fail)} tone={d.fail ? "text-tone-red" : undefined} />
@@ -316,7 +316,7 @@ export function TlsTab({
   return (
     <div className="flex flex-col gap-4">
       <Toolbar since={since} setSince={setSince} />
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
         <StatTile icon={ActivityIcon} label={t("posture.tls.sessions")} value={fmtInt(sessions)} />
         <StatTile icon={PercentIcon} label={t("posture.tls.successRate")} value={fmtPct(tls.success, sessions)} />
         <StatTile icon={TriangleAlertIcon} label={t("posture.tls.failures")} value={fmtInt(tls.failure)} tone={tls.failure ? "text-tone-red" : undefined} />
