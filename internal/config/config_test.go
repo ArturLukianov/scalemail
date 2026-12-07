@@ -101,3 +101,42 @@ func TestContext(t *testing.T) {
 		t.Errorf("invalid context accepted or error unclear: %v", err)
 	}
 }
+
+func TestBlocklist(t *testing.T) {
+	cfg, err := Parse([]byte(`
+policy:
+  thresholds: {tag: 5, quarantine: 10, reject: 20}
+  local_domains: [corp.test]
+blocklist:
+  - value: Bad@Evil.TEST
+    note: known sender
+  - value: "*.spam.test"
+    action: quarantine
+    expires: 2030-01-02T03:04:05Z
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := cfg.Blocklist
+	if len(b) != 2 || b[0].Kind != "address" || b[0].Value != "bad@evil.test" || b[0].Action != "reject" ||
+		b[1].Kind != "domain" || b[1].Value != "spam.test" || b[1].Action != "quarantine" || b[1].Expires == nil {
+		t.Fatalf("blocklist %+v", b)
+	}
+	_, err = Parse([]byte(`
+policy:
+  thresholds: {tag: 5, quarantine: 10, reject: 20}
+  local_domains: [corp.test]
+blocklist:
+  - value: co.uk
+  - value: corp.test
+  - value: evil.test
+    action: drop
+  - value: a.test
+  - value: A.test
+`))
+	for _, want := range []string{"blocklist[0]", "public suffix", "blocklist[1]", "own domain", "blocklist[2]: action", "blocklist[4]: a.test is listed twice"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("error %v does not mention %q", err, want)
+		}
+	}
+}

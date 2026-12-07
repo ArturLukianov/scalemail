@@ -25,6 +25,12 @@ function Target({ e }: { e: AuditEntry }) {
         {e.target}
       </Link>
     )
+  if (e.action.startsWith("blocklist.") && !e.target.startsWith("#"))
+    return (
+      <Link to={`/policy/blocklist?q=${encodeURIComponent(e.target)}`} className="font-mono text-xs underline-offset-4 hover:underline">
+        {e.target}
+      </Link>
+    )
   return <span className="font-mono text-xs">{e.target}</span>
 }
 

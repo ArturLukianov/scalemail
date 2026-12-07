@@ -1,3 +1,4 @@
+import { BlockSender } from "@/components/blocklist"
 import * as React from "react"
 import { Link } from "react-router"
 import {
@@ -183,7 +184,7 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
         <Section title="Senders" icon={UserRoundIcon} count={c.senders_total}>
           <ul className={listClass}>
             {c.senders.map((s) => (
-              <SenderRow key={s} address={s} />
+              <SenderRow key={s} address={s} actions={<BlockSender from={s} />} />
             ))}
             {c.senders_total > c.senders.length && (
               <li className="px-3 py-1.5 text-xs text-muted-foreground">

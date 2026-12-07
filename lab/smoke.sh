@@ -328,5 +328,24 @@ age_rule() { curl -s "$API/messages?rule=$2&q=$TOKEN%20$1" | grep -q '"id":"'; }
 check "domain age: API lists it under DOMAIN-NEW-SENDER" age_rule age-evil DOMAIN-NEW-SENDER
 check "domain age: partner mail has no DOMAIN-NEW-SENDER" sh -c "! curl -s '$API/messages?rule=DOMAIN-NEW-SENDER&q=$TOKEN%20inbound' | grep -q '\"id\":\"'"
 # --- end task 14 ---
+# --- task 19: blocklist (blocklist plugin, first in cheap) -------------------
+# An address added through the API is refused with 550 on the next message,
+# without a restart; the entry is removed again at the end.
+bl_addr="$(printf '%s' "$TOKEN" | tr -cd 'a-z0-9-')@evil.test"
+bl_id=$(curl -s -X POST -H 'X-Requested-With: smoke' -H 'Content-Type: application/json' "$API/blocklist" \
+    -d "{\"value\":\"$bl_addr\",\"note\":\"smoke\"}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+check "blocklist: API adds an address" test -n "$bl_id"
+check "blocklist: API refuses the own domain corp.test (409)" test \
+    "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Requested-With: smoke' -H 'Content-Type: application/json' \
+        "$API/blocklist" -d '{"value":"corp.test"}')" = 409
+out=$(send attacker --tls --from "$bl_addr" --to alice@corp.test --header "Subject: $TOKEN blocked")
+expect "blocklist: mail from the blocked address is rejected with 550" '^<~\* +550 5\.7\.1 Message rejected, reference [0-9A-Z]{26}$' "$out"
+sleep 1
+check "blocklist: API lists it under BLOCK-SENDER" sh -c "curl -s '$API/messages?rule=BLOCK-SENDER&q=$TOKEN%20blocked' | grep -q '\"id\":\"'"
+check "blocklist: API deletes the entry" test \
+    "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H 'X-Requested-With: smoke' "$API/blocklist/$bl_id")" = 204
+out=$(send attacker --tls --from "$bl_addr" --to alice@corp.test --header "Subject: $TOKEN unblocked")
+expect "blocklist: mail from the address is accepted after the deletion" '^<~\*? +250 2\.0\.0 Ok: queued' "$out"
+# --- end task 19 ---
 
 exit $failed

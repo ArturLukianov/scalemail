@@ -55,6 +55,13 @@ var routeAccess = map[string]auth.Role{
 	"PUT /api/context":                     auth.RoleOperator,
 	"DELETE /api/context":                  auth.RoleOperator,
 	"GET /api/audit":                       auth.RoleOperator,
+	"GET /api/blocklist":                   auth.RoleObserver,
+	"GET /api/blocklist/lookup":            auth.RoleObserver,
+	"POST /api/blocklist":                  auth.RoleOperator,
+	"POST /api/blocklist/bulk":             auth.RoleOperator,
+	"GET /api/blocklist/{id}":              auth.RoleObserver,
+	"PATCH /api/blocklist/{id}":            auth.RoleOperator,
+	"DELETE /api/blocklist/{id}":           auth.RoleOperator,
 
 	"GET /api/users":                  auth.RoleAdmin,
 	"POST /api/users":                 auth.RoleAdmin,
@@ -216,11 +223,15 @@ func resultOf(ok bool) string {
 // decodeJSON reads one JSON object without unknown fields from a body of
 // type application/json, answering 4xx itself when it cannot.
 func decodeJSON(w http.ResponseWriter, r *http.Request, into any) bool {
+	return decodeJSONLimit(w, r, into, 8<<10)
+}
+
+func decodeJSONLimit(w http.ResponseWriter, r *http.Request, into any, limit int64) bool {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		writeError(w, http.StatusUnsupportedMediaType, "the body must be application/json")
 		return false
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	err := dec.Decode(into)
 	if err == nil && dec.Decode(&struct{}{}) != io.EOF {

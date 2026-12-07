@@ -9,19 +9,22 @@ import (
 
 // Audit actions.
 const (
-	ActionLogin          = "login"
-	ActionLogout         = "logout"
-	ActionPasswordChange = "password.change"
-	ActionRelease        = "message.release"
-	ActionDelete         = "message.delete"
-	ActionContextUpdate  = "context.update"
-	ActionContextReset   = "context.reset"
-	ActionUserCreate     = "user.create"
-	ActionUserRole       = "user.role"
-	ActionUserDisable    = "user.disable"
-	ActionUserEnable     = "user.enable"
-	ActionUserPassword   = "user.password"
-	ActionUserDelete     = "user.delete"
+	ActionLogin           = "login"
+	ActionLogout          = "logout"
+	ActionPasswordChange  = "password.change"
+	ActionRelease         = "message.release"
+	ActionDelete          = "message.delete"
+	ActionContextUpdate   = "context.update"
+	ActionContextReset    = "context.reset"
+	ActionUserCreate      = "user.create"
+	ActionUserRole        = "user.role"
+	ActionUserDisable     = "user.disable"
+	ActionUserEnable      = "user.enable"
+	ActionUserPassword    = "user.password"
+	ActionUserDelete      = "user.delete"
+	ActionBlocklistAdd    = "blocklist.add"
+	ActionBlocklistUpdate = "blocklist.update"
+	ActionBlocklistDelete = "blocklist.delete"
 )
 
 // AuditActions lists every action, for the API's filter.
@@ -29,6 +32,7 @@ var AuditActions = []string{
 	ActionLogin, ActionLogout, ActionPasswordChange, ActionRelease, ActionDelete,
 	ActionContextUpdate, ActionContextReset, ActionUserCreate, ActionUserRole,
 	ActionUserDisable, ActionUserEnable, ActionUserPassword, ActionUserDelete,
+	ActionBlocklistAdd, ActionBlocklistUpdate, ActionBlocklistDelete,
 }
 
 // Audit results.

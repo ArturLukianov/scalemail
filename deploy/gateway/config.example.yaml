@@ -68,6 +68,20 @@ context:
   # a mailbox (free mail, large shared SaaS senders).
   trusted_domains: []
 
+# Blocked senders shipped with the deployment, matched by the blocklist
+# plugin against the envelope sender and the From, Sender and Reply-To
+# addresses. A domain covers its subdomains. They show in the console as
+# read-only; operators add their own there. kind (address or domain) is
+# taken from the value when left out; action is reject (the default, 550 in
+# the SMTP session) or quarantine; expires is optional. Own domains and
+# public suffixes are refused.
+blocklist: []
+#  - value: billing@invoices-secure.example
+#    note: invoice fraud, ticket 4711
+#  - value: bulk-promo.example
+#    action: quarantine
+#    expires: 2027-06-30T00:00:00Z
+
 plugins:
   # --- extract: take artifacts out of the message -------------------------
   - name: mime
@@ -87,6 +101,20 @@ plugins:
     builtin: normalize-idn # punycode, case, trailing dots, confusables
     phase: normalize
     enabled: false
+
+  # --- cheap: local data only ------------------------------------------------
+  # Blocked senders (Policy > Blocklist, and the blocklist: block above). It
+  # runs first so that a blocked sender is rejected before the network and
+  # expensive phases. allow_blocking is what lets a match reject or
+  # quarantine; without it the finding only adds its score. Authenticated
+  # submissions are not checked unless check_outbound is true.
+  - name: blocklist
+    type: builtin
+    builtin: blocklist
+    phase: cheap
+    allow_blocking: true
+    # settings:
+    #   check_outbound: false
 
   # --- network: DNS and cached remote data -----------------------------------
   - name: auth

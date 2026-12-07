@@ -1,14 +1,18 @@
 import * as React from "react"
-import { ArchiveRestoreIcon, DownloadIcon, Trash2Icon } from "lucide-react"
+import { Link } from "react-router"
+import { ArchiveRestoreIcon, DownloadIcon, ShieldBanIcon, Trash2Icon } from "lucide-react"
 
 import { useMe } from "@/api/auth"
 import type { MessageDetail } from "@/api/client"
 import { useMessage, usePolicy, useQuarantineAction } from "@/api/hooks"
+import { BlockSender } from "@/components/blocklist"
 import { Confirm } from "@/components/confirm"
 import { MessageDetailView } from "@/components/message-detail"
 import { ErrorState, LoadingBlock } from "@/components/states"
 import { useToast } from "@/components/toast"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { entryIds } from "@/lib/blocklist"
+import { parseAddress } from "@/lib/format"
 
 function Actions({ m }: { m: MessageDetail }) {
   const action = useQuarantineAction()
@@ -92,5 +96,27 @@ export function MessageView({ id }: { id: string }) {
     )
   }
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-  return <MessageDetailView message={q.data} thresholds={policy.data?.thresholds} actions={<Actions m={q.data} />} />
+  const m = q.data
+  return (
+    <MessageDetailView
+      message={m}
+      thresholds={policy.data?.thresholds}
+      actions={<Actions m={m} />}
+      senderAction={<BlockSender from={parseAddress(m.header_from).address} envelope={m.envelope.mail_from ?? m.mail_from} />}
+      findingExtra={(f) => f.rule_id === "BLOCK-SENDER" && <BlockEntryLinks ids={m.annotations["blocklist.entries"]} />}
+    />
+  )
+}
+
+/** Links from a BLOCK-SENDER finding to the entries it matched (IDs from the built-in plugin). */
+function BlockEntryLinks({ ids }: { ids?: string }) {
+  return entryIds(ids).map((id) => (
+    <Link
+      key={id}
+      to={`/policy/blocklist?id=${id}`}
+      className="inline-flex h-6 items-center gap-1 rounded-md bg-tone-red-bg px-2 text-xs font-medium text-tone-red hover:underline"
+    >
+      <ShieldBanIcon className="size-3" /> entry {id}
+    </Link>
+  ))
 }

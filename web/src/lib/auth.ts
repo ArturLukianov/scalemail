@@ -16,6 +16,9 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   "user.enable": "User enable",
   "user.password": "Password reset",
   "user.delete": "User delete",
+  "blocklist.add": "Blocklist add",
+  "blocklist.update": "Blocklist change",
+  "blocklist.delete": "Blocklist delete",
 }
 
 /** Where to go after signing in: a path of this console, never another site. */

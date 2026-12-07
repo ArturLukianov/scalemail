@@ -117,7 +117,7 @@ func sqliteDSN(dsn string) string {
 func (s *DB) migrate(ctx context.Context) error {
 	err := s.db.WithContext(ctx).AutoMigrate(
 		&Message{}, &Finding{}, &Artifact{}, &PluginRun{}, &RunMetric{}, &QuarantineEntry{}, &OrgContextVersion{},
-		&User{}, &Session{}, &AuditEntry{},
+		&User{}, &Session{}, &AuditEntry{}, &BlocklistEntry{},
 	)
 	if err != nil {
 		return fmt.Errorf("store: migrate: %w", err)
@@ -189,6 +189,11 @@ func (s *DB) PurgeBefore(ctx context.Context, t time.Time) (int64, error) {
 			return err
 		}
 		if err := deleteMessages(tx, ids); err != nil {
+			return err
+		}
+		// Blocklist entries that expired before t: they have not matched
+		// since, and the list shows them as expired until now.
+		if err := tx.Where("expires_at < ?", dbTime(t)).Delete(&BlocklistEntry{}).Error; err != nil {
 			return err
 		}
 		return tx.Where("held_at < ? AND state <> ?", dbTime(t), StateHeld).Delete(&QuarantineEntry{}).Error

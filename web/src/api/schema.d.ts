@@ -452,7 +452,7 @@ export interface paths {
         };
         /**
          * The audit log, newest first
-         * @description Sign-ins (successful, failed and throttled; never the password), sign-outs, password changes, quarantine releases and deletions, company context changes and every user management action.
+         * @description Sign-ins (successful, failed and throttled; never the password), sign-outs, password changes, quarantine releases and deletions, company context changes, blocklist additions, changes and deletions, and every user management action.
          */
         get: {
             parameters: {
@@ -1214,6 +1214,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/blocklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List blocklist entries, newest first
+         * @description Expired entries stay listed (expired true) until the retention job deletes them; they no longer match. Entries of source config come from the configuration file and are read-only.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Substring of the value or the note */
+                    q?: string;
+                    kind?: components["schemas"]["BlocklistKind"];
+                    action?: components["schemas"]["BlocklistAction"];
+                    state?: "active" | "expired";
+                    source?: "console" | "config";
+                    limit?: number;
+                    /** @description next_cursor of the previous page */
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One page */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["BlocklistEntry"][];
+                            /** @description Entries matching the filter on all pages */
+                            total: number;
+                            /** @description Absent on the last page */
+                            next_cursor?: string;
+                            max_entries: number;
+                        };
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        /**
+         * Block a sender address or domain
+         * @description The value is normalised (lower case, domain in punycode); a domain covers its subdomains. Public suffixes, bare top-level domains and invalid values get 400. The organisation's own domains, and addresses in them, get 409 with needs_force false. A domain that is, covers or lies under a trusted, partner or service domain of the company context gets 409 with needs_force true; an administrator may repeat the request with force true. force from a lower role gets 403. A value already listed gets 409 with entry_id. Applies from the next message without a restart. Audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BlocklistInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlocklistEntry"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["BlocklistConflict"];
+                415: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blocklist/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Block a pasted list of addresses and domains
+         * @description text holds one value per line (commas, semicolons and spaces also separate; '#' starts a comment), at most 1000 values and 60 KiB. Each value gets the same action, note and expiry. Invalid, refused and already listed values are skipped with the reason; the others are added together, or none when the list would exceed its limit (409). Each added value is audited.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BlocklistBulkInput"];
+                };
+            };
+            responses: {
+                /** @description What was added and what was skipped */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            added: components["schemas"]["BlocklistEntry"][];
+                            skipped: {
+                                value: string;
+                                error: string;
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Error"];
+                415: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blocklist/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The active entries that cover addresses or domains
+         * @description From the list in force (the plugin's snapshot). An address matches its address entry and the entries of its domain and parent domains.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description An address or a domain; 1 to 10 times */
+                    value: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One result per value, in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                value: string;
+                                entries: components["schemas"]["BlocklistEntry"][];
+                            }[];
+                        };
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blocklist/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** One entry */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The entry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlocklistEntry"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete an entry
+         * @description Entries of source config get 409. Audited with the value.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Change the action, note or expiry of an entry
+         * @description expires_at null removes the expiry. Entries of source config get 409. Audited with the changes.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BlocklistPatch"];
+                };
+            };
+            responses: {
+                /** @description The entry */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlocklistEntry"];
+                    };
+                };
+                400: components["responses"]["Error"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["Error"];
+                409: components["responses"]["Error"];
+                415: components["responses"]["Error"];
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1240,7 +1540,7 @@ export interface components {
             last_login_at?: string;
         };
         /** @enum {string} */
-        AuditAction: "login" | "logout" | "password.change" | "message.release" | "message.delete" | "context.update" | "context.reset" | "user.create" | "user.role" | "user.disable" | "user.enable" | "user.password" | "user.delete";
+        AuditAction: "login" | "logout" | "password.change" | "message.release" | "message.delete" | "context.update" | "context.reset" | "user.create" | "user.role" | "user.disable" | "user.enable" | "user.password" | "user.delete" | "blocklist.add" | "blocklist.update" | "blocklist.delete";
         AuditEntry: {
             id: number;
             /** Format: date-time */
@@ -1254,6 +1554,64 @@ export interface components {
             result: "success" | "failure" | "throttled";
             client_ip?: string;
             detail?: string;
+        };
+        /** @enum {string} */
+        BlocklistKind: "address" | "domain";
+        /** @enum {string} */
+        BlocklistAction: "reject" | "quarantine";
+        BlocklistInput: {
+            /** @description An address or a domain; "@example.test" and "*.example.test" mean the domain */
+            value: string;
+            kind?: components["schemas"]["BlocklistKind"];
+            action?: components["schemas"]["BlocklistAction"];
+            note?: string;
+            /**
+             * Format: date-time
+             * @description Must be in the future
+             */
+            expires_at?: string;
+            /** @description Administrators only; accepts a trusted */
+            force?: boolean;
+        };
+        BlocklistBulkInput: {
+            text: string;
+            kind?: components["schemas"]["BlocklistKind"];
+            action?: components["schemas"]["BlocklistAction"];
+            note?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            /** @description Administrators only */
+            force?: boolean;
+        };
+        BlocklistPatch: {
+            action?: components["schemas"]["BlocklistAction"];
+            note?: string;
+            /** Format: date-time */
+            expires_at?: string | null;
+        };
+        BlocklistEntry: {
+            id: number;
+            kind: components["schemas"]["BlocklistKind"];
+            /** @description Normalised */
+            value: string;
+            /** @description The value with the domain in Unicode */
+            display: string;
+            action: components["schemas"]["BlocklistAction"];
+            note: string;
+            /** @enum {string} */
+            source: "console" | "config";
+            /** Format: date-time */
+            expires_at?: string;
+            expired: boolean;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Messages matched; counted in memory and written every few seconds */
+            hits: number;
+            /** Format: date-time */
+            last_hit_at?: string;
         };
         /** @enum {string} */
         Disposition: "accept" | "tag" | "quarantine" | "reject" | "tempfail";
@@ -1634,6 +1992,19 @@ export interface components {
             content: {
                 "application/json": {
                     error: string;
+                };
+            };
+        };
+        /** @description The value is refused (own domain), needs force (trusted, partner or service domain), or is already listed (entry_id) */
+        BlocklistConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    error: string;
+                    needs_force: boolean;
+                    entry_id?: number;
                 };
             };
         };

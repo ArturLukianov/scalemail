@@ -349,7 +349,7 @@ export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Th
   )
 }
 
-export function SenderCard({ m }: { m: MessageDetail }) {
+export function SenderCard({ m, action }: { m: MessageDetail; action?: React.ReactNode }) {
   const shown = parseAddress(m.header_from ?? header(m, "From"))
   const envelope = m.envelope.mail_from ?? m.mail_from
   const replyTo = header(m, "Reply-To")
@@ -390,6 +390,7 @@ export function SenderCard({ m }: { m: MessageDetail }) {
         >
           {shown.address || "-"}
         </span>
+        {action}
         {auth.length > 0 && (
           <span className="ml-auto flex flex-wrap gap-1.5">
             {auth.map(([k, v]) => (
@@ -433,7 +434,15 @@ export function SenderCard({ m }: { m: MessageDetail }) {
 
 // ---- findings (audit-log style) -----------------------------------------------
 
-export function FindingsSection({ m, counts }: { m: MessageDetail; counts: Map<string, number> }) {
+export function FindingsSection({
+  m,
+  counts,
+  extra,
+}: {
+  m: MessageDetail
+  counts: Map<string, number>
+  extra?: (f: Finding) => React.ReactNode
+}) {
   const { active, setActive, selected, select } = useHighlight()
   const byId = React.useMemo(() => new Map(m.artifacts.map((a) => [a.id, a])), [m.artifacts])
   const groups = React.useMemo(() => {
@@ -512,6 +521,7 @@ export function FindingsSection({ m, counts }: { m: MessageDetail; counts: Map<s
                             action={f.action}
                           </Chip>
                         )}
+                        {extra?.(f)}
                         {n > 0 && (
                           <button
                             type="button"
@@ -930,10 +940,16 @@ export function MessageDetailView({
   message: m,
   thresholds,
   actions,
+  senderAction,
+  findingExtra,
 }: {
   message: MessageDetail
   thresholds?: Thresholds
   actions?: React.ReactNode
+  /** Beside the sender, e.g. blocking it. */
+  senderAction?: React.ReactNode
+  /** Beside a finding's rule ID, e.g. a link to what it matched. */
+  findingExtra?: (f: Finding) => React.ReactNode
 }) {
   const findings = React.useMemo(() => new Map(m.findings.map((f, i) => [String(i), f])), [m.findings])
   const [active, setActive] = React.useState<string | null>(null)
@@ -987,9 +1003,9 @@ export function MessageDetailView({
         </div>
         <div className="grid items-start gap-3 @5xl:grid-cols-[3fr_2fr]">
           <ScoreCard m={m} thresholds={thresholds} />
-          <SenderCard m={m} />
+          <SenderCard m={m} action={senderAction} />
         </div>
-        <FindingsSection m={m} counts={counts} />
+        <FindingsSection m={m} counts={counts} extra={findingExtra} />
         <HeadersSection headers={m.headers} needles={needles} headerKeys={headerKeys} />
         <BodySection body={m.body_text} needles={needles} />
         <ArtifactsSection artifacts={m.artifacts} />
