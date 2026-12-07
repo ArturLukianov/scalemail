@@ -1,13 +1,8 @@
 import type { BlocklistKind } from "@/api/client"
 
-export const EXPIRY_OPTIONS = [
-  { value: "never", label: "Never" },
-  { value: "1", label: "1 day" },
-  { value: "7", label: "7 days" },
-  { value: "30", label: "30 days" },
-  { value: "90", label: "90 days" },
-] as const
-export type Expiry = (typeof EXPIRY_OPTIONS)[number]["value"]
+/** Expiry choices: never, or a number of days from now. */
+export const EXPIRY_OPTIONS = ["never", "1", "7", "30", "90"] as const
+export type Expiry = (typeof EXPIRY_OPTIONS)[number]
 
 /** The expiry time for a choice, or undefined for never. */
 export function expiryTime(e: Expiry, now = Date.now()): string | undefined {

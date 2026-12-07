@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link } from "react-router"
 import { ArchiveRestoreIcon, DownloadIcon, ShieldBanIcon, Trash2Icon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { useMe } from "@/api/auth"
 import type { MessageDetail } from "@/api/client"
@@ -15,6 +16,7 @@ import { entryIds } from "@/lib/blocklist"
 import { parseAddress } from "@/lib/format"
 
 function Actions({ m }: { m: MessageDetail }) {
+  const { t } = useTranslation()
   const action = useQuarantineAction()
   const toast = useToast()
   const [confirm, setConfirm] = React.useState<"release" | "delete" | null>(null)
@@ -26,8 +28,12 @@ function Actions({ m }: { m: MessageDetail }) {
     action.mutate(
       { id: m.id, action: kind },
       {
-        onSuccess: () => toast("success", kind === "release" ? "Message released." : "Message deleted."),
-        onError: (e) => toast("error", `${kind === "release" ? "Release" : "Delete"} failed: ${e.message}`),
+        onSuccess: () => toast("success", kind === "release" ? t("message.released") : t("message.deleted")),
+        onError: (e) =>
+          toast(
+            "error",
+            kind === "release" ? t("message.releaseFailed", { error: e.message }) : t("message.deleteFailed", { error: e.message })
+          ),
       }
     )
 
@@ -41,38 +47,37 @@ function Actions({ m }: { m: MessageDetail }) {
         href={`/api/messages/${encodeURIComponent(m.id)}/raw`}
         download
       >
-        <DownloadIcon /> Original
+        <DownloadIcon /> {t("message.original")}
       </a>
       {operate && held && (
         <Button size="sm" variant="outline" disabled={action.isPending} onClick={() => setConfirm("release")}>
-          <ArchiveRestoreIcon /> Release
+          <ArchiveRestoreIcon /> {t("common.release")}
         </Button>
       )}
       {operate && (
         <Button size="sm" variant="destructive" disabled={action.isPending} onClick={() => setConfirm("delete")}>
-          <Trash2Icon /> Delete
+          <Trash2Icon /> {t("common.delete")}
         </Button>
       )}
       <Confirm
         open={confirm === "release"}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title="Release this message?"
-        confirmLabel="Release"
+        title={t("message.releaseTitle")}
+        confirmLabel={t("common.release")}
         onConfirm={() => act("release")}
       >
-        It is delivered to {m.rcpt_to.length === 1 ? "its recipient" : `its ${m.rcpt_to.length} recipients`} through
-        the mail server. Score {m.score}, {m.findings_count} finding{m.findings_count === 1 ? "" : "s"}.
+        {t("message.releaseTo", { count: m.rcpt_to.length })}{" "}
+        {t("message.releaseScore", { score: m.score, count: m.findings_count })}
       </Confirm>
       <Confirm
         open={confirm === "delete"}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title="Delete this message for good?"
-        confirmLabel="Delete"
+        title={t("message.deleteTitle")}
+        confirmLabel={t("common.delete")}
         destructive
         onConfirm={() => act("delete")}
       >
-        The stored original is removed and can no longer be released or downloaded. The record of what the gateway
-        found is kept.
+        {t("message.deleteText")}
       </Confirm>
     </>
   )
@@ -110,13 +115,15 @@ export function MessageView({ id }: { id: string }) {
 
 /** Links from a BLOCK-SENDER finding to the entries it matched (IDs from the built-in plugin). */
 function BlockEntryLinks({ ids }: { ids?: string }) {
+  const { t } = useTranslation()
   return entryIds(ids).map((id) => (
     <Link
       key={id}
       to={`/policy/blocklist?id=${id}`}
       className="inline-flex h-6 items-center gap-1 rounded-md bg-tone-red-bg px-2 text-xs font-medium text-tone-red hover:underline"
     >
-      <ShieldBanIcon className="size-3" /> entry {id}
+      <ShieldBanIcon className="size-3" /> {t("message.entry", { id })}
+
     </Link>
   ))
 }

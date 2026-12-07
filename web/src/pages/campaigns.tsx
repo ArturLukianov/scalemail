@@ -1,6 +1,7 @@
-import { BlockSender } from "@/components/blocklist"
 import * as React from "react"
 import { Link } from "react-router"
+import type { TFunction } from "i18next"
+import { useTranslation } from "react-i18next"
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -17,24 +18,27 @@ import {
 import type { Campaign, CampaignDetail, Technique, Window } from "@/api/client"
 import { useCampaign, useCampaigns } from "@/api/hooks"
 import { Chip, DispositionBadge, StateBadge } from "@/components/badges"
+import { BlockSender } from "@/components/blocklist"
 import { DefangedDomain } from "@/components/defanged"
 import { FacetMenu, FilterBar, RefreshButton, ResetFilters, SearchInput } from "@/components/filters"
 import { Page, PageHeader, SidePanel } from "@/components/page"
 import { EmptyState, ErrorState, LoadingBlock, LoadingRows } from "@/components/states"
 import { TechniqueChip } from "@/components/techniques"
-import { TECHNIQUE_ORDER, TECHNIQUES } from "@/lib/techniques"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { WindowPicker } from "@/components/window-picker"
 import { useOpenItem, useParam } from "@/hooks/use-param"
 import { useWindow } from "@/hooks/use-window"
+import { rich, slot } from "@/i18n/rich"
+import { describeCampaign } from "@/lib/campaign-text"
 import { fmtDateTime, fmtInt, fmtRelative, parseAddress } from "@/lib/format"
+import { TECHNIQUE_ORDER } from "@/lib/techniques"
 import { cn } from "@/lib/utils"
 
 const FILTER_KEYS = ["q", "technique", "got"] as const
 
-type Row = Campaign & { rank: number }
+type Row = Campaign & { rank: number; text: string }
 
 const SORTS = {
   risk: (a: Row, b: Row) => a.rank - b.rank,
@@ -72,7 +76,7 @@ function SortHead({
       <button
         type="button"
         onClick={() => onSort(k)}
-        className={cn("inline-flex items-center gap-1 hover:text-foreground", on && "text-foreground")}
+        className={cn("inline-flex items-center gap-1 whitespace-nowrap hover:text-foreground", on && "text-foreground")}
       >
         {children}
         <Icon className={cn("size-3", !on && "opacity-40")} />
@@ -83,7 +87,8 @@ function SortHead({
 
 /** Who sent it: the first sender, and how many more. Attacker text, shown as text. */
 function SenderLine({ c }: { c: Campaign }) {
-  const first = c.senders[0] ?? c.sender_domains[0] ?? "unknown sender"
+  const { t } = useTranslation()
+  const first = c.senders[0] ?? c.sender_domains[0] ?? t("campaigns.unknownSender")
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
       <span className="truncate font-mono text-[13px] font-semibold">{first}</span>
@@ -95,11 +100,16 @@ function SenderLine({ c }: { c: Campaign }) {
 }
 
 export function GotThrough({ c }: { c: Campaign }) {
+  const { t } = useTranslation()
   if (!c.got_through) return null
   return (
-    <Chip tone="red" title={`${c.counts.delivered} delivered, ${c.counts.tagged} tagged`} className="h-5 px-1.5 text-[11px]">
+    <Chip
+      tone="red"
+      title={t("campaigns.gotThroughTitle", { delivered: c.counts.delivered, tagged: c.counts.tagged })}
+      className="h-5 px-1.5 text-[11px]"
+    >
       <MailWarningIcon className="size-3" />
-      {fmtInt(c.got_through)} got through
+      {t("campaigns.gotThrough", { count: c.got_through })}
     </Chip>
   )
 }
@@ -126,6 +136,11 @@ function Section({
 
 const listClass = "flex flex-col divide-y overflow-hidden rounded-lg border bg-row"
 
+function techniqueList(t: TFunction, list: Technique[]) {
+  return list.map((x) => t(`technique.${x}`, { defaultValue: x })).join(", ")
+}
+
+
 /**
  * One sender of the campaign. The row keeps a slot on the right for
  * actions on the sender (the blocklist adds "Block sender" there).
@@ -140,19 +155,22 @@ function SenderRow({ address, actions }: { address: string; actions?: React.Reac
 }
 
 function Counts({ c }: { c: Campaign }) {
+  const { t } = useTranslation()
   const cells: [string, number, string?][] = [
-    ["Messages", c.messages],
-    ["Recipients", c.recipients],
-    ["Delivered", c.counts.delivered, c.counts.delivered ? "text-tone-red" : undefined],
-    ["Tagged", c.counts.tagged, c.counts.tagged ? "text-tone-amber" : undefined],
-    ["Quarantined", c.counts.quarantined],
-    ["Rejected", c.counts.rejected],
+    [t("campaigns.counts.messages"), c.messages],
+    [t("campaigns.counts.recipients"), c.recipients],
+    [t("campaigns.counts.delivered"), c.counts.delivered, c.counts.delivered ? "text-tone-red" : undefined],
+    [t("campaigns.counts.tagged"), c.counts.tagged, c.counts.tagged ? "text-tone-amber" : undefined],
+    [t("campaigns.counts.quarantined"), c.counts.quarantined],
+    [t("campaigns.counts.rejected"), c.counts.rejected],
   ]
   return (
     <div className="grid grid-cols-3 gap-2 @lg:grid-cols-6">
       {cells.map(([label, n, tone]) => (
         <div key={label} className="flex min-w-0 flex-col gap-0.5 rounded-md border px-3 py-2">
-          <span className="text-xs text-muted-foreground">{label}</span>
+          <span className="truncate text-xs text-muted-foreground" title={label}>
+            {label}
+          </span>
           <span className={cn("text-xl tabular-nums", tone)}>{fmtInt(n)}</span>
         </div>
       ))}
@@ -161,6 +179,7 @@ function Counts({ c }: { c: Campaign }) {
 }
 
 function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
+  const { t } = useTranslation()
   const q = useCampaign(c.id, win)
   const d: CampaignDetail | undefined = q.data
   return (
@@ -172,23 +191,23 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
             <TechniqueChip key={t} value={t} />
           ))}
         </div>
-        <h2 className="text-lg leading-snug font-medium break-words">{c.description}</h2>
+        <h2 className="text-lg leading-snug font-medium break-words">{describeCampaign(c, t)}</h2>
         <div className="text-xs text-muted-foreground">
-          {fmtDateTime(c.first_seen)} to {fmtDateTime(c.last_seen)}
-          {c.held > 0 && <> · {fmtInt(c.held)} held now</>}
+          {t("campaigns.span", { from: fmtDateTime(c.first_seen), to: fmtDateTime(c.last_seen) })}
+          {c.held > 0 && <> · {t("campaigns.heldNow", { count: c.held })}</>}
         </div>
       </div>
       <Counts c={c} />
 
       <div className="grid gap-5 @2xl:grid-cols-2">
-        <Section title="Senders" icon={UserRoundIcon} count={c.senders_total}>
+        <Section title={t("campaigns.senders")} icon={UserRoundIcon} count={c.senders_total}>
           <ul className={listClass}>
             {c.senders.map((s) => (
               <SenderRow key={s} address={s} actions={<BlockSender from={s} />} />
             ))}
             {c.senders_total > c.senders.length && (
               <li className="px-3 py-1.5 text-xs text-muted-foreground">
-                {fmtInt(c.senders_total - c.senders.length)} more
+                {t("campaigns.more", { count: c.senders_total - c.senders.length })}
               </li>
             )}
           </ul>
@@ -202,7 +221,7 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
             </div>
           )}
         </Section>
-        <Section title="Link domains" icon={GlobeIcon} count={c.link_domains_total}>
+        <Section title={t("campaigns.linkDomains")} icon={GlobeIcon} count={c.link_domains_total}>
           {c.link_domains.length ? (
             <ul className={listClass}>
               {c.link_domains.map((s) => (
@@ -212,20 +231,24 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
               ))}
             </ul>
           ) : (
-            <span className="text-sm text-muted-foreground">none</span>
+            <span className="text-sm text-muted-foreground">{t("common.none")}</span>
           )}
           {(c.lookalikes.length > 0 || c.newest_domain) && (
             <ul className="mt-2 flex flex-col gap-1 text-sm">
               {c.lookalikes.map((l) => (
-                <li key={l.domain + l.imitates}>
-                  <span className="font-mono">{l.domain}</span> <span className="text-muted-foreground">imitates</span>{" "}
-                  <span className="font-mono">{l.imitates}</span>
+                <li key={l.domain + l.imitates} className="text-muted-foreground">
+                  {rich(t("campaigns.imitates", { domain: slot("d"), imitates: slot("i") }), {
+                    d: <span className="font-mono text-foreground">{l.domain}</span>,
+                    i: <span className="font-mono text-foreground">{l.imitates}</span>,
+                  })}
                 </li>
               ))}
               {c.newest_domain && (
                 <li>
                   <span className="font-mono">{c.newest_domain.domain}</span>{" "}
-                  <span className="text-muted-foreground">registered {fmtInt(c.newest_domain.age_days)} days ago</span>
+                  <span className="text-muted-foreground">
+                    {t("campaigns.registered", { count: c.newest_domain.age_days })}
+                  </span>
                 </li>
               )}
             </ul>
@@ -233,17 +256,17 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
         </Section>
       </div>
 
-      <Section title="Subjects" icon={TextQuoteIcon} count={c.subjects.length}>
+      <Section title={t("campaigns.subjects")} icon={TextQuoteIcon} count={c.subjects.length}>
         <ul className={listClass}>
           {c.subjects.map((s) => (
             <li key={s} className="px-3 py-1.5 text-sm break-words">
-              {s || <span className="text-muted-foreground italic">(no subject)</span>}
+              {s || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section title="Rules" icon={ListChecksIcon} count={c.rules.length}>
+      <Section title={t("campaigns.rules")} icon={ListChecksIcon} count={c.rules.length}>
         <ul className={listClass}>
           {c.rules.map((r) => (
             <li key={r.rule_id}>
@@ -259,7 +282,7 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
         </ul>
       </Section>
 
-      <Section title="Messages" icon={InboxIcon} count={c.messages}>
+      <Section title={t("campaigns.messages")} icon={InboxIcon} count={c.messages}>
         {q.isPending ? (
           <LoadingBlock className="h-32" />
         ) : q.isError ? (
@@ -275,7 +298,7 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
                     className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 hover:bg-row-hover"
                   >
                     <span className="truncate text-sm">
-                      {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+                      {m.subject || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
                     </span>
                     <span className="flex items-center gap-1 justify-self-end">
                       <span className="mr-1 font-mono text-xs tabular-nums">{m.score}</span>
@@ -283,9 +306,7 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
                       <StateBadge value={m.state} />
                     </span>
                     <span className="truncate font-mono text-[11px] text-muted-foreground">
-                      {from.address || m.mail_from || "<>"}
-                      {" to "}
-                      {m.rcpt_to.join(", ")}
+                      {t("campaigns.messageLine", { from: from.address || m.mail_from || "<>", to: m.rcpt_to.join(", ") })}
                     </span>
                     <span className="justify-self-end text-[11px] text-muted-foreground" title={fmtDateTime(m.received_at)}>
                       {fmtRelative(m.received_at)}
@@ -301,8 +322,9 @@ function CampaignPanel({ c, win }: { c: Campaign; win: Window }) {
   )
 }
 
-function matches(c: Campaign, t: string) {
+function matches(c: Row, t: string) {
   return (
+    c.text.toLowerCase().includes(t) ||
     c.description.toLowerCase().includes(t) ||
     c.senders.some((s) => s.includes(t)) ||
     c.sender_domains.some((s) => s.includes(t)) ||
@@ -313,6 +335,7 @@ function matches(c: Campaign, t: string) {
 }
 
 export function CampaignsPage() {
+  const { t } = useTranslation()
   const [win, setWin] = useWindow()
   const q = useCampaigns(win)
   const [params, set] = useParam()
@@ -330,8 +353,8 @@ export function CampaignsPage() {
   const commitQ = React.useCallback((v: string) => set({ q: v.trim() || undefined }), [set])
 
   const all: Row[] = React.useMemo(
-    () => (q.data?.items ?? []).map((c, i, a) => ({ ...c, rank: a.length - i })),
-    [q.data]
+    () => (q.data?.items ?? []).map((c, i, a) => ({ ...c, rank: a.length - i, text: describeCampaign(c, t) })),
+    [q.data, t]
   )
   const present = TECHNIQUE_ORDER.filter((t) => all.some((c) => c.techniques.includes(t)))
   const rows = React.useMemo(() => {
@@ -349,21 +372,21 @@ export function CampaignsPage() {
     <Page
       aside={
         openId && (
-          <SidePanel label="Campaign" title="Campaign" onClose={() => open(undefined)}>
+          <SidePanel label={t("campaigns.campaign")} title={t("campaigns.campaign")} onClose={() => open(undefined)}>
             {openCampaign ? (
               <CampaignPanel c={openCampaign} win={win} />
             ) : q.isPending ? (
               <LoadingBlock />
             ) : (
-              <EmptyState title="No such campaign">Not in this window.</EmptyState>
+              <EmptyState title={t("campaigns.noSuch")}>{t("campaigns.notInWindow")}</EmptyState>
             )}
           </SidePanel>
         )
       }
     >
       <PageHeader
-        crumbs={[{ label: "Overview", to: "/" }, { label: "Campaigns" }]}
-        title="Campaigns"
+        crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.campaigns") }]}
+        title={t("campaigns.title")}
         actions={<WindowPicker value={win} onChange={setWin} />}
       />
       <FilterBar
@@ -371,16 +394,25 @@ export function CampaignsPage() {
           <>
             {!!all.length && (
               <span className="text-sm whitespace-nowrap text-muted-foreground">
-                {rows.length === all.length ? `${fmtInt(all.length)} campaigns` : `${fmtInt(rows.length)} of ${fmtInt(all.length)}`}
+                {rows.length === all.length
+                  ? t("campaigns.count", { count: all.length })
+                  : t("common.shownOf", { shown: rows.length, total: all.length })}
               </span>
             )}
             <RefreshButton keys={[["campaigns"]]} />
           </>
         }
-        search={<SearchInput value={text} onCommit={commitQ} placeholder="Search sender, domain, subject or rule" label="Filter campaigns" />}
+        search={
+          <SearchInput
+            value={text}
+            onCommit={commitQ}
+            placeholder={t("campaigns.searchPlaceholder")}
+            label={t("campaigns.searchLabel")}
+          />
+        }
       >
         <FacetMenu
-          label="Technique"
+          label={t("campaigns.technique")}
           value={technique}
           onChange={(v) => set({ technique: v })}
           options={present.map((t) => ({ value: t, label: <TechniqueChip value={t} /> }))}
@@ -391,7 +423,7 @@ export function CampaignsPage() {
           onClick={() => set({ got: got ? undefined : "1" })}
           className={cn(got && "border-active bg-active/10 text-active")}
         >
-          <MailWarningIcon /> Got through
+          <MailWarningIcon /> {t("campaigns.gotThroughFilter")}
         </Button>
         <ResetFilters count={active} onReset={reset} />
       </FilterBar>
@@ -400,33 +432,33 @@ export function CampaignsPage() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !rows.length ? (
-        <EmptyState title={all.length ? "No campaign matches" : "No campaigns"} icon={MegaphoneIcon} />
+        <EmptyState title={all.length ? t("campaigns.noMatch") : t("campaigns.empty")} icon={MegaphoneIcon} />
       ) : (
         <Table>
           <TableHeader>
             <tr>
               <SortHead k="risk" sort={sort} dir={dir} onSort={sortBy} className="w-full">
-                Campaign
+                {t("campaigns.col.campaign")}
               </SortHead>
-              {wide && <TableHead className="w-64">Techniques</TableHead>}
+              {wide && <TableHead className="w-64">{t("campaigns.col.techniques")}</TableHead>}
               <SortHead k="messages" sort={sort} dir={dir} onSort={sortBy} className="w-20 [&>button]:float-right">
-                Msgs
+                {t("campaigns.col.messages")}
               </SortHead>
               <SortHead k="got" sort={sort} dir={dir} onSort={sortBy} className="w-24 [&>button]:float-right">
-                Through
+                {t("campaigns.col.through")}
               </SortHead>
               {wide && (
                 <SortHead k="blocked" sort={sort} dir={dir} onSort={sortBy} className="w-24 [&>button]:float-right">
-                  Blocked
+                  {t("campaigns.col.blocked")}
                 </SortHead>
               )}
               {wide && (
                 <SortHead k="recipients" sort={sort} dir={dir} onSort={sortBy} className="w-20 [&>button]:float-right">
-                  Rcpts
+                  {t("campaigns.col.recipients")}
                 </SortHead>
               )}
               <SortHead k="last" sort={sort} dir={dir} onSort={sortBy} className="w-28">
-                Last seen
+                {t("campaigns.col.lastSeen")}
               </SortHead>
             </tr>
           </TableHeader>
@@ -443,7 +475,12 @@ export function CampaignsPage() {
                 >
                   <TableCell className="max-w-0 py-2">
                     <SenderLine c={c} />
-                    <div className={cn("mt-0.5 text-sm text-label", wide ? "truncate" : "line-clamp-2")}>{c.description}</div>
+                    <div
+                      className={cn("mt-0.5 text-sm text-label", wide ? "truncate" : "line-clamp-2")}
+                      title={wide ? c.text : undefined}
+                    >
+                      {c.text}
+                    </div>
                     {!wide && c.techniques.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {c.techniques.slice(0, 4).map((t) => (
@@ -459,7 +496,7 @@ export function CampaignsPage() {
                           <TechniqueChip key={t} value={t} />
                         ))}
                         {c.techniques.length > 5 && (
-                          <span className="text-xs text-muted-foreground" title={c.techniques.slice(5).map((t) => TECHNIQUES[t]?.label).join(", ")}>
+                          <span className="text-xs text-muted-foreground" title={techniqueList(t, c.techniques.slice(5))}>
                             +{c.techniques.length - 5}
                           </span>
                         )}

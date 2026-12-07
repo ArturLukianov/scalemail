@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link } from "react-router"
 import { ChevronLeftIcon, ChevronRightIcon, ScrollTextIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { useAudit } from "@/api/auth"
 import { AUDIT_ACTIONS, type AuditAction, type AuditEntry, type AuditQuery } from "@/api/client"
@@ -11,7 +12,6 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/states"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useParam } from "@/hooks/use-param"
-import { ACTION_LABEL } from "@/lib/auth"
 import { fmtDateTime, fmtRelative } from "@/lib/format"
 import type { Tone } from "@/lib/tones"
 
@@ -35,6 +35,7 @@ function Target({ e }: { e: AuditEntry }) {
 }
 
 export function AuditPage() {
+  const { t } = useTranslation()
   const [params, set] = useParam()
   const user = params.get("user") ?? ""
   const actionParam = params.get("action")
@@ -64,16 +65,18 @@ export function AuditPage() {
 
   return (
     <Page>
-      <PageHeader crumbs={[{ label: "Overview", to: "/" }, { label: "Audit log" }]} title="Audit log" />
+      <PageHeader crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.audit") }]} title={t("audit.title")} />
       <FilterBar
-        search={<SearchInput value={user} onCommit={commitUser} placeholder="User name" label="Filter by user" />}
+        search={
+          <SearchInput value={user} onCommit={commitUser} placeholder={t("audit.userPlaceholder")} label={t("audit.userLabel")} />
+        }
         end={<RefreshButton keys={[["audit"]]} />}
       >
         <FacetMenu
-          label="Action"
+          label={t("audit.action")}
           value={action}
           onChange={(v) => set({ action: v })}
-          options={AUDIT_ACTIONS.map((a) => ({ value: a, label: ACTION_LABEL[a] }))}
+          options={AUDIT_ACTIONS.map((a) => ({ value: a, label: t(`audit.actions.${a}`) }))}
         />
         <ResetFilters count={active} onReset={() => set({ user: undefined, action: undefined })} />
       </FilterBar>
@@ -82,19 +85,19 @@ export function AuditPage() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !rows.length ? (
-        <EmptyState title={active ? "No entry matches" : "No entries yet"} icon={ScrollTextIcon} />
+        <EmptyState title={active ? t("audit.noMatch") : t("audit.empty")} icon={ScrollTextIcon} />
       ) : (
         <div className="flex flex-col gap-4">
           <Table>
             <TableHeader>
               <tr>
-                <TableHead className="w-44">Time</TableHead>
-                <TableHead className="w-40">User</TableHead>
-                <TableHead className="w-44">Action</TableHead>
-                <TableHead>Target</TableHead>
-                <TableHead className="w-28">Result</TableHead>
-                <TableHead className="w-40">Client address</TableHead>
-                <TableHead>Detail</TableHead>
+                <TableHead className="w-44">{t("audit.col.time")}</TableHead>
+                <TableHead className="w-40">{t("audit.col.user")}</TableHead>
+                <TableHead className="w-44">{t("audit.col.action")}</TableHead>
+                <TableHead>{t("audit.col.target")}</TableHead>
+                <TableHead className="w-28">{t("audit.col.result")}</TableHead>
+                <TableHead className="w-40">{t("audit.col.client")}</TableHead>
+                <TableHead>{t("audit.col.detail")}</TableHead>
               </tr>
             </TableHeader>
             <TableBody>
@@ -106,12 +109,12 @@ export function AuditPage() {
                   <TableCell className="max-w-40 truncate font-mono text-xs">
                     {e.user || <span className="text-muted-foreground">-</span>}
                   </TableCell>
-                  <TableCell>{ACTION_LABEL[e.action] ?? e.action}</TableCell>
+                  <TableCell>{t(`audit.actions.${e.action}`, { defaultValue: e.action })}</TableCell>
                   <TableCell className="max-w-0 truncate">
                     <Target e={e} />
                   </TableCell>
                   <TableCell>
-                    <Chip tone={RESULT_TONE[e.result] ?? "gray"}>{e.result}</Chip>
+                    <Chip tone={RESULT_TONE[e.result] ?? "gray"}>{t(`audit.result.${e.result}`, { defaultValue: e.result })}</Chip>
                   </TableCell>
                   <TableCell className="font-mono text-xs text-label">{e.client_ip || "-"}</TableCell>
                   <TableCell className="max-w-0 truncate text-muted-foreground" title={e.detail}>
@@ -123,18 +126,20 @@ export function AuditPage() {
           </Table>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <span>
-              Showing {first + 1}-{first + rows.length}
-              {hasNext ? "" : ` of ${first + rows.length}`}
+              {hasNext
+                ? t("common.showing", { from: first + 1, to: first + rows.length })
+                : t("common.showingOf", { from: first + 1, to: first + rows.length, total: first + rows.length })}
             </span>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" disabled={pageIndex === 0} onClick={() => setPage(pageIndex - 1)}>
-                <ChevronLeftIcon /> Previous
+                <ChevronLeftIcon /> {t("common.previous")}
               </Button>
               <span className="flex h-9 min-w-9 items-center justify-center rounded-md border bg-secondary px-2 font-medium text-foreground tabular-nums">
                 {pageIndex + 1}
               </span>
               <Button variant="outline" size="sm" disabled={!hasNext || q.isFetchingNextPage} onClick={() => void next()}>
-                {q.isFetchingNextPage ? "Loading…" : "Next"} <ChevronRightIcon />
+                {q.isFetchingNextPage ? t("common.loadingMore") : t("common.next")} <ChevronRightIcon />
+
               </Button>
             </div>
           </div>

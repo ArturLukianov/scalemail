@@ -1,13 +1,14 @@
+import { useTranslation } from "react-i18next"
+
 import { WINDOWS, type Window } from "@/api/client"
 import { cn } from "@/lib/utils"
 
-const LABEL: Record<Window, string> = { "1h": "1 hour", "24h": "24 hours", "7d": "7 days", "30d": "30 days" }
-
 /** The statistics window as a segmented control. */
 export function WindowPicker({ value, onChange }: { value: Window; onChange: (w: Window) => void }) {
+  const { t } = useTranslation()
   return (
     <fieldset className="inline-flex items-center gap-1 rounded-md bg-segment p-1">
-      <legend className="sr-only">Time window</legend>
+      <legend className="sr-only">{t("window.legend")}</legend>
       {WINDOWS.map((w) => (
         <button
           key={w}
@@ -19,7 +20,7 @@ export function WindowPicker({ value, onChange }: { value: Window; onChange: (w:
             w === value && "bg-segment-active text-foreground shadow-sm"
           )}
         >
-          {LABEL[w]}
+          {t(`window.short.${w}`)}
         </button>
       ))}
     </fieldset>

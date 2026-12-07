@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ArchiveRestoreIcon, Trash2Icon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { useMe } from "@/api/auth"
 import { api, unwrap } from "@/api/client"
@@ -14,10 +15,12 @@ import { MessageView } from "@/components/message-view"
 import { Page, PageHeader, SidePanel } from "@/components/page"
 import { useToast } from "@/components/toast"
 import { Button } from "@/components/ui/button"
+import { rich, slot } from "@/i18n/rich"
 
 type Action = "release" | "delete"
 
 export function QuarantinePage() {
+  const { t } = useTranslation()
   const filters = useMessageFilter("quarantine")
   const { filter, active, reset } = filters
   const { openId, open } = useOpenItem()
@@ -61,9 +64,9 @@ export function QuarantinePage() {
     void qc.invalidateQueries({ queryKey: ["messages"] })
     void qc.invalidateQueries({ queryKey: ["overview"] })
     void qc.invalidateQueries({ queryKey: ["message"] })
-    const verb = action === "release" ? "Released" : "Deleted"
-    if (ok) toast("success", `${verb} ${ok} message${ok === 1 ? "" : "s"}.`)
-    if (failed.length) toast("error", `${failed.length} failed. ${failed.slice(0, 3).join("; ")}`)
+    if (ok) toast("success", action === "release" ? t("quarantine.released", { count: ok }) : t("quarantine.deleted", { count: ok }))
+    if (failed.length)
+      toast("error", t("quarantine.failed", { count: failed.length, details: failed.slice(0, 3).join("; ") }))
   }
 
   const n = selected.size
@@ -72,8 +75,8 @@ export function QuarantinePage() {
       aside={
         openId && (
           <SidePanel
-            label="Message"
-            title="Held message"
+            label={t("nav.message")}
+            title={t("quarantine.heldMessage")}
             expandTo={`/messages/${encodeURIComponent(openId)}`}
             onClose={() => open(undefined)}
           >
@@ -83,9 +86,9 @@ export function QuarantinePage() {
       }
     >
       <PageHeader
-        crumbs={[{ label: "Overview", to: "/" }, { label: "Quarantine" }]}
-        title="Quarantine"
-        description="Mail held for review."
+        crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.quarantine") }]}
+        title={t("quarantine.title")}
+        description={t("quarantine.description")}
       />
       <MessageFilterBar
         mode="quarantine"
@@ -98,11 +101,13 @@ export function QuarantinePage() {
           data-on
         >
           <span className="text-sm">
-            <span className="font-semibold tabular-nums">{n}</span> selected
+            {rich(t("quarantine.selected", { n: slot("n") }), {
+              n: <span className="font-semibold tabular-nums">{n}</span>,
+            })}
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-              Clear selection
+              {t("quarantine.clearSelection")}
             </Button>
             <Button
               size="sm"
@@ -110,10 +115,10 @@ export function QuarantinePage() {
               disabled={busy || filter.state !== "held"}
               onClick={() => setConfirm("release")}
             >
-              <ArchiveRestoreIcon /> Release
+              <ArchiveRestoreIcon /> {t("common.release")}
             </Button>
             <Button size="sm" variant="destructive" disabled={busy} onClick={() => setConfirm("delete")}>
-              <Trash2Icon /> Delete
+              <Trash2Icon /> {t("common.delete")}
             </Button>
           </div>
         </div>
@@ -132,12 +137,12 @@ export function QuarantinePage() {
           score: filter.min_score !== undefined,
           state: filter.state !== "held",
         }}
-        emptyTitle={active ? "No message matches" : "Quarantine is empty"}
-        emptyText={active ? "Nothing matches these filters." : "No message is held right now."}
+        emptyTitle={active ? t("quarantine.noMatch") : t("quarantine.empty")}
+        emptyText={active ? t("common.nothingMatches") : t("quarantine.emptyText")}
         emptyAction={
           active ? (
             <Button variant="outline" size="sm" onClick={reset}>
-              Reset filters
+              {t("common.resetFilters")}
             </Button>
           ) : undefined
         }
@@ -145,24 +150,23 @@ export function QuarantinePage() {
       <Confirm
         open={confirm === "release"}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title={`Release ${n} message${n === 1 ? "" : "s"}?`}
-        confirmLabel="Release"
+        title={t("quarantine.releaseTitle", { count: n })}
+        confirmLabel={t("common.release")}
         onConfirm={() => void run("release")}
       >
-        The messages are delivered to their recipients through the mail server. A message the server refuses stays
-        held.
+        {t("quarantine.releaseText")}
       </Confirm>
       <Confirm
         open={confirm === "delete"}
         onOpenChange={(o) => !o && setConfirm(null)}
-        title={`Delete ${n} message${n === 1 ? "" : "s"} for good?`}
-        confirmLabel="Delete"
+        title={t("quarantine.deleteTitle", { count: n })}
+        confirmLabel={t("common.delete")}
         destructive
         onConfirm={() => void run("delete")}
       >
-        The stored originals are removed and cannot be released afterwards. The records of what the gateway found
-        are kept.
+        {t("quarantine.deleteText")}
       </Confirm>
+
     </Page>
   )
 }

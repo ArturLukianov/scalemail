@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link } from "react-router"
 import { ArchiveIcon, AtSignIcon, BanIcon, ChevronDownIcon, GlobeIcon, ListPlusIcon, PlusIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { useMe } from "@/api/auth"
 import { conflictOf, useBlocklistAction, useBlocklistLookup } from "@/api/blocklist"
@@ -22,22 +23,25 @@ import { cn } from "@/lib/utils"
 // rendered as text only. Links carry the entry ID, a number from our API.
 
 export function KindIcon({ kind, className }: { kind: BlocklistKind; className?: string }) {
+  const { t } = useTranslation()
   const Icon = kind === "address" ? AtSignIcon : GlobeIcon
+  const label = t(`blocklist.kind.${kind}`)
   return (
-    <span title={kind} className="inline-flex">
-      <Icon className={cn("size-4 shrink-0 text-muted-foreground", className)} aria-label={kind} />
+    <span title={label} className="inline-flex">
+      <Icon className={cn("size-4 shrink-0 text-muted-foreground", className)} aria-label={label} />
     </span>
   )
 }
 
 export function BlockActionBadge({ action, className }: { action: BlocklistMatchAction; className?: string }) {
+  const { t } = useTranslation()
   return action === "reject" ? (
     <Chip tone="red" className={className}>
-      <BanIcon className="size-3" /> reject
+      <BanIcon className="size-3" /> {t("disposition.reject")}
     </Chip>
   ) : (
     <Chip tone="amber" className={className}>
-      <ArchiveIcon className="size-3" /> quarantine
+      <ArchiveIcon className="size-3" /> {t("disposition.quarantine")}
     </Chip>
   )
 }
@@ -55,7 +59,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void
 }) {
   return (
-    <fieldset className="inline-flex items-center gap-1 self-start rounded-md bg-segment p-1">
+    <fieldset className="inline-flex flex-wrap items-center gap-1 self-start rounded-md bg-segment p-1">
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
         <button
@@ -75,13 +79,13 @@ export function Segmented<T extends string>({
   )
 }
 
-const ACTION_OPTIONS: { value: BlocklistMatchAction; label: React.ReactNode }[] = [
-  { value: "reject", label: <><BanIcon /> Reject</> },
-  { value: "quarantine", label: <><ArchiveIcon /> Quarantine</> },
-]
-
 export function ActionPicker({ value, onChange }: { value: BlocklistMatchAction; onChange: (v: BlocklistMatchAction) => void }) {
-  return <Segmented label="Action" value={value} onChange={onChange} options={ACTION_OPTIONS} />
+  const { t } = useTranslation()
+  const options: { value: BlocklistMatchAction; label: React.ReactNode }[] = [
+    { value: "reject", label: <><BanIcon /> {t("blocklist.reject")}</> },
+    { value: "quarantine", label: <><ArchiveIcon /> {t("blocklist.quarantine")}</> },
+  ]
+  return <Segmented label={t("blocklist.action")} value={value} onChange={onChange} options={options} />
 }
 
 /**
@@ -95,6 +99,7 @@ export function BlockDialog({
   onClose: () => void
   preset?: { value: string; kind: BlocklistKind }
 }) {
+  const { t } = useTranslation()
   const { can } = useMe()
   const admin = can("admin")
   const action = useBlocklistAction()
@@ -122,7 +127,12 @@ export function BlockDialog({
           onSuccess: ({ bulk }) => {
             const added = bulk?.added.length ?? 0
             const rest = bulk?.skipped ?? []
-            toast("success", `${added} added to the blocklist${rest.length ? `, ${rest.length} skipped` : ""}.`)
+            toast(
+              "success",
+              rest.length
+                ? t("blocklist.bulkAddedSkipped", { count: added, skipped: rest.length })
+                : t("blocklist.bulkAdded", { count: added })
+            )
             if (!rest.length) return onClose()
             setSkipped(rest)
             setText(rest.map((s) => s.value).join("\n"))
@@ -137,13 +147,13 @@ export function BlockDialog({
       { kind: "add", body: { value: v, kind: preset?.kind, ...common } },
       {
         onSuccess: ({ entry }) => {
-          toast("success", `${entry?.display ?? v} added to the blocklist.`)
+          toast("success", t("blocklist.added", { value: entry?.display ?? v }))
           onClose()
         },
         onError: (e) => {
           const c = conflictOf(e)
           setNeedsForce(!!c?.needsForce)
-          setError(errorText(e) + (c?.needsForce && !admin ? ". Only an administrator can block it." : ""))
+          setError(c?.needsForce && !admin ? `${errorText(e)}. ${t("blocklist.onlyAdmin")}` : errorText(e))
         },
       }
     )
@@ -154,10 +164,12 @@ export function BlockDialog({
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={preset ? `Block ${preset.kind}` : "Add to blocklist"}
+      title={
+        preset ? (preset.kind === "address" ? t("blocklist.blockAddress") : t("blocklist.blockDomain")) : t("blocklist.addTitle")
+      }
       icon={BanIcon}
       tone="red"
-      submitLabel={list ? "Add all" : "Block"}
+      submitLabel={list ? t("blocklist.addAll") : t("blocklist.block")}
       busy={busy}
       error={error}
       canSubmit={(list ? !!text.trim() : !!value.trim()) && (!needsForce || force || !admin)}
@@ -165,20 +177,20 @@ export function BlockDialog({
     >
       {!preset && (
         <Segmented
-          label="Mode"
+          label={t("blocklist.mode")}
           value={mode}
           onChange={(m) => {
             setMode(m)
             setError(undefined)
           }}
           options={[
-            { value: "single", label: <><PlusIcon /> One value</> },
-            { value: "list", label: <><ListPlusIcon /> List</> },
+            { value: "single", label: <><PlusIcon /> {t("blocklist.oneValue")}</> },
+            { value: "list", label: <><ListPlusIcon /> {t("blocklist.list")}</> },
           ]}
         />
       )}
       {list ? (
-        <FormField label="Addresses and domains, one per line" htmlFor="bl-text">
+        <FormField label={t("blocklist.listLabel")} htmlFor="bl-text">
           <Textarea
             id="bl-text"
             rows={8}
@@ -189,7 +201,16 @@ export function BlockDialog({
           />
         </FormField>
       ) : (
-        <FormField label={preset ? (preset.kind === "address" ? "Address" : "Domain and its subdomains") : "Address or domain"} htmlFor="bl-value">
+        <FormField
+          label={
+            preset
+              ? preset.kind === "address"
+                ? t("blocklist.address")
+                : t("blocklist.domainAndSub")
+              : t("blocklist.addressOrDomain")
+          }
+          htmlFor="bl-value"
+        >
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2">
               <KindIcon kind={kind} />
@@ -205,13 +226,13 @@ export function BlockDialog({
                 setNeedsForce(false)
                 setForce(false)
               }}
-              placeholder="sender@example.com or example.com"
+              placeholder={t("blocklist.valuePlaceholder")}
             />
           </div>
         </FormField>
       )}
       {skipped.length > 0 && (
-        <ul className="flex max-h-36 flex-col gap-0.5 overflow-y-auto rounded-md bg-tone-orange-bg px-2.5 py-1.5 text-xs text-tone-orange" aria-label="Skipped">
+        <ul className="flex max-h-36 flex-col gap-0.5 overflow-y-auto rounded-md bg-tone-orange-bg px-2.5 py-1.5 text-xs text-tone-orange" aria-label={t("blocklist.skipped")}>
           {skipped.map((s, i) => (
             <li key={i} className="break-words">
               <span className="font-mono">{s.value}</span>: {s.error}
@@ -219,38 +240,51 @@ export function BlockDialog({
           ))}
         </ul>
       )}
-      <FormField label="Action">
+      <FormField label={t("blocklist.action")}>
         <ActionPicker value={act} onChange={setAct} />
       </FormField>
-      <div className="grid grid-cols-[1fr_auto] gap-3">
-        <FormField label="Note" htmlFor="bl-note">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+        <FormField label={t("blocklist.note")} htmlFor="bl-note">
           <Input id="bl-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
         </FormField>
-        <FormField label="Expires" htmlFor="bl-expiry">
+        <FormField label={t("blocklist.expires")} htmlFor="bl-expiry">
           <ExpirySelect id="bl-expiry" value={expiry} onChange={setExpiry} />
         </FormField>
       </div>
       {(needsForce || list) && admin && (
         <div className="flex items-center gap-2 text-sm">
           <Checkbox id="bl-force" checked={force} onCheckedChange={(c) => setForce(c === true)} />
-          <label htmlFor="bl-force">Block even trusted, partner and service domains</label>
+          <label htmlFor="bl-force">{t("blocklist.force")}</label>
         </div>
       )}
     </FormDialog>
   )
 }
 
-export function ExpirySelect({ id, value, onChange }: { id?: string; value: Expiry; onChange: (v: Expiry) => void }) {
+/** The expiry choices; with keep, an "unchanged" choice comes first (for editing). */
+export function ExpirySelect<K extends boolean = false>({
+  id,
+  value,
+  onChange,
+  keep,
+}: {
+  id?: string
+  value: K extends true ? Expiry | "keep" : Expiry
+  onChange: (v: K extends true ? Expiry | "keep" : Expiry) => void
+  keep?: K
+}) {
+  const { t } = useTranslation()
+  const options: (Expiry | "keep")[] = keep ? ["keep", ...EXPIRY_OPTIONS] : [...EXPIRY_OPTIONS]
   return (
     <select
       id={id}
       value={value}
-      onChange={(e) => onChange(e.target.value as Expiry)}
+      onChange={(e) => onChange(e.target.value as K extends true ? Expiry | "keep" : Expiry)}
       className="h-10 rounded-md border border-input bg-field px-3 text-sm text-foreground outline-none hover:border-nav-border focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
     >
-      {EXPIRY_OPTIONS.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {o === "keep" || o === "never" ? t(`blocklist.expiry.${o}`) : t("blocklist.expiry.days", { count: Number(o) })}
         </option>
       ))}
     </select>
@@ -259,14 +293,19 @@ export function ExpirySelect({ id, value, onChange }: { id?: string; value: Expi
 
 /** Links to blocklist entries by ID. */
 export function EntryLink({ entry, className }: { entry: Pick<BlocklistEntry, "id" | "display" | "action" | "kind">; className?: string }) {
+  const { t } = useTranslation()
   return (
     <Link
       to={`/policy/blocklist?id=${entry.id}`}
-      title={`${entry.kind} ${entry.display}, ${entry.action}`}
+      title={t("blocklist.entryTitle", {
+        kind: t(`blocklist.kind.${entry.kind}`),
+        display: entry.display,
+        action: t(`disposition.${entry.action}`),
+      })}
       className={cn("inline-flex items-center gap-1 rounded-md bg-tone-red-bg px-2 text-xs font-medium text-tone-red hover:underline h-6", className)}
     >
       <BanIcon className="size-3" />
-      Blocked {entry.kind === "domain" ? <span className="font-mono">{entry.display}</span> : null}
+      {t("blocklist.blocked")} {entry.kind === "domain" ? <span className="font-mono">{entry.display}</span> : null}
     </Link>
   )
 }
@@ -276,6 +315,7 @@ export function EntryLink({ entry, className }: { entry: Pick<BlocklistEntry, "i
  * covers it, else for operators a menu to block the address or the domain.
  */
 export function BlockSender({ from, envelope }: { from: string; envelope?: string }) {
+  const { t } = useTranslation()
   const { can } = useMe()
   const operate = can("operate")
   const candidates = React.useMemo(() => {
@@ -308,11 +348,12 @@ export function BlockSender({ from, envelope }: { from: string; envelope?: strin
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button variant="outline" size="xs" />} aria-label="Block sender">
-          <BanIcon /> Block <ChevronDownIcon className="opacity-60" />
+        <MenuTrigger render={<Button variant="outline" size="xs" />} aria-label={t("blocklist.blockSender")}>
+          <BanIcon /> {t("blocklist.block")} <ChevronDownIcon className="opacity-60" />
         </MenuTrigger>
         <MenuContent align="end">
-          <MenuLabel>Block sender</MenuLabel>
+          <MenuLabel>{t("blocklist.blockSender")}</MenuLabel>
+
           {candidates.map((c) => (
             <MenuItem key={c.value} onClick={() => setPreset(c)}>
               <KindIcon kind={c.kind} />

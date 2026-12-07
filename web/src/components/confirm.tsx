@@ -1,5 +1,6 @@
 import type * as React from "react"
 import { ArchiveRestoreIcon, TriangleAlertIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import {
   AlertDialog,
@@ -31,6 +32,7 @@ export function Confirm({
   destructive?: boolean
   onConfirm: () => void
 }) {
+  const { t } = useTranslation()
   const Icon = destructive ? TriangleAlertIcon : ArchiveRestoreIcon
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -50,7 +52,8 @@ export function Confirm({
           </div>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+
           <AlertDialogAction
             variant={destructive ? "destructive" : "default"}
             onClick={() => {

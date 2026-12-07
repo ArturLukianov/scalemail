@@ -1,5 +1,6 @@
 import type * as React from "react"
 import { CloudOffIcon, GhostIcon, RotateCwIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { ApiError } from "@/api/client"
 import { Button } from "@/components/ui/button"
@@ -11,8 +12,9 @@ function Skeleton({ className }: { className?: string }) {
 
 /** Pulsing placeholder rows in the shape of a table. */
 export function LoadingRows({ rows = 8, className }: { rows?: number; className?: string }) {
+  const { t } = useTranslation()
   return (
-    <div className={cn("flex flex-col", className)} aria-busy="true" aria-label="Loading">
+    <div className={cn("flex flex-col", className)} aria-busy="true" aria-label={t("common.loading")}>
       <Skeleton className="mb-2 h-9 rounded-lg" />
       <div className="overflow-hidden rounded-lg border">
         {Array.from({ length: rows }, (_, i) => (
@@ -26,10 +28,11 @@ export function LoadingRows({ rows = 8, className }: { rows?: number; className?
 }
 
 export function LoadingBlock({ className }: { className?: string }) {
+  const { t } = useTranslation()
   return (
     <div
       aria-busy="true"
-      aria-label="Loading"
+      aria-label={t("common.loading")}
       className={cn("h-40 w-full animate-pulse rounded-lg border bg-card", className)}
     />
   )
@@ -58,20 +61,22 @@ export function ErrorState({
   onRetry?: () => void
   className?: string
 }) {
+  const { t } = useTranslation()
   const status = error instanceof ApiError ? error.status : undefined
-  const text = error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error"
+  // The server's error text is shown as it comes.
+  const text = error instanceof Error ? error.message : typeof error === "string" ? error : t("states.unknownError")
   return (
     <Frame role="alert" className={cn("border-tone-red/40", className)}>
       <CloudOffIcon className="size-10 text-tone-red" strokeWidth={1.5} />
-      <div className="text-base font-medium">{status === 404 ? "Not found" : "Could not load this view"}</div>
+      <div className="text-base font-medium">{status === 404 ? t("states.notFound") : t("states.couldNotLoad")}</div>
       <div className="max-w-md break-words text-muted-foreground">
-        {status ? `HTTP ${status}: ` : ""}
-        {text}
+        {status ? t("states.httpError", { status, text }) : text}
       </div>
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry} className="mt-2">
-          <RotateCwIcon /> Retry
+          <RotateCwIcon /> {t("common.retry")}
         </Button>
+
       )}
     </Frame>
   )

@@ -14,6 +14,8 @@ import {
   ScaleIcon,
   TimerIcon,
 } from "lucide-react"
+import type { TFunction } from "i18next"
+import { useTranslation } from "react-i18next"
 
 import { DISPOSITIONS, type Disposition, type Overview, type Window } from "@/api/client"
 import { useOverview } from "@/api/hooks"
@@ -31,16 +33,20 @@ import {
 } from "@/components/ui/chart"
 import { WindowPicker } from "@/components/window-picker"
 import { useWindow } from "@/hooks/use-window"
-import { fmtInt, fmtMs, fmtShortTime, fmtUsd, WINDOW_TEXT } from "@/lib/format"
+import { fmtDate, fmtInt, fmtMs, fmtPct, fmtShortTime, fmtUsd } from "@/lib/format"
 import { DISP_TONE, TONE_TEXT } from "@/lib/tones"
 
-const chartConfig = {
-  accept: { label: "accept", color: "var(--disp-accept)" },
-  tag: { label: "tag", color: "var(--disp-tag)" },
-  quarantine: { label: "quarantine", color: "var(--disp-quarantine)" },
-  reject: { label: "reject", color: "var(--disp-reject)" },
-  tempfail: { label: "tempfail", color: "var(--disp-tempfail)" },
-} satisfies ChartConfig
+const DISP_COLOR: Record<Disposition, string> = {
+  accept: "var(--disp-accept)",
+  tag: "var(--disp-tag)",
+  quarantine: "var(--disp-quarantine)",
+  reject: "var(--disp-reject)",
+  tempfail: "var(--disp-tempfail)",
+}
+
+function chartConfig(t: TFunction): ChartConfig {
+  return Object.fromEntries(DISPOSITIONS.map((d) => [d, { label: t(`disposition.${d}`), color: DISP_COLOR[d] }]))
+}
 
 const DISP_BG: Record<Disposition, string> = {
   accept: "bg-disp-accept",
@@ -50,8 +56,8 @@ const DISP_BG: Record<Disposition, string> = {
   tempfail: "bg-disp-tempfail",
 }
 
-function share(n: number, total: number) {
-  return total ? `${((n / total) * 100).toFixed(1)}% of messages` : "no messages"
+function share(t: TFunction, n: number, total: number) {
+  return total ? t("overview.share", { pct: fmtPct(n, total) }) : t("overview.noMessages")
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -60,19 +66,18 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 function tickFor(win: Window) {
   return (iso: string) => {
-    const d = new Date(iso)
-    if (win === "1h" || win === "24h")
-      return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false })
-    if (win === "7d") return d.toLocaleDateString(undefined, { weekday: "short", hour: "2-digit", hour12: false })
-    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    if (win === "1h" || win === "24h") return fmtDate(iso, { hour: "2-digit", minute: "2-digit", hour12: false })
+    if (win === "7d") return fmtDate(iso, { weekday: "short", hour: "2-digit", hour12: false })
+    return fmtDate(iso, { month: "short", day: "numeric" })
   }
 }
 
 function Verdicts({ o }: { o: Overview }) {
+  const { t } = useTranslation()
   const total = Math.max(1, o.total)
   return (
     <Card className="flex h-full flex-col">
-      <CardHeader title="By disposition" icon={ScaleIcon} />
+      <CardHeader title={t("overview.byDisposition")} icon={ScaleIcon} />
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
           {DISPOSITIONS.map((d) => {
@@ -91,10 +96,12 @@ function Verdicts({ o }: { o: Overview }) {
                   className="group grid grid-cols-[auto_1fr_auto_4rem] items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-row-hover"
                 >
                   <span className={`size-2.5 rounded-full ${DISP_BG[d]}`} />
-                  <span className={`capitalize ${TONE_TEXT[DISP_TONE[d]]}`}>{d}</span>
+                  <span className={`min-w-0 truncate first-letter:uppercase ${TONE_TEXT[DISP_TONE[d]]}`}>
+                    {t(`disposition.${d}`)}
+                  </span>
                   <span className="text-xl tabular-nums">{fmtInt(n)}</span>
                   <span className="text-right text-xs text-muted-foreground tabular-nums">
-                    {o.total ? `${((n / total) * 100).toFixed(1)}%` : "-"}
+                    {o.total ? fmtPct(n, total) : "-"}
                   </span>
                 </Link>
               </li>
@@ -107,22 +114,23 @@ function Verdicts({ o }: { o: Overview }) {
 }
 
 function TopRules({ o }: { o: Overview }) {
+  const { t } = useTranslation()
   const max = Math.max(...o.top_rules.map((r) => r.count), 1)
   return (
     <Card className="flex h-full flex-col">
       <CardHeader
-        title="Top rules"
+        title={t("overview.topRules")}
         icon={ListChecksIcon}
         action={
           <Link to="/rules" className="text-xs text-muted-foreground hover:text-foreground">
-            All rules
+            {t("overview.allRules")}
           </Link>
         }
       />
       <CardContent className="flex-1">
         {!o.top_rules.length ? (
-          <EmptyState title="No rule fired" className="h-full py-8">
-            No finding was reported in this window.
+          <EmptyState title={t("overview.noRuleFired")} className="h-full py-8">
+            {t("overview.noRuleFiredText")}
           </EmptyState>
         ) : (
           <ol className="flex flex-col gap-1">
@@ -131,7 +139,7 @@ function TopRules({ o }: { o: Overview }) {
                 <Link
                   to={`/rules?rule=${encodeURIComponent(r.rule_id)}`}
                   className="group grid grid-cols-[1.25rem_1fr_3.5rem] items-center gap-2 rounded-md px-1 py-1 hover:bg-row-hover"
-                  title="Show the rule and its messages"
+                  title={t("overview.showRule")}
                 >
                   <span className="text-xs text-muted-foreground tabular-nums">{i + 1}</span>
                   <div className="relative h-7 overflow-hidden rounded bg-head">
@@ -153,17 +161,18 @@ function TopRules({ o }: { o: Overview }) {
 }
 
 export function OverviewPage() {
+  const { t } = useTranslation()
   const [win, setWindow] = useWindow()
   const q = useOverview(win)
+  const phrase = t(`window.phrase.${win}`)
 
   const header = (
     <PageHeader
-      title="Overview"
+      title={t("overview.title")}
       description={
-        <>
-          Mail through the gateway in the {WINDOW_TEXT[win]}
-          {q.isFetching && q.data ? " · refreshing" : ""}.
-        </>
+        q.isFetching && q.data
+          ? t("overview.descriptionRefreshing", { window: phrase })
+          : t("overview.description", { window: phrase })
       }
       actions={<WindowPicker value={win} onChange={setWindow} />}
     />
@@ -202,63 +211,64 @@ export function OverviewPage() {
       <TopCampaignsCard win={win} />
       <div className="grid gap-6 xl:grid-cols-3">
         <section className="flex flex-col gap-3">
-          <SectionTitle>Traffic</SectionTitle>
+          <SectionTitle>{t("overview.traffic")}</SectionTitle>
           <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-2">
-            <StatTile icon={MailIcon} label="Messages" value={fmtInt(o.total)} sub={WINDOW_TEXT[win]} to="/messages" />
+            <StatTile icon={MailIcon} label={t("overview.messages")} value={fmtInt(o.total)} sub={phrase} to="/messages" />
             <StatTile
               icon={ArchiveIcon}
-              label="Held"
+              label={t("overview.held")}
               value={fmtInt(o.quarantine_held)}
-              sub="in quarantine now"
+              sub={t("overview.inQuarantine")}
               to="/quarantine"
             />
             <StatTile
               icon={ArrowDownToLineIcon}
-              label="Inbound"
+              label={t("overview.inbound")}
               value={fmtInt(o.by_direction.inbound ?? 0)}
-              sub={share(o.by_direction.inbound ?? 0, o.total)}
+              sub={share(t, o.by_direction.inbound ?? 0, o.total)}
               to="/messages?direction=inbound"
             />
             <StatTile
               icon={ArrowUpFromLineIcon}
-              label="Outbound"
+              label={t("overview.outbound")}
               value={fmtInt(o.by_direction.outbound ?? 0)}
-              sub={share(o.by_direction.outbound ?? 0, o.total)}
+              sub={share(t, o.by_direction.outbound ?? 0, o.total)}
               to="/messages?direction=outbound"
             />
           </div>
         </section>
         <section className="flex flex-col gap-3">
-          <SectionTitle>Verdicts</SectionTitle>
+          <SectionTitle>{t("overview.verdicts")}</SectionTitle>
           <div className="flex-1">
             <Verdicts o={o} />
           </div>
         </section>
         <section className="flex flex-col gap-3">
-          <SectionTitle>Cost and speed</SectionTitle>
+          <SectionTitle>{t("overview.costSpeed")}</SectionTitle>
           <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-2">
-            <StatTile icon={BotIcon} label="LLM calls" value={fmtInt(o.llm_calls ?? 0)} sub="excluding cache hits" />
-            <StatTile icon={CoinsIcon} label="LLM cost" value={fmtUsd(o.llm_cost_usd ?? 0)} sub={WINDOW_TEXT[win]} />
-            <StatTile icon={TimerIcon} label="Latency p50" value={fmtMs(o.latency_ms_p50)} sub="whole pipeline" />
-            <StatTile icon={GaugeIcon} label="Latency p95" value={fmtMs(o.latency_ms_p95)} sub="whole pipeline" />
+            <StatTile icon={BotIcon} label={t("overview.llmCalls")} value={fmtInt(o.llm_calls ?? 0)} sub={t("overview.noCacheHits")} />
+            <StatTile icon={CoinsIcon} label={t("overview.llmCost")} value={fmtUsd(o.llm_cost_usd ?? 0)} sub={phrase} />
+            <StatTile icon={TimerIcon} label={t("overview.p50")} value={fmtMs(o.latency_ms_p50)} sub={t("overview.wholePipeline")} />
+            <StatTile icon={GaugeIcon} label={t("overview.p95")} value={fmtMs(o.latency_ms_p95)} sub={t("overview.wholePipeline")} />
           </div>
         </section>
       </div>
 
       <section className="flex flex-col gap-3">
-        <SectionTitle>Activity</SectionTitle>
+        <SectionTitle>{t("overview.activity")}</SectionTitle>
         <div className="grid gap-6 xl:grid-cols-3">
           <Card className="xl:col-span-2">
-            <CardHeader title="Messages over time" icon={BarChart3Icon}>
-              <span className="text-xs text-muted-foreground">by verdict</span>
+            <CardHeader title={t("overview.overTime")} icon={BarChart3Icon}>
+              <span className="text-xs text-muted-foreground">{t("overview.byVerdict")}</span>
             </CardHeader>
             <CardContent>
               {o.total === 0 ? (
-                <EmptyState title="No mail in this window" className="h-72">
-                  Nothing was processed in the {WINDOW_TEXT[win]}.
+                <EmptyState title={t("overview.noMail")} className="h-72">
+                  {t("overview.noMailText", { window: phrase })}
                 </EmptyState>
               ) : (
-                <ChartContainer config={chartConfig} className="aspect-auto h-72 w-full">
+                <ChartContainer config={chartConfig(t)} className="aspect-auto h-72 w-full">
+
                   <BarChart data={series} margin={{ left: -12, right: 4, top: 8 }}>
                     <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                     <XAxis

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link } from "react-router"
 import { ChevronRightIcon, GripVerticalIcon, InfoIcon, Maximize2Icon, XIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -11,17 +12,18 @@ export interface Crumb {
 }
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const { t } = useTranslation()
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={t("panel.breadcrumb")}>
       <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
         {items.map((c, i) => (
           <li key={i} className="inline-flex min-w-0 items-center gap-1.5">
             {c.to ? (
-              <Link to={c.to} className="truncate transition-colors hover:text-foreground">
+              <Link to={c.to} className="truncate transition-colors hover:text-foreground" title={c.label}>
                 {c.label}
               </Link>
             ) : (
-              <span aria-current="page" className="max-w-[40ch] truncate text-foreground">
+              <span aria-current="page" className="max-w-[40ch] truncate text-foreground" title={c.label}>
                 {c.label}
               </span>
             )}
@@ -172,6 +174,7 @@ export function SidePanel({
   onClose: () => void
   children: React.ReactNode
 }) {
+  const { t } = useTranslation()
   const [width, setWidth] = React.useState(() => {
     let w = 720
     try {
@@ -206,7 +209,7 @@ export function SidePanel({
     >
       <button
         type="button"
-        aria-label="Resize panel (drag, or arrow keys)"
+        aria-label={t("panel.resize")}
         className="group absolute inset-y-0 -left-1.5 z-10 flex w-3 cursor-col-resize items-center justify-center outline-none"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -239,17 +242,18 @@ export function SidePanel({
             <Link
               to={expandTo}
               className={buttonVariants({ variant: "ghost", size: "xs" })}
-              title="Open as a full page"
+              title={t("panel.openFullPage")}
             >
-              <Maximize2Icon /> Full page
+              <Maximize2Icon /> {t("panel.fullPage")}
             </Link>
           )}
           <button
             type="button"
             onClick={onClose}
             className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-            aria-label="Close panel"
-            title="Close"
+            aria-label={t("panel.close")}
+            title={t("common.close")}
+
           >
             <XIcon />
           </button>

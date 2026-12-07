@@ -1,6 +1,7 @@
 import * as React from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { CheckIcon, ChevronDownIcon, ListFilterIcon, RotateCcwIcon, RotateCwIcon, SearchIcon, XIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,6 +36,7 @@ export function SearchInput({
   label: string
   className?: string
 }) {
+  const { t } = useTranslation()
   const [v, setV] = React.useState(value)
   // Follow changes from outside (reset, back/forward) without an effect.
   const [prev, setPrev] = React.useState(value)
@@ -65,7 +67,7 @@ export function SearchInput({
             onCommit("")
           }}
           className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
-          aria-label="Clear search"
+          aria-label={t("filters.clearSearch")}
         >
           <XIcon className="size-4" />
         </button>
@@ -86,7 +88,7 @@ function FacetLabel({ label, value }: { label: string; value?: React.ReactNode }
   return (
     <>
       <ListFilterIcon className={cn("size-4", value !== undefined ? "text-active" : "")} />
-      <span>{label}</span>
+      <span className="whitespace-nowrap">{label}</span>
       {value !== undefined && (
         <>
           <span className="h-4 w-px bg-border" />
@@ -120,16 +122,20 @@ export function FacetMenu({
   /** Always has a value: no "Any" entry. */
   required?: boolean
 }) {
+  const { t, i18n } = useTranslation()
   const current = options.find((o) => o.value === value)
   return (
     <Menu>
-      <MenuTrigger className={facetClass(value !== undefined)} aria-label={`Filter by ${label.toLowerCase()}`}>
+      <MenuTrigger
+        className={facetClass(value !== undefined)}
+        aria-label={t("filters.filterBy", { label: label.toLocaleLowerCase(i18n.language) })}
+      >
         <FacetLabel label={label} value={current ? current.label : undefined} />
       </MenuTrigger>
       <MenuContent>
         <MenuLabel>{label}</MenuLabel>
         <MenuRadioGroup value={value ?? ""} onValueChange={(v) => onChange(v ? String(v) : undefined)}>
-          {!required && <MenuRadioItem value="">Any</MenuRadioItem>}
+          {!required && <MenuRadioItem value="">{t("common.any")}</MenuRadioItem>}
           {options.map((o) => (
             <MenuRadioItem key={o.value} value={o.value}>
               {o.label}
@@ -163,6 +169,7 @@ export function FacetInput({
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
   mono?: boolean
 }) {
+  const { t, i18n } = useTranslation()
   const [open, setOpen] = React.useState(false)
   const [draft, setDraft] = React.useState(value ?? "")
   const n = normalize(draft)
@@ -180,7 +187,10 @@ export function FacetInput({
         if (o) setDraft(value ?? "")
       }}
     >
-      <PopoverTrigger className={facetClass(value !== undefined)} aria-label={`Filter by ${label.toLowerCase()}`}>
+      <PopoverTrigger
+        className={facetClass(value !== undefined)}
+        aria-label={t("filters.filterBy", { label: label.toLocaleLowerCase(i18n.language) })}
+      >
         <FacetLabel label={label} value={value} />
       </PopoverTrigger>
       <PopoverContent className="w-72">
@@ -220,11 +230,11 @@ export function FacetInput({
           <div className="flex justify-end gap-2 pt-1">
             {value !== undefined && (
               <Button type="button" variant="ghost" size="xs" onClick={() => apply("")}>
-                Clear
+                {t("common.clear")}
               </Button>
             )}
             <Button type="submit" size="xs" disabled={!valid}>
-              Apply
+              {t("common.apply")}
             </Button>
           </div>
         </form>
@@ -234,10 +244,11 @@ export function FacetInput({
 }
 
 export function ResetFilters({ count, onReset }: { count: number; onReset: () => void }) {
+  const { t } = useTranslation()
   if (!count) return null
   return (
     <Button variant="ghost" onClick={onReset} className="text-muted-foreground">
-      <RotateCcwIcon /> Reset
+      <RotateCcwIcon /> {t("common.reset")}
       <span className="rounded-full bg-active/15 px-1.5 text-xs font-semibold text-active tabular-nums">{count}</span>
     </Button>
   )
@@ -271,13 +282,15 @@ export function FilterBar({
 }
 
 export function RefreshButton({ keys }: { keys: string[][] }) {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   return (
     <Button
       variant="outline"
       size="icon"
-      title="Refresh"
-      aria-label="Refresh"
+      title={t("common.refresh")}
+      aria-label={t("common.refresh")}
+
       onClick={() => keys.forEach((k) => void qc.invalidateQueries({ queryKey: k }))}
     >
       <RotateCwIcon />

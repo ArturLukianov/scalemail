@@ -1,4 +1,5 @@
 import { GlobeIcon, ScaleIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import type { Disposition } from "@/api/client"
 import { usePolicy } from "@/api/hooks"
@@ -10,7 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 function Zone({ d, range, text }: { d: Disposition; range: string; text: string }) {
   return (
     <div className="flex items-start gap-3 rounded-md border bg-row px-3 py-2.5">
-      <DispositionBadge value={d} className="w-24 justify-center" />
+      <DispositionBadge value={d} className="min-w-24 justify-center" />
       <div className="min-w-0">
         <div className="font-mono text-sm">{range}</div>
         <div className="text-xs text-muted-foreground">{text}</div>
@@ -20,12 +21,13 @@ function Zone({ d, range, text }: { d: Disposition; range: string; text: string 
 }
 
 export function PolicyPage() {
+  const { t } = useTranslation()
   const q = usePolicy()
   const header = (
     <PageHeader
-      crumbs={[{ label: "Overview", to: "/" }, { label: "Verdicts" }]}
-      title="Verdicts"
-      description="Thresholds and local domains. Read-only, set in the configuration file."
+      crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.verdicts") }]}
+      title={t("policy.title")}
+      description={t("policy.description")}
     />
   )
   if (q.isPending)
@@ -46,30 +48,30 @@ export function PolicyPage() {
       </Page>
     )
   const p = q.data
-  const t = p.thresholds
+  const th = p.thresholds
   const v = (n?: number) => (n === undefined ? "?" : String(n))
   return (
     <Page>
       {header}
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Card>
-          <CardHeader title="Thresholds" icon={ScaleIcon}>
-            <span className="text-xs text-muted-foreground">the verdict for a message&apos;s total score</span>
+          <CardHeader title={t("policy.thresholds")} icon={ScaleIcon}>
+            <span className="text-xs text-muted-foreground">{t("policy.thresholdsSub")}</span>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
-            <Zone d="accept" range={`score < ${v(t.tag)}`} text="Delivered unchanged." />
-            <Zone d="tag" range={`${v(t.tag)} ≤ score < ${v(t.quarantine)}`} text="Delivered with X-Scalemail headers." />
+            <Zone d="accept" range={t("policy.below", { max: v(th.tag) })} text={t("policy.acceptText")} />
+            <Zone d="tag" range={t("policy.between", { min: v(th.tag), max: v(th.quarantine) })} text={t("policy.tagText")} />
             <Zone
               d="quarantine"
-              range={`${v(t.quarantine)} ≤ score < ${v(t.reject)}`}
-              text="Held; an operator releases or deletes it."
+              range={t("policy.between", { min: v(th.quarantine), max: v(th.reject) })}
+              text={t("policy.quarantineText")}
             />
-            <Zone d="reject" range={`score ≥ ${v(t.reject)}`} text="Refused during the SMTP session." />
+            <Zone d="reject" range={t("policy.atLeast", { min: v(th.reject) })} text={t("policy.rejectText")} />
           </CardContent>
         </Card>
         <Card>
-          <CardHeader title="Local domains" icon={GlobeIcon} count={p.local_domains?.length ?? 0}>
-            <span className="text-xs text-muted-foreground">mail to these is inbound</span>
+          <CardHeader title={t("policy.localDomains")} icon={GlobeIcon} count={p.local_domains?.length ?? 0}>
+            <span className="text-xs text-muted-foreground">{t("policy.localDomainsSub")}</span>
           </CardHeader>
           <CardContent>
             {p.local_domains?.length ? (
@@ -83,9 +85,7 @@ export function PolicyPage() {
                 ))}
               </ul>
             ) : (
-              <span className="text-sm text-muted-foreground">
-                None configured: every message counts as outbound.
-              </span>
+              <span className="text-sm text-muted-foreground">{t("policy.noLocalDomains")}</span>
             )}
           </CardContent>
         </Card>

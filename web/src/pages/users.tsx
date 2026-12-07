@@ -1,5 +1,6 @@
 import * as React from "react"
 import { KeyRoundIcon, Trash2Icon, UserCheckIcon, UserCogIcon, UserPlusIcon, UsersIcon, UserXIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { useMe, useUserAction, useUsers, type UserAction } from "@/api/auth"
 import { ROLES, type Role, type User } from "@/api/client"
@@ -13,7 +14,7 @@ import { useToast } from "@/components/toast"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { errorText, passwordProblem, ROLE_LABEL } from "@/lib/auth"
+import { errorText, passwordProblem } from "@/lib/auth"
 import { fmtDateTime, fmtRelative } from "@/lib/format"
 import type { Tone } from "@/lib/tones"
 import { cn } from "@/lib/utils"
@@ -21,14 +22,16 @@ import { cn } from "@/lib/utils"
 const ROLE_TONE: Record<Role, Tone> = { admin: "purple", operator: "blue", observer: "gray" }
 
 function RoleChip({ role }: { role: Role }) {
-  return <Chip tone={ROLE_TONE[role]}>{ROLE_LABEL[role]}</Chip>
+  const { t } = useTranslation()
+  return <Chip tone={ROLE_TONE[role]}>{t(`role.${role}`)}</Chip>
 }
 
 /** The three roles as a segmented control. */
 function RolePicker({ value, onChange }: { value: Role; onChange: (r: Role) => void }) {
+  const { t } = useTranslation()
   return (
-    <fieldset className="inline-flex items-center gap-1 self-start rounded-md bg-segment p-1">
-      <legend className="sr-only">Role</legend>
+    <fieldset className="inline-flex flex-wrap items-center gap-1 self-start rounded-md bg-segment p-1">
+      <legend className="sr-only">{t("users.role")}</legend>
       {ROLES.map((r) => (
         <button
           key={r}
@@ -40,7 +43,7 @@ function RolePicker({ value, onChange }: { value: Role; onChange: (r: Role) => v
             r === value && "bg-segment-active text-foreground shadow-sm"
           )}
         >
-          {ROLE_LABEL[r]}
+          {t(`role.${r}`)}
         </button>
       ))}
     </fieldset>
@@ -67,12 +70,13 @@ function PasswordFields({
   setPassword: (v: string) => void
   setRepeat: (v: string) => void
 }) {
+  const { t } = useTranslation()
   return (
     <>
-      <FormField label="Password" htmlFor="user-password" error={passwordProblem(name, password, repeat)}>
+      <FormField label={t("users.password")} htmlFor="user-password" error={passwordProblem(name, password, repeat)}>
         <Input id="user-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </FormField>
-      <FormField label="Repeat password" htmlFor="user-repeat">
+      <FormField label={t("users.repeatPassword")} htmlFor="user-repeat">
         <Input id="user-repeat" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
       </FormField>
     </>
@@ -80,6 +84,7 @@ function PasswordFields({
 }
 
 function AddUserDialog({ onClose, run }: { onClose: () => void; run: Runner }) {
+  const { t } = useTranslation()
   const [name, setName] = React.useState("")
   const [role, setRole] = React.useState<Role>("observer")
   const [password, setPassword] = React.useState("")
@@ -91,15 +96,15 @@ function AddUserDialog({ onClose, run }: { onClose: () => void; run: Runner }) {
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Add user"
+      title={t("users.add")}
       icon={UserPlusIcon}
-      submitLabel="Add user"
+      submitLabel={t("users.add")}
       busy={busy}
       error={error}
       canSubmit={ok}
       onSubmit={() => {
         setBusy(true)
-        run({ kind: "create", name: name.trim(), role, password }, `User ${name.trim().toLowerCase()} added.`, {
+        run({ kind: "create", name: name.trim(), role, password }, t("users.added", { name: name.trim().toLowerCase() }), {
           onDone: onClose,
           onError: (e) => {
             setBusy(false)
@@ -108,10 +113,10 @@ function AddUserDialog({ onClose, run }: { onClose: () => void; run: Runner }) {
         })
       }}
     >
-      <FormField label="User name" htmlFor="user-name">
+      <FormField label={t("users.userName")} htmlFor="user-name">
         <Input id="user-name" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
       </FormField>
-      <FormField label="Role">
+      <FormField label={t("users.role")}>
         <RolePicker value={role} onChange={setRole} />
       </FormField>
       <PasswordFields name={name.trim()} password={password} repeat={repeat} setPassword={setPassword} setRepeat={setRepeat} />
@@ -120,6 +125,7 @@ function AddUserDialog({ onClose, run }: { onClose: () => void; run: Runner }) {
 }
 
 function RoleDialog({ user, onClose, run }: { user: User; onClose: () => void; run: Runner }) {
+  const { t } = useTranslation()
   const [role, setRole] = React.useState<Role>(user.role)
   const [error, setError] = React.useState<string>()
   const [busy, setBusy] = React.useState(false)
@@ -127,15 +133,15 @@ function RoleDialog({ user, onClose, run }: { user: User; onClose: () => void; r
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={`Change role of ${user.name}`}
+      title={t("users.changeRoleOf", { name: user.name })}
       icon={UserCogIcon}
-      submitLabel="Change role"
+      submitLabel={t("users.changeRole")}
       busy={busy}
       error={error}
       canSubmit={role !== user.role}
       onSubmit={() => {
         setBusy(true)
-        run({ kind: "role", name: user.name, role }, `Role of ${user.name} changed.`, {
+        run({ kind: "role", name: user.name, role }, t("users.roleChanged", { name: user.name }), {
           onDone: onClose,
           onError: (e) => {
             setBusy(false)
@@ -150,6 +156,7 @@ function RoleDialog({ user, onClose, run }: { user: User; onClose: () => void; r
 }
 
 function ResetPasswordDialog({ user, onClose, run }: { user: User; onClose: () => void; run: Runner }) {
+  const { t } = useTranslation()
   const [password, setPassword] = React.useState("")
   const [repeat, setRepeat] = React.useState("")
   const [error, setError] = React.useState<string>()
@@ -158,15 +165,15 @@ function ResetPasswordDialog({ user, onClose, run }: { user: User; onClose: () =
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={`Reset password of ${user.name}`}
+      title={t("users.resetPasswordOf", { name: user.name })}
       icon={KeyRoundIcon}
-      submitLabel="Reset password"
+      submitLabel={t("users.resetPassword")}
       busy={busy}
       error={error}
       canSubmit={!!password && password === repeat && !passwordProblem(user.name, password, repeat)}
       onSubmit={() => {
         setBusy(true)
-        run({ kind: "password", name: user.name, password }, `Password of ${user.name} reset.`, {
+        run({ kind: "password", name: user.name, password }, t("users.passwordReset", { name: user.name }), {
           onDone: onClose,
           onError: (e) => {
             setBusy(false)
@@ -187,6 +194,7 @@ type Runner = (
 ) => void
 
 export function UsersPage() {
+  const { t } = useTranslation()
   const q = useUsers()
   const { me } = useMe()
   const action = useUserAction()
@@ -217,13 +225,13 @@ export function UsersPage() {
   return (
     <Page>
       <PageHeader
-        crumbs={[{ label: "Overview", to: "/" }, { label: "Users" }]}
-        title="Users"
+        crumbs={[{ label: t("nav.overview"), to: "/" }, { label: t("nav.users") }]}
+        title={t("users.title")}
         actions={
           <>
             <RefreshButton keys={[["users"]]} />
             <Button size="sm" onClick={() => openDialog({ kind: "add" })}>
-              <UserPlusIcon /> Add user
+              <UserPlusIcon /> {t("users.add")}
             </Button>
           </>
         }
@@ -233,17 +241,17 @@ export function UsersPage() {
       ) : q.isError ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : !items.length ? (
-        <EmptyState title="No users" icon={UsersIcon} />
+        <EmptyState title={t("users.empty")} icon={UsersIcon} />
       ) : (
         <Table>
           <TableHeader>
             <tr>
-              <TableHead>Name</TableHead>
-              <TableHead className="w-40">Role</TableHead>
-              <TableHead className="w-32">State</TableHead>
-              <TableHead className="w-44">Last login</TableHead>
-              <TableHead className="w-44">Created</TableHead>
-              <TableHead className="w-44 text-right">Actions</TableHead>
+              <TableHead>{t("users.col.name")}</TableHead>
+              <TableHead className="w-40">{t("users.col.role")}</TableHead>
+              <TableHead className="w-32">{t("users.col.state")}</TableHead>
+              <TableHead className="w-44">{t("users.col.lastLogin")}</TableHead>
+              <TableHead className="w-44">{t("users.col.created")}</TableHead>
+              <TableHead className="w-44 text-right">{t("users.col.actions")}</TableHead>
             </tr>
           </TableHeader>
           <TableBody>
@@ -254,44 +262,76 @@ export function UsersPage() {
                   <TableCell className="font-mono font-semibold">
                     <span className="inline-flex items-center gap-2">
                       {u.name}
-                      {self && <Chip tone="green">you</Chip>}
+                      {self && <Chip tone="green">{t("users.you")}</Chip>}
                     </span>
                   </TableCell>
                   <TableCell>
                     <RoleChip role={u.role} />
                   </TableCell>
                   <TableCell>
-                    {u.disabled ? <StatusDot tone="gray">Disabled</StatusDot> : <StatusDot tone="green">Enabled</StatusDot>}
+                    {u.disabled ? (
+                      <StatusDot tone="gray">{t("users.disabled")}</StatusDot>
+                    ) : (
+                      <StatusDot tone="green">{t("users.enabled")}</StatusDot>
+                    )}
                   </TableCell>
                   <TableCell title={fmtDateTime(u.last_login_at)}>
-                    {u.last_login_at ? fmtRelative(u.last_login_at) : <span className="text-muted-foreground">never</span>}
+                    {u.last_login_at ? fmtRelative(u.last_login_at) : <span className="text-muted-foreground">{t("common.never")}</span>}
                   </TableCell>
                   <TableCell className="font-mono text-xs text-label">{fmtDateTime(u.created_at)}</TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="icon-sm" title="Change role" aria-label={`Change role of ${u.name}`} onClick={() => openDialog({ kind: "role", user: u })}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title={t("users.changeRole")}
+                        aria-label={t("users.changeRoleOf", { name: u.name })}
+                        onClick={() => openDialog({ kind: "role", user: u })}
+                      >
                         <UserCogIcon />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" title="Reset password" aria-label={`Reset password of ${u.name}`} onClick={() => openDialog({ kind: "password", user: u })}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title={t("users.resetPassword")}
+                        aria-label={t("users.resetPasswordOf", { name: u.name })}
+                        onClick={() => openDialog({ kind: "password", user: u })}
+                      >
                         <KeyRoundIcon />
                       </Button>
                       {u.disabled ? (
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          title="Enable"
-                          aria-label={`Enable ${u.name}`}
+                          title={t("users.enable")}
+                          aria-label={t("users.enableUser", { name: u.name })}
                           disabled={action.isPending}
-                          onClick={() => run({ kind: "disabled", name: u.name, disabled: false }, `${u.name} enabled.`)}
+                          onClick={() =>
+                            run({ kind: "disabled", name: u.name, disabled: false }, t("users.enabledToast", { name: u.name }))
+                          }
                         >
                           <UserCheckIcon />
                         </Button>
                       ) : (
-                        <Button variant="ghost" size="icon-sm" title="Disable" aria-label={`Disable ${u.name}`} disabled={self} onClick={() => openDialog({ kind: "disable", user: u })}>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          title={t("users.disable")}
+                          aria-label={t("users.disableUser", { name: u.name })}
+                          disabled={self}
+                          onClick={() => openDialog({ kind: "disable", user: u })}
+                        >
                           <UserXIcon />
                         </Button>
                       )}
-                      <Button variant="ghost" size="icon-sm" title="Delete" aria-label={`Delete ${u.name}`} disabled={self} onClick={() => openDialog({ kind: "delete", user: u })}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title={t("common.delete")}
+                        aria-label={t("users.deleteUser", { name: u.name })}
+                        disabled={self}
+                        onClick={() => openDialog({ kind: "delete", user: u })}
+                      >
                         <Trash2Icon />
                       </Button>
                     </div>
@@ -309,23 +349,29 @@ export function UsersPage() {
       <Confirm
         open={dialog?.kind === "disable"}
         onOpenChange={(o) => !o && close()}
-        title={`Disable ${target?.name ?? ""}?`}
-        confirmLabel="Disable"
+        title={t("users.disableTitle", { name: target?.name ?? "" })}
+        confirmLabel={t("users.disable")}
         destructive
-        onConfirm={() => dialog?.kind === "disable" && run({ kind: "disabled", name: dialog.user.name, disabled: true }, `${dialog.user.name} disabled.`)}
+        onConfirm={() =>
+          dialog?.kind === "disable" &&
+          run({ kind: "disabled", name: dialog.user.name, disabled: true }, t("users.disabledToast", { name: dialog.user.name }))
+        }
       >
-        They are signed out and cannot sign in until enabled again.
+        {t("users.disableText")}
       </Confirm>
       <Confirm
         open={dialog?.kind === "delete"}
         onOpenChange={(o) => !o && close()}
-        title={`Delete ${target?.name ?? ""}?`}
-        confirmLabel="Delete"
+        title={t("users.deleteTitle", { name: target?.name ?? "" })}
+        confirmLabel={t("common.delete")}
         destructive
-        onConfirm={() => dialog?.kind === "delete" && run({ kind: "delete", name: dialog.user.name }, `${dialog.user.name} deleted.`)}
+        onConfirm={() =>
+          dialog?.kind === "delete" && run({ kind: "delete", name: dialog.user.name }, t("users.deletedToast", { name: dialog.user.name }))
+        }
       >
-        The account is removed. The audit log keeps its entries.
+        {t("users.deleteText")}
       </Confirm>
+
     </Page>
   )
 }

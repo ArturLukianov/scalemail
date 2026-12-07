@@ -15,6 +15,8 @@ import {
   UserRoundIcon,
   XCircleIcon,
 } from "lucide-react"
+import type { TFunction } from "i18next"
+import { useTranslation } from "react-i18next"
 
 import type { Artifact, Finding, MessageDetail, PluginRun, PolicyView, Severity } from "@/api/client"
 import { SEVERITIES } from "@/api/client"
@@ -25,6 +27,7 @@ import { EmptyState } from "@/components/states"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { rich, slot } from "@/i18n/rich"
 import { containsUrl, defangText } from "@/lib/defang"
 import { domainOf, fmtBytes, fmtDateTime, fmtMs, fmtUsd, parseAddress } from "@/lib/format"
 import { defangChars, findOccurrences, segment, type Needle, type Occurrence } from "@/lib/highlight"
@@ -94,6 +97,7 @@ function topFinding(keys: string[], findings: Map<string, Finding>): Finding | u
 }
 
 function FindingsTip({ keys }: { keys: string[] }) {
+  const { t } = useTranslation()
   const { findings } = useHighlight()
   return (
     <div className="flex flex-col gap-2">
@@ -104,14 +108,14 @@ function FindingsTip({ keys }: { keys: string[] }) {
           <div key={k} className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2">
               <span className={cn("font-mono font-semibold", TONE_TEXT[SEV_TONE[f.severity]])}>{f.rule_id}</span>
-              <span className="capitalize opacity-80">{f.severity}</span>
+              <span className="opacity-80">{t(`severity.${f.severity}`, { defaultValue: f.severity })}</span>
               <span className="font-mono tabular-nums">+{f.score}</span>
             </div>
             <span className="break-words opacity-90">{f.title}</span>
           </div>
         )
       })}
-      <span className="text-[11px] opacity-60">Click to show the finding</span>
+      <span className="text-[11px] opacity-60">{t("message.clickFinding")}</span>
     </div>
   )
 }
@@ -269,6 +273,7 @@ function header(m: MessageDetail, name: string): string | undefined {
 // ---- verdict --------------------------------------------------------------------
 
 export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Thresholds }) {
+  const { t } = useTranslation()
   const tag = thresholds?.tag
   const quar = thresholds?.quarantine
   const rej = thresholds?.reject
@@ -281,14 +286,14 @@ export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Th
   // Content-Security-Policy allows; style="" attributes in HTML would not be.
   return (
     <section
-      aria-label="Verdict"
+      aria-label={t("message.verdict")}
       className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border bg-card px-4 py-3"
     >
       <div className="flex min-w-0 items-center gap-3">
         <GaugeIcon className="size-5 shrink-0 text-brand" aria-hidden />
         <div className="flex items-baseline gap-1">
           <span className={cn("text-3xl leading-none font-normal tabular-nums", TONE_TEXT[tone])}>{m.score}</span>
-          <span className="text-xs text-muted-foreground">score</span>
+          <span className="text-xs text-muted-foreground">{t("message.score")}</span>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-1.5">
@@ -301,7 +306,7 @@ export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Th
       {known ? (
         <div
           className="flex min-w-52 flex-1 flex-col gap-1 pt-1"
-          title={`tag at ${tag}, quarantine at ${quar}, reject at ${rej}`}
+          title={t("message.thresholds", { tag, quarantine: quar, reject: rej })}
         >
           <div className="relative h-2 w-full rounded-full bg-muted" aria-hidden>
             <div className="absolute inset-y-0 left-0 rounded-l-full bg-disp-accept/60" style={{ width: pct(tag) }} />
@@ -332,16 +337,19 @@ export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Th
           </div>
         </div>
       ) : (
-        <span className="flex-1 text-sm text-muted-foreground">Thresholds unavailable.</span>
+        <span className="flex-1 text-sm text-muted-foreground">{t("message.noThresholds")}</span>
       )}
       <div className="flex items-center gap-3 text-sm whitespace-nowrap">
-        <span>
-          <span className="font-medium tabular-nums">{m.findings_count}</span>{" "}
-          <span className="text-muted-foreground">{m.findings_count === 1 ? "finding" : "findings"}</span>
+        <span className="text-muted-foreground">
+          {rich(t("message.findingsCount", { count: m.findings_count, n: slot("n") }), {
+            n: <span className="font-medium text-foreground tabular-nums">{m.findings_count}</span>,
+          })}
         </span>
         {m.top_severity && (
           <span className="flex items-center gap-1.5 text-muted-foreground">
-            top <SeverityBadge value={m.top_severity} />
+            {rich(t("message.top", { severity: slot("severity") }), {
+              severity: <SeverityBadge value={m.top_severity} />,
+            })}
           </span>
         )}
       </div>
@@ -350,6 +358,7 @@ export function ScoreCard({ m, thresholds }: { m: MessageDetail; thresholds?: Th
 }
 
 export function SenderCard({ m, action }: { m: MessageDetail; action?: React.ReactNode }) {
+  const { t } = useTranslation()
   const shown = parseAddress(m.header_from ?? header(m, "From"))
   const envelope = m.envelope.mail_from ?? m.mail_from
   const replyTo = header(m, "Reply-To")
@@ -357,16 +366,16 @@ export function SenderCard({ m, action }: { m: MessageDetail; action?: React.Rea
   const shownDomain = domainOf(shown.address)
   const envDomain = domainOf(envelope ?? "")
   if (shownDomain && envDomain && shownDomain !== envDomain) {
-    warnings.push(`The From domain (${shownDomain}) differs from the envelope sender domain (${envDomain}).`)
+    warnings.push(t("message.warnDomain", { shown: shownDomain, envelope: envDomain }))
   }
   const nameAddr = /[^\s<>"]+@[^\s<>"]+/.exec(shown.name)?.[0]
   if (nameAddr && nameAddr.toLowerCase() !== shown.address.toLowerCase()) {
-    warnings.push(`The display name contains another address (${nameAddr}).`)
+    warnings.push(t("message.warnNameAddress", { address: nameAddr }))
   }
   if (replyTo) {
     const r = parseAddress(replyTo)
     if (r.address && domainOf(r.address) !== shownDomain) {
-      warnings.push(`Replies go to a different domain (${domainOf(r.address)}).`)
+      warnings.push(t("message.warnReplyTo", { domain: domainOf(r.address) }))
     }
   }
   const auth = ["auth.spf", "auth.dkim", "auth.dmarc"]
@@ -376,17 +385,17 @@ export function SenderCard({ m, action }: { m: MessageDetail; action?: React.Rea
   const envDiffers = (envelope ?? "").toLowerCase() !== shown.address.toLowerCase()
 
   return (
-    <section aria-label="Sender" className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
+    <section aria-label={t("message.sender")} className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <UserRoundIcon className="size-5 shrink-0 text-brand" aria-hidden />
-        <span className="sr-only">Sender as the recipient sees it:</span>
+        <span className="sr-only">{t("message.senderSeen")}</span>
         <span className="min-w-0 leading-snug font-medium break-words" data-testid="display-name">
-          {shown.name || <span className="font-normal text-muted-foreground italic">(no display name)</span>}
+          {shown.name || <span className="font-normal text-muted-foreground italic">{t("message.noDisplayName")}</span>}
         </span>
         <span
           className="min-w-0 font-mono text-xs break-all text-label"
           data-testid="from-address"
-          title={envDiffers ? undefined : "Same as the envelope sender"}
+          title={envDiffers ? undefined : t("message.sameAsEnvelope")}
         >
           {shown.address || "-"}
         </span>
@@ -405,15 +414,20 @@ export function SenderCard({ m, action }: { m: MessageDetail; action?: React.Rea
         <div className="flex flex-wrap gap-x-5 gap-y-1 pl-7.5 text-xs text-muted-foreground">
           {envDiffers && (
             <span className="min-w-0">
-              envelope sender{" "}
-              <span className="font-mono break-all text-label" data-testid="envelope-sender">
-                {envelope || "<>"}
-              </span>
+              {rich(t("message.envelopeSender", { address: slot("a") }), {
+                a: (
+                  <span className="font-mono break-all text-label" data-testid="envelope-sender">
+                    {envelope || "<>"}
+                  </span>
+                ),
+              })}
             </span>
           )}
           {replyTo && (
             <span className="min-w-0">
-              reply-to <span className="font-mono break-all text-label">{replyTo}</span>
+              {rich(t("message.replyTo", { address: slot("a") }), {
+                a: <span className="font-mono break-all text-label">{replyTo}</span>,
+              })}
             </span>
           )}
         </div>
@@ -443,6 +457,7 @@ export function FindingsSection({
   counts: Map<string, number>
   extra?: (f: Finding) => React.ReactNode
 }) {
+  const { t } = useTranslation()
   const { active, setActive, selected, select } = useHighlight()
   const byId = React.useMemo(() => new Map(m.artifacts.map((a) => [a.id, a])), [m.artifacts])
   const groups = React.useMemo(() => {
@@ -458,10 +473,10 @@ export function FindingsSection({
   if (!m.findings.length) {
     return (
       <Card>
-        <CardHeader title="Findings" icon={ShieldAlertIcon} count={0} />
+        <CardHeader title={t("message.findings")} icon={ShieldAlertIcon} count={0} />
         <CardContent>
-          <EmptyState title="No findings" icon={CheckCircle2Icon} className="py-8">
-            No plugin reported anything about this message.
+          <EmptyState title={t("message.noFindings")} icon={CheckCircle2Icon} className="py-8">
+            {t("message.noFindingsText")}
           </EmptyState>
         </CardContent>
       </Card>
@@ -471,12 +486,12 @@ export function FindingsSection({
   return (
     <Card>
       <CardHeader
-        title="Findings"
+        title={t("message.findings")}
         icon={ShieldAlertIcon}
         count={m.findings.length}
         action={
           <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
-            <HighlighterIcon className="size-3.5" /> marked in headers and body
+            <HighlighterIcon className="size-3.5" /> {t("message.marked")}
           </span>
         }
       />
@@ -487,10 +502,10 @@ export function FindingsSection({
             <div key={plugin} className="overflow-hidden rounded-lg border">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-head px-3 py-2 text-xs">
                 <span className="font-mono font-semibold">{plugin}</span>
-                <span className="text-muted-foreground">
-                  {list.length} finding{list.length === 1 ? "" : "s"}
+                <span className="text-muted-foreground">{t("message.pluginFindings", { count: list.length })}</span>
+                <span className="ml-auto font-mono text-muted-foreground tabular-nums">
+                  {t("message.scoreTotal", { total })}
                 </span>
-                <span className="ml-auto font-mono text-muted-foreground tabular-nums">score +{total}</span>
               </div>
               <ol className="divide-y bg-row">
                 {list.map(({ f, key }) => {
@@ -527,17 +542,17 @@ export function FindingsSection({
                             type="button"
                             onClick={() => select(key)}
                             className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                            title="Occurrences marked in headers and body"
+                            title={t("message.occurrences")}
                           >
                             <HighlighterIcon className="size-3.5" />
-                            {n} in text
+                            {t("message.inText", { count: n })}
                           </button>
                         )}
                       </div>
                       <div className="break-words">{f.title}</div>
                       {f.evidence && (
                         <div className="flex gap-2 font-mono text-xs">
-                          <span className="shrink-0 text-muted-foreground">evidence</span>
+                          <span className="shrink-0 text-muted-foreground">{t("message.evidence")}</span>
                           <DefangedText value={f.evidence} className="min-w-0" />
                         </div>
                       )}
@@ -576,10 +591,11 @@ export function HeadersSection({
   needles: Needle[]
   headerKeys: Map<string, string[]>
 }) {
+  const { t } = useTranslation()
   const { findings, setActive, select } = useHighlight()
   return (
     <Card>
-      <CardHeader title="Headers" icon={ScrollTextIcon} count={headers.length} />
+      <CardHeader title={t("message.headers")} icon={ScrollTextIcon} count={headers.length} />
       <CardContent>
         {headers.length ? (
           <div className="max-h-[28rem] overflow-auto rounded-lg border bg-row">
@@ -625,7 +641,7 @@ export function HeadersSection({
             </table>
           </div>
         ) : (
-          <EmptyState title="No headers recorded" className="py-8" />
+          <EmptyState title={t("message.noHeaders")} className="py-8" />
         )}
       </CardContent>
     </Card>
@@ -633,13 +649,14 @@ export function HeadersSection({
 }
 
 export function BodySection({ body, needles }: { body?: string; needles: Needle[] }) {
+  const { t } = useTranslation()
   const occ = React.useMemo(() => (body ? findOccurrences(body, needles) : []), [body, needles])
   return (
     <Card>
       <CardHeader
-        title="Body text"
+        title={t("message.body")}
         icon={FileTextIcon}
-        action={body ? <CopyButton value={body} label="Copy original body text" /> : undefined}
+        action={body ? <CopyButton value={body} label={t("message.copyBody")} /> : undefined}
       />
       <CardContent>
         {body ? (
@@ -650,8 +667,8 @@ export function BodySection({ body, needles }: { body?: string; needles: Needle[
             <HighlightedText text={body} occ={occ} />
           </pre>
         ) : (
-          <EmptyState title="No body text" className="py-8">
-            The message had no text part, or it was not kept.
+          <EmptyState title={t("message.noBody")} className="py-8">
+            {t("message.noBodyText")}
           </EmptyState>
         )}
       </CardContent>
@@ -661,7 +678,9 @@ export function BodySection({ body, needles }: { body?: string; needles: Needle[
 
 // ---- artifacts -----------------------------------------------------------------
 
-const TYPE_ORDER = ["url", "domain", "email", "ip", "attachment", "hash", "qr", "text"]
+const TYPE_ORDER = ["url", "domain", "email", "ip", "attachment", "hash", "qr", "text"] as const
+type ArtifactType = (typeof TYPE_ORDER)[number]
+const isArtifactType = (s: string): s is ArtifactType => (TYPE_ORDER as readonly string[]).includes(s)
 
 function ArtifactValue({ a }: { a: Artifact }) {
   switch (a.type) {
@@ -711,6 +730,7 @@ function Attrs({ attrs }: { attrs?: Record<string, string> }) {
  * attributes. In a wide container the metadata moves to a right column.
  */
 function ArtifactRow({ a }: { a: Artifact }) {
+  const { t } = useTranslation()
   const norm =
     a.type !== "text" && a.normalized && a.normalized !== a.value
       ? defangText(a.type === "domain" ? a.normalized.replace(/\./g, "[.]") : a.normalized)
@@ -722,11 +742,11 @@ function ArtifactRow({ a }: { a: Artifact }) {
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground @4xl:content-start">
         <span className="text-label">{a.id}</span>
-        {a.location && <span className="min-w-0 break-all">in {a.location}</span>}
-        {a.source && <span>by {a.source}</span>}
+        {a.location && <span className="min-w-0 break-all">{t("message.in", { location: a.location })}</span>}
+        {a.source && <span>{t("message.by", { source: a.source })}</span>}
         {norm && (
           <span className="min-w-0 basis-full [overflow-wrap:anywhere]">
-            normalized <span className="text-label">{norm}</span>
+            {rich(t("message.normalized", { value: slot("v") }), { v: <span className="text-label">{norm}</span> })}
           </span>
         )}
         <Attrs attrs={a.attrs} />
@@ -736,25 +756,29 @@ function ArtifactRow({ a }: { a: Artifact }) {
 }
 
 export function ArtifactsSection({ artifacts }: { artifacts: Artifact[] }) {
+  const { t } = useTranslation()
   const groups = React.useMemo(() => {
     const g = new Map<string, Artifact[]>()
     for (const a of artifacts) g.set(a.type, [...(g.get(a.type) ?? []), a])
-    return [...g.entries()].sort(([a], [b]) => TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b))
+    const rank = (s: string) => (isArtifactType(s) ? TYPE_ORDER.indexOf(s) : -1)
+    return [...g.entries()].sort(([a], [b]) => rank(a) - rank(b))
+
   }, [artifacts])
   return (
     <Card>
-      <CardHeader title="Artifacts" icon={PaperclipIcon} count={artifacts.length} />
+      <CardHeader title={t("message.artifacts")} icon={PaperclipIcon} count={artifacts.length} />
       <CardContent>
         {!artifacts.length ? (
-          <EmptyState title="No artifacts" className="py-8">
-            The extract plugins found no URLs, addresses, attachments or other indicators.
+          <EmptyState title={t("message.noArtifacts")} className="py-8">
+            {t("message.noArtifactsText")}
           </EmptyState>
         ) : (
           <Tabs defaultValue={groups[0][0]}>
             <TabsList className="h-auto flex-wrap">
               {groups.map(([type, list]) => (
                 <TabsTrigger key={type} value={type}>
-                  {type} <span className="font-mono text-xs font-normal text-muted-foreground">{list.length}</span>
+                  {isArtifactType(type) ? t(`message.artifactType.${type}`) : type}{" "}
+                  <span className="font-mono text-xs font-normal text-muted-foreground">{list.length}</span>
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -776,34 +800,37 @@ export function ArtifactsSection({ artifacts }: { artifacts: Artifact[] }) {
 
 // ---- secondary: processing and connection ---------------------------------------
 
-function metricText(k: string, v: number): string {
-  if (k === "cost_usd") return `cost ${fmtUsd(v)}`
-  if (k === "latency_ms") return `latency ${fmtMs(v)}`
-  if (k === "cache_hit") return v ? "cache hit" : "cache miss"
+/** A plugin metric; other names are the plugin's own keys, shown as they are. */
+function metricText(t: TFunction, k: string, v: number): string {
+  if (k === "cost_usd") return t("message.cost", { value: fmtUsd(v) })
+  if (k === "latency_ms") return t("message.latency", { value: fmtMs(v) })
+  if (k === "cache_hit") return v ? t("message.cacheHit") : t("message.cacheMiss")
   return `${k}=${Number.isInteger(v) ? v : v.toFixed(3)}`
 }
 
 function RunStatus({ r }: { r: PluginRun }) {
+  const { t } = useTranslation()
   if (r.error)
     return (
       <span className="inline-flex items-center gap-1 text-tone-red">
-        <XCircleIcon className="size-3.5" /> error
+        <XCircleIcon className="size-3.5 shrink-0" /> {t("message.runError")}
       </span>
     )
   if (r.skipped)
     return (
       <span className="inline-flex items-center gap-1 text-muted-foreground">
-        <CircleSlashIcon className="size-3.5" /> skipped
+        <CircleSlashIcon className="size-3.5 shrink-0" /> {t("message.runSkipped")}
       </span>
     )
   return (
     <span className="inline-flex items-center gap-1 text-tone-green">
-      <CheckCircle2Icon className="size-3.5" /> ran
+      <CheckCircle2Icon className="size-3.5 shrink-0" /> {t("message.runRan")}
     </span>
   )
 }
 
 export function TimelineSection({ runs }: { runs: PluginRun[] }) {
+  const { t } = useTranslation()
   const maxMs = Math.max(...runs.map((r) => r.duration_ms), 1)
   const total = runs.reduce((s, r) => s + r.duration_ms, 0)
   const cost = runs.reduce((s, r) => s + (r.metrics?.cost_usd ?? 0), 0)
@@ -811,24 +838,24 @@ export function TimelineSection({ runs }: { runs: PluginRun[] }) {
   const skipped = runs.filter((r) => r.skipped).length
   const summary = runs.length ? (
     <>
-      {runs.length} plugin{runs.length === 1 ? "" : "s"} · {fmtMs(total)}
+      {t("message.plugins", { count: runs.length })} · {fmtMs(total)}
       {cost ? ` · ${fmtUsd(cost)}` : ""}
-      {skipped ? ` · ${skipped} skipped` : ""}
-      {errors ? <span className="text-tone-red"> · {errors} error{errors === 1 ? "" : "s"}</span> : null}
+      {skipped ? ` · ${t("message.skipped", { count: skipped })}` : ""}
+      {errors ? <span className="text-tone-red"> · {t("message.errors", { count: errors })}</span> : null}
     </>
   ) : (
-    "no runs recorded"
+    t("message.noRuns")
   )
   return (
-    <Collapsible title="Processing" icon={ActivityIcon} summary={summary}>
+    <Collapsible title={t("message.processing")} icon={ActivityIcon} summary={summary}>
       {!runs.length ? (
-        <EmptyState title="No plugin runs recorded" className="py-6" />
+        <EmptyState title={t("message.noRunsTitle")} className="py-6" />
       ) : (
         <ol className="flex flex-col divide-y rounded-lg border bg-row text-xs">
           {runs.map((r, i) => (
             <li
               key={`${r.plugin}-${i}`}
-              className="grid grid-cols-[1.25rem_7rem_5.5rem_4.5rem_1fr] items-start gap-2 px-3 py-2"
+              className="grid grid-cols-[1.25rem_7rem_5.5rem_minmax(4.5rem,auto)_1fr] items-start gap-2 px-3 py-2"
             >
               <span className="font-mono text-muted-foreground tabular-nums">{i + 1}</span>
               <span className="truncate font-mono font-medium">{r.plugin}</span>
@@ -850,15 +877,13 @@ export function TimelineSection({ runs }: { runs: PluginRun[] }) {
                 </div>
                 <div className="flex flex-wrap gap-x-3 font-mono text-[11px] text-muted-foreground">
                   {!r.skipped && !r.error && (
-                    <span>
-                      findings {r.findings ?? 0}, score +{r.score ?? 0}
-                    </span>
+                    <span>{t("message.runResult", { findings: r.findings ?? 0, score: r.score ?? 0 })}</span>
                   )}
                   {Object.entries(r.metrics ?? {}).map(([k, v]) => (
-                    <span key={k}>{metricText(k, v)}</span>
+                    <span key={k}>{metricText(t, k, v)}</span>
                   ))}
                 </div>
-                {r.skipped && <div className="break-words text-muted-foreground">why: {r.skipped}</div>}
+                {r.skipped && <div className="break-words text-muted-foreground">{t("message.why", { reason: r.skipped })}</div>}
                 {r.error && <div className="font-mono break-words text-tone-red">{r.error}</div>}
               </div>
             </li>
@@ -870,45 +895,47 @@ export function TimelineSection({ runs }: { runs: PluginRun[] }) {
 }
 
 export function ConnectionSection({ m }: { m: MessageDetail }) {
+  const { t } = useTranslation()
   const e = m.envelope
   const ann = Object.entries(m.annotations).sort(([a], [b]) => a.localeCompare(b))
   return (
     <Collapsible
-      title="Connection and annotations"
+      title={t("message.connection")}
       icon={NetworkIcon}
-      summary={`${e.client_ip || m.client_ip || "unknown client"} · ${e.tls ? "TLS" : "no TLS"} · ${fmtBytes(m.size)}`}
+      summary={`${e.client_ip || m.client_ip || t("message.unknownClient")} · ${e.tls ? t("message.tls") : t("message.noTls")} · ${fmtBytes(m.size)}`}
     >
       <div className="grid gap-x-8 gap-y-2 lg:grid-cols-2">
         <dl className="divide-y text-sm">
-          <KV k="Received">{fmtDateTime(m.received_at)}</KV>
-          <KV k="Direction">
-            <DirectionBadge value={m.direction} /> {m.direction}
+          <KV k={t("message.received")}>{fmtDateTime(m.received_at)}</KV>
+          <KV k={t("message.direction")}>
+            <DirectionBadge value={m.direction} />{" "}
+            {m.direction === "outbound" ? t("direction.outbound") : m.direction === "inbound" ? t("direction.inbound") : m.direction}
           </KV>
-          <KV k="Client" mono>
+          <KV k={t("message.client")} mono>
             {e.client_ip || m.client_ip || "-"}
             {e.client_hostname ? ` (${e.client_hostname})` : ""}
           </KV>
-          <KV k="HELO" mono>
+          <KV k={t("message.helo")} mono>
             {e.helo || "-"}
           </KV>
-          <KV k="TLS" mono>
-            {e.tls ? `${e.tls_version ?? "yes"} ${e.tls_cipher ?? ""}` : "no"}
+          <KV k={t("message.tls")} mono>
+            {e.tls ? `${e.tls_version ?? t("common.yes")} ${e.tls_cipher ?? ""}` : t("common.no")}
           </KV>
           {e.auth_user && (
-            <KV k="SASL user" mono>
+            <KV k={t("message.saslUser")} mono>
               {e.auth_user}
             </KV>
           )}
-          <KV k="Recipients" mono>
+          <KV k={t("message.recipients")} mono>
             {(e.rcpt_to ?? m.rcpt_to).join(", ")}
           </KV>
-          <KV k="Size">{fmtBytes(m.size)}</KV>
-          <KV k="Queue ID" mono>
+          <KV k={t("message.size")}>{fmtBytes(m.size)}</KV>
+          <KV k={t("message.queueId")} mono>
             {m.queue_id || "-"}
           </KV>
         </dl>
         <div>
-          <Label>Annotations</Label>
+          <Label>{t("message.annotations")}</Label>
           {ann.length ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
               {ann.map(([k, v]) => (
@@ -921,7 +948,7 @@ export function ConnectionSection({ m }: { m: MessageDetail }) {
               ))}
             </dl>
           ) : (
-            <span className="text-sm text-muted-foreground">none</span>
+            <span className="text-sm text-muted-foreground">{t("common.none")}</span>
           )}
         </div>
       </div>
@@ -951,6 +978,7 @@ export function MessageDetailView({
   /** Beside a finding's rule ID, e.g. a link to what it matched. */
   findingExtra?: (f: Finding) => React.ReactNode
 }) {
+  const { t } = useTranslation()
   const findings = React.useMemo(() => new Map(m.findings.map((f, i) => [String(i), f])), [m.findings])
   const [active, setActive] = React.useState<string | null>(null)
   const [selected, setSelected] = React.useState<string | null>(null)
@@ -986,15 +1014,17 @@ export function MessageDetailView({
         <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-xl leading-snug font-medium break-words" data-testid="subject">
-              {m.subject || <span className="text-muted-foreground italic">(no subject)</span>}
+              {m.subject || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <DirectionBadge value={m.direction} />
               <span className="whitespace-nowrap">{fmtDateTime(m.received_at)}</span>
               <span className="min-w-0 break-all">
-                to <span className="font-mono text-label">{m.rcpt_to.join(", ")}</span>
+                {rich(t("message.to", { rcpt: slot("r") }), {
+                  r: <span className="font-mono text-label">{m.rcpt_to.join(", ")}</span>,
+                })}
               </span>
-              <span className="font-mono" title="Message ID">
+              <span className="font-mono" title={t("message.id")}>
                 {m.id}
               </span>
             </div>
