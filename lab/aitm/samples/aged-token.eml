@@ -1,0 +1,14 @@
+From: Document Services <docs@notify-send.test>
+To: alice@corp.test
+Subject: A document was shared with you
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <a-document-was-shared-with-you@aitm.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>A document has been shared with you: Q4 budget (final).<br>
+Sign in to view it:<br>
+<br>
+http://secure-vault.test/t/8f3c1a9e7b5d4206<br>
+Document Services</p>
+<p><a href="http://secure-vault.test/t/8f3c1a9e7b5d4206">Sign in</a></p></body></html>

@@ -1,0 +1,17 @@
+From: Partner News <news@partner.test>
+To: alice@corp.test
+Subject: Partner Test monthly: product news and tips
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <partner-test-monthly--product-news-and-t@aitm.test>
+List-Unsubscribe: <https://www.partner.test/unsubscribe?u=alice>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<h2>Partner Test monthly</h2>
+<p>This month: three tips for faster month-end close, and a look at our new
+reporting dashboard.</p>
+<p><a href="https://www.partner.test/blog/october">Read the full post</a></p>
+<p style="font-size:11px;color:#888">You receive this because you opted in.
+<a href="https://www.partner.test/unsubscribe?u=alice">Unsubscribe</a>.</p>
+</body></html>

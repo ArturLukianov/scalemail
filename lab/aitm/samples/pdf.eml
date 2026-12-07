@@ -1,0 +1,30 @@
+From: Document Services <docs@notify-send.test>
+To: alice@corp.test
+Subject: Shared document enclosed
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <shared-document-enclosed@aitm.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_aitm_pdf"
+
+--=_aitm_pdf
+Content-Type: text/plain; charset=utf-8
+
+Please see the attached document and sign in to view the full file.
+--=_aitm_pdf
+Content-Type: application/pdf; name="shared-document.pdf"
+Content-Disposition: attachment; filename="shared-document.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA2MTIgNzkyXSAvQ29udGVudHMgNCAwIFIgL0Fubm90cyBbNSAwIFJdID4+CmVuZG9iago0IDAg
+b2JqCjw8IC9MZW5ndGggNDQgPj4Kc3RyZWFtCkJUIC9GMSAxMiBUZiA3MiA3MjAgVGQgKE9wZW4g
+dGhlIHNoYXJlZCBmaWxlKSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwgL1R5cGUg
+L0Fubm90IC9TdWJ0eXBlIC9MaW5rIC9SZWN0IFs3MiA3MTAgMzAwIDczMF0gL0JvcmRlciBbMCAw
+IDBdIC9BIDw8IC9TIC9VUkkgL1VSSSAoaHR0cDovL3NlY3VyZS12YXVsdC50ZXN0L2F1dGgpID4+
+ID4+CmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAg
+biAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAwMTIxIDAwMDAwIG4gCjAwMDAwMDAyMjQgMDAw
+MDAgbiAKMDAwMDAwMDMyNSAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIg
+Pj4Kc3RhcnR4cmVmCjQ2NwolJUVPRgo=
+--=_aitm_pdf--

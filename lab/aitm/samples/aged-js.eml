@@ -1,0 +1,15 @@
+From: Corp IT Security <it@notify-send.test>
+To: alice@corp.test
+Subject: Action required: your session has expired
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <action-required--your-session-has-expire@aitm.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>Your Corp Login session has expired for security reasons.<br>
+Sign in again to keep access to your mailbox and shared files:<br>
+<br>
+http://secure-vault.test/js<br>
+<br>
+Corp IT</p>
+<p><a href="http://secure-vault.test/js">Sign in</a></p></body></html>

@@ -1,0 +1,15 @@
+From: Bob Lab <bob@corp.test>
+To: alice@corp.test
+Subject: Corp Login: you asked to reset your password
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Message-ID: <corp-login--you-asked-to-reset-your-pass@aitm.test>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body><p>You asked to reset your Corp Login password. Open the self-service page to<br>
+finish:<br>
+<br>
+https://login.corp.test/reset<br>
+<br>
+If this was not you, ignore this message. Corp IT</p>
+<p><a href="https://login.corp.test/reset">Sign in</a></p></body></html>
