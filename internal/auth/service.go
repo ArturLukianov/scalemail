@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"runtime"
 	"time"
 
 	"scalemail/internal/store"
@@ -93,6 +94,9 @@ type Service struct {
 	// dummy is verified for unknown or disabled users so that the time a
 	// failed login takes does not tell whether the name exists.
 	dummy string
+	// verifying bounds concurrent password checks: each takes 19 MiB, and
+	// login is open to anyone who reaches the listener.
+	verifying chan struct{}
 }
 
 func New(st Store, cfg Config, log *slog.Logger) (*Service, error) {
@@ -117,7 +121,8 @@ func New(st Store, cfg Config, log *slog.Logger) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{st: st, cfg: cfg, throttle: NewThrottle(), log: log, now: time.Now, dummy: dummy}, nil
+	return &Service{st: st, cfg: cfg, throttle: NewThrottle(), log: log, now: time.Now, dummy: dummy,
+		verifying: make(chan struct{}, max(2, runtime.NumCPU()))}, nil
 }
 
 func (s *Service) Mode() string        { return s.cfg.Mode }
@@ -207,7 +212,10 @@ func (s *Service) Login(ctx context.Context, name, password, client, oldToken st
 	if su != nil {
 		hash = su.PasswordHash
 	}
-	ok, rehash, err := VerifyPassword(hash, password, s.cfg.Params)
+	ok, rehash, err := s.verify(ctx, hash, password)
+	if ctx.Err() != nil {
+		return "", nil, ctx.Err()
+	}
 	if err != nil {
 		s.log.Error("auth: stored password hash unreadable", "user", norm)
 		ok = false
@@ -321,7 +329,7 @@ func (s *Service) ChangePassword(ctx context.Context, u *User, current, next str
 	if err != nil {
 		return "", ErrNoSession
 	}
-	ok, _, err := VerifyPassword(su.PasswordHash, current, s.cfg.Params)
+	ok, _, err := s.verify(ctx, su.PasswordHash, current)
 	if err != nil || !ok {
 		s.throttle.Fail(key)
 		return "", ErrWrongPassword
@@ -477,4 +485,15 @@ func (s *Service) RunCleanup(ctx context.Context, interval time.Duration) {
 		case <-t.C:
 		}
 	}
+}
+
+// verify checks a password against a hash, waiting for a free slot.
+func (s *Service) verify(ctx context.Context, hash, password string) (bool, bool, error) {
+	select {
+	case s.verifying <- struct{}{}:
+	case <-ctx.Done():
+		return false, false, ctx.Err()
+	}
+	defer func() { <-s.verifying }()
+	return VerifyPassword(hash, password, s.cfg.Params)
 }
