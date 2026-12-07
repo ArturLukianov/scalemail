@@ -1,0 +1,35 @@
+# plugin-llm, production, Ollama backend (LLM_BACKEND=ollama). The model
+# runs on the owner's workstation; the SSH reverse tunnel
+# (deploy/vps/tunnel) opens its port on the host's bridge address. Nothing
+# leaves your machines. When the workstation is off, calls fail fast and
+# mail goes on without the model.
+# Rendered by install.sh into /etc/scalemail/plugin-llm.yaml.
+
+order: [local]
+
+backends:
+  - name: local
+    type: openai
+    base_url: http://@SUBNET_PREFIX@.1:@LLM_TUNNEL_PORT@/v1
+    model: @OLLAMA_MODEL@
+    timeout: 15s
+    max_tokens: 400
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    response_format: json_schema
+    extra_body:
+      reasoning_effort: none
+
+max_concurrent: 1
+queue_timeout: 5s
+
+cache:
+  entries: 2000
+  ttl: 24h
+
+input:
+  max_text_tokens: 1500
+  max_links: 25
+  max_attachments: 15
+  max_findings: 20
+  max_profile_tokens: 1500

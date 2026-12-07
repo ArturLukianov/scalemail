@@ -1,0 +1,39 @@
+# The Scalemail stack: docker compose under systemd, so it starts at boot
+# after Docker and the network, and "systemctl stop scalemail" stops it.
+# Installed by install.sh into /etc/systemd/system.
+[Unit]
+Description=Scalemail mail gateway (docker compose)
+Documentation=file://@OPT_DIR@/README.md
+Requires=docker.service
+After=docker.service network-online.target scalemail-firewall.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=@OPT_DIR@
+# --wait: the unit is active only when every container is healthy.
+ExecStart=/usr/bin/docker compose -p scalemail -f @OPT_DIR@/compose.yaml --env-file @ETC_DIR@/compose.env up -d --wait --remove-orphans
+ExecStop=/usr/bin/docker compose -p scalemail -f @OPT_DIR@/compose.yaml --env-file @ETC_DIR@/compose.env down
+ExecReload=/usr/bin/docker compose -p scalemail -f @OPT_DIR@/compose.yaml --env-file @ETC_DIR@/compose.env up -d --wait --remove-orphans
+TimeoutStartSec=5min
+TimeoutStopSec=2min
+
+# Sandboxing: the real work happens in dockerd, so this unit only needs to
+# talk to /run/docker.sock and read the kit and settings. Everything else
+# is read-only or hidden.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# The docker CLI keeps its state in ~/.docker; give it a private one.
+Environment=DOCKER_CONFIG=/run/scalemail-compose
+RuntimeDirectory=scalemail-compose
+
+[Install]
+WantedBy=multi-user.target

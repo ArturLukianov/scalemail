@@ -1,0 +1,49 @@
+# plugin-llm, production, DeepSeek backend (LLM_BACKEND=deepseek).
+# Rendered by install.sh into /etc/scalemail/plugin-llm.yaml.
+#
+# DeepSeek is an EXTERNAL SERVICE: for every message that reaches the LLM
+# gate, the subject, sender, a cut of the body text, link and attachment
+# names and the findings so far are sent to api.deepseek.com.
+#
+# The key is a Docker secret (/etc/scalemail/secrets/deepseek_api_key on the
+# host, 0640 root:scalemail), never in this file or the environment.
+
+order: [deepseek]
+
+backends:
+  # PRICES MUST BE REVIEWED before relying on cost_usd or daily_limit.usd:
+  # checked on 2026-12-06 for deepseek-flash, USD per million tokens,
+  # peak-hour rates: input cache miss 0.30, cache hit 0.006, output 1.20.
+  - name: deepseek
+    type: openai
+    base_url: @DEEPSEEK_BASE_URL@
+    model: @DEEPSEEK_MODEL@
+    api_key_file: /run/secrets/deepseek_api_key
+    timeout: 15s
+    max_tokens: 400
+    price_input_per_mtok: 0.30
+    price_input_cached_per_mtok: 0.006
+    price_output_per_mtok: 1.20
+    response_format: json_object
+    extra_body:
+      thinking: {type: disabled}
+
+max_concurrent: 2
+queue_timeout: 5s
+
+# A campaign sent to many recipients costs one call.
+cache:
+  entries: 2000
+  ttl: 24h
+
+input:
+  max_text_tokens: 1500
+  max_links: 25
+  max_attachments: 15
+  max_findings: 20
+  max_profile_tokens: 1500
+
+# Once the day's spend (UTC) reaches a limit the model is not asked again
+# until midnight; mail goes on without it (llm.skipped annotation).
+daily_limit:
+  usd: @LLM_DAILY_USD@

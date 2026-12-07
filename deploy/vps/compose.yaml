@@ -1,0 +1,209 @@
+# Scalemail production stack. Started by scalemail.service as
+#   docker compose -p scalemail -f /opt/scalemail/compose.yaml \
+#     --env-file /etc/scalemail/compose.env up -d --wait
+# compose.env is written by install.sh from scalemail.env. Every file the
+# containers read lives under ETC_DIR (/etc/scalemail, configuration, keys,
+# certificates) or DATA_DIR (/var/lib/scalemail, state); see README.md.
+#
+# Sized for 2 vCPU / 2 GB: the memory limits add up to about 1.3 GB, leaving
+# room for the kernel, Docker and sshd. No lab pieces here (no debug-header
+# plugin, lab CA, lab DNS, stand-in RDAP, partner or attacker).
+
+name: scalemail
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: journald
+    options:
+      tag: "scalemail-{{.Name}}"
+
+services:
+  postfix:
+    <<: *hardening
+    image: scalemail/postfix:${SCALEMAIL_VERSION}
+    hostname: ${MAIL_HOST}
+    # Our entrypoint copies the rendered configuration in and starts Postfix
+    # in the foreground; the image's own entrypoint edits main.cf instead.
+    entrypoint: ["/bin/sh", "/etc/scalemail/postfix/entrypoint.sh"]
+    # Postfix's master runs as root inside the container, changes to the
+    # postfix user per service and sets spool ownership. Not read-only: it
+    # writes into /etc/postfix, /var/lib/postfix and the spool.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, NET_BIND_SERVICE, KILL]
+    volumes:
+      - ${ETC_DIR}/postfix:/etc/scalemail/postfix:ro
+      - ${ETC_DIR}/tls:/etc/scalemail/tls:ro
+      - postfix-spool:/var/spool/postfix
+    ports:
+      - "${BIND_ADDR}:${PORT_SMTP}:25"
+      - "${BIND_ADDR}:${PORT_SUBMISSIONS}:465"
+      - "${BIND_ADDR}:${PORT_SUBMISSION}:587"
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.10
+    healthcheck:
+      test: ["CMD", "postfix", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 192M}
+    depends_on:
+      dovecot: {condition: service_healthy}
+      gateway: {condition: service_healthy}
+
+  dovecot:
+    <<: *hardening
+    image: scalemail/dovecot:${SCALEMAIL_VERSION}
+    # Dovecot's master runs as root, drops to vmail (5000) for mail and to
+    # dovenull for the chrooted login processes.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, NET_BIND_SERVICE, KILL, SYS_CHROOT]
+    volumes:
+      - ${ETC_DIR}/dovecot/dovecot.conf:/etc/dovecot/dovecot.conf:ro
+      # The directory, not the file: mailuser.sh replaces the users file
+      # atomically, and a file mount would keep showing the old one.
+      - ${ETC_DIR}/mail:/etc/scalemail/mail:ro
+      - ${ETC_DIR}/tls:/etc/scalemail/tls:ro
+      - ${DATA_DIR}/vmail:/var/vmail
+    ports:
+      - "${BIND_ADDR}:${PORT_IMAPS}:993"
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.11
+    healthcheck:
+      test: ["CMD", "doveadm", "service", "status", "imap-login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 192M}
+
+  gateway:
+    <<: *hardening
+    image: scalemail/gateway:${SCALEMAIL_VERSION}
+    command: ["-config", "/etc/scalemail/config.yaml", "-retention-days", "${RETENTION_DAYS}"]
+    # distroless "nonroot" (65532); the scalemail group lets it read its
+    # configuration (0640 root:scalemail). The DKIM key is 0400 and owned
+    # by 65532: dkim-sign refuses a key its group can read.
+    group_add: ["${SCALEMAIL_GID}"]
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    # Messages in progress get up to 55 s to finish on shutdown.
+    stop_grace_period: 1m
+    volumes:
+      - ${ETC_DIR}/gateway.yaml:/etc/scalemail/config.yaml:ro
+      - ${ETC_DIR}/dkim:/etc/scalemail/dkim:ro
+      - ${DATA_DIR}/gateway:/var/lib/scalemail
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.20
+    healthcheck:
+      # distroless has no shell or curl: the binary asks its own /api/health.
+      test: ["CMD", "/usr/local/bin/gateway", "-config", "/etc/scalemail/config.yaml", "-healthcheck"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits: {cpus: "1.5", memory: 512M}
+    # The plugins are optional (compose profiles llm and pagecheck, chosen
+    # in compose.env); the gateway starts without them.
+    depends_on:
+      plugin-llm: {condition: service_healthy, required: false}
+      plugin-pagecheck: {condition: service_healthy, required: false}
+
+  # The LLM analyzer. Default backend: the DeepSeek API, an external
+  # service that receives the text of gated mail (see README). The key is
+  # a Docker secret: a file under ETC_DIR/secrets (0400, owned by the
+  # container user 65532) mounted at /run/secrets, never in the environment
+  # or on a command line.
+  # Alternative: the workstation's Ollama through the SSH reverse tunnel on
+  # the bridge address ${SUBNET_PREFIX}.1 (deploy/vps/tunnel).
+  plugin-llm:
+    <<: *hardening
+    image: scalemail/plugin-llm:${SCALEMAIL_VERSION}
+    profiles: [llm]
+    read_only: true
+    secrets: [deepseek_api_key]
+    volumes:
+      - ${ETC_DIR}/plugin-llm.yaml:/etc/scalemail/plugin-llm.yaml:ro
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.21
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 128M}
+
+  # The page checker: the one container that connects to servers chosen by
+  # attackers (GET only, private addresses refused, no scripts run).
+  plugin-pagecheck:
+    <<: *hardening
+    image: scalemail/plugin-pagecheck:${SCALEMAIL_VERSION}
+    profiles: [pagecheck]
+    read_only: true
+    volumes:
+      - ${ETC_DIR}/plugin-pagecheck.yaml:/etc/scalemail/plugin-pagecheck.yaml:ro
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.22
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 128M}
+
+  # TLS for the console and the MTA-STS policy host, and the ACME HTTP-01
+  # challenge files on port 80. Unprivileged nginx (uid 101) on 8080/8443
+  # inside; the ssl-cert group lets it read the key.
+  proxy:
+    <<: *hardening
+    image: ${PROXY_IMAGE}
+    read_only: true
+    group_add: ["${SSL_GID}"]
+    tmpfs: ["/tmp:size=16m"]
+    volumes:
+      - ${ETC_DIR}/proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${ETC_DIR}/proxy/mta-sts.txt:/srv/mta-sts/.well-known/mta-sts.txt:ro
+      - ${ETC_DIR}/tls:/etc/scalemail/tls:ro
+      - ${DATA_DIR}/acme:/srv/acme:ro
+    ports:
+      - "${BIND_ADDR}:${PORT_HTTP}:8080"
+      - "${BIND_ADDR}:${PORT_HTTPS}:8443"
+    networks:
+      mail:
+        ipv4_address: ${SUBNET_PREFIX}.30
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 64M}
+    depends_on:
+      gateway: {condition: service_healthy}
+
+networks:
+  mail:
+    enable_ipv6: false
+    driver_opts:
+      # A fixed name, so the firewall can refer to it.
+      com.docker.network.bridge.name: ${BRIDGE_NAME}
+    ipam:
+      config:
+        - subnet: ${SUBNET_PREFIX}.0/24
+          gateway: ${SUBNET_PREFIX}.1
+
+secrets:
+  deepseek_api_key:
+    file: ${ETC_DIR}/secrets/deepseek_api_key
+
+volumes:
+  # Postfix manages the ownership inside its spool itself (postfix
+  # set-permissions), so a named volume is simpler than a bind mount.
+  postfix-spool:
