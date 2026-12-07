@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import type { MessageQuery, MessageSummary } from "@/api/client"
 import { useMessages } from "@/api/hooks"
-import { DirectionBadge, DispositionBadge, SeverityBadge, StateBadge } from "@/components/badges"
+import { DeliveredBadge, DirectionBadge, DispositionBadge, SeverityBadge, StateBadge, TrapBadge } from "@/components/badges"
 import { EmptyState, ErrorState, LoadingRows } from "@/components/states"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -253,7 +253,7 @@ export function MessagesTable({
                     </TableCell>
                     <TableCell className="max-w-40 truncate font-mono text-xs text-label">{m.rcpt_to.join(", ")}</TableCell>
                     <TableCell className="max-w-0 truncate">
-                      {m.subject || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
+                      {m.trap && <TrapBadge />} {m.subject || <span className="text-muted-foreground italic">{t("common.noSubject")}</span>}
                     </TableCell>
                   </>
                 )}
@@ -261,6 +261,7 @@ export function MessagesTable({
                 <TableCell>
                   <div className="flex items-center gap-1">
                     {!hideVerdict && <DispositionBadge value={m.disposition} />}
+                    {m.monitored && m.disposition !== "accept" && m.disposition !== "tag" && <DeliveredBadge />}
                     <StateBadge value={m.state} />
                   </div>
                 </TableCell>

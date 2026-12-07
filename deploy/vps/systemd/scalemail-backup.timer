@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Scalemail backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15min
+# Runs at the next boot when the machine was off at 03:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

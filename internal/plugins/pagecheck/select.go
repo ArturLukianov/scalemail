@@ -42,7 +42,24 @@ type target struct {
 // a link's priority.
 const youngDays = 90
 
+// selectOpts are the selection settings; the zero value skips nothing
+// beyond rule 1's listed domains.
+type selectOpts struct {
+	maxURLs, perHost int
+	skipUnsubscribe  bool
+	skipTokens       bool
+}
+
 func selectURLs(m *core.Message, l *listed, maxURLs, perHost int) []target {
+	out, _ := selectWith(m, l, selectOpts{maxURLs: maxURLs, perHost: perHost, skipUnsubscribe: true})
+	return out
+}
+
+// selectWith applies the selection rule; the second result counts the
+// links skipped because they looked recipient-specific.
+func selectWith(m *core.Message, l *listed, o selectOpts) ([]target, int) {
+	maxURLs, perHost := o.maxURLs, o.perHost
+	tokenSkips := 0
 	unsub := map[string]bool{}
 	for _, v := range m.Header()["List-Unsubscribe"] {
 		for _, sm := range headerURL.FindAllStringSubmatch(v, 10) {
@@ -79,10 +96,14 @@ func selectURLs(m *core.Message, l *listed, maxURLs, perHost int) []target {
 			raw = a.Value
 		}
 		key, host, ok := urlKey(raw)
-		if !ok || l.has(host) || unsub[key] {
+		if !ok || l.has(host) {
 			continue
 		}
-		if unsubscribeRe.MatchString(a.Attrs["text"]) || unsubscribeRe.MatchString(pathOf(key)) {
+		if o.skipUnsubscribe && (unsub[key] || unsubscribeRe.MatchString(a.Attrs["text"]) || unsubscribeRe.MatchString(pathOf(key))) {
+			continue
+		}
+		if o.skipTokens && recipientToken(key, m.Envelope.RcptTo) {
+			tokenSkips++
 			continue
 		}
 		if t := byKey[key]; t != nil {
@@ -117,7 +138,7 @@ func selectURLs(m *core.Message, l *listed, maxURLs, perHost int) []target {
 		hosts[t.host]++
 		out = append(out, *t)
 	}
-	return out
+	return out, tokenSkips
 }
 
 func priority(a core.Artifact, host string, young map[string]bool) int {

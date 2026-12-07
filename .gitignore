@@ -13,3 +13,8 @@
 /lab/scenarios/.gateway-pagecheck.yaml
 /lab/scenarios/.gateway-aitm.yaml
 /lab/aitm/.work/
+/dist/
+# VPS kit: settings and secrets live on the host only.
+/deploy/vps/scalemail.env
+/deploy/vps/secrets/
+/deploy/vps/images/

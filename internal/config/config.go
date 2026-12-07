@@ -37,6 +37,18 @@ type Config struct {
 	// Posture checks the own domains' mail security records and takes in
 	// the DMARC and TLS reports others send about them.
 	Posture Posture `yaml:"posture"`
+	// Archive keeps the raw bytes of every processed message (an
+	// evaluation corpus); off while dir is empty.
+	Archive Archive `yaml:"archive"`
+}
+
+// Archive stores the raw message of every processed mail under
+// Dir/YYYY/MM/DD/<id>.eml. The retention job deletes files older than
+// MaxAge and the oldest files beyond MaxBytesTotal; zero means no limit.
+type Archive struct {
+	Dir           string        `yaml:"dir"`
+	MaxBytesTotal int64         `yaml:"max_bytes_total"`
+	MaxAge        time.Duration `yaml:"max_age"`
 }
 
 // BlocklistEntry is a blocked sender address or domain (a domain covers its
@@ -162,7 +174,24 @@ type Policy struct {
 	// HeaderPrefix names the headers added to delivered mail,
 	// e.g. "X-Scalemail" gives X-Scalemail-Score.
 	HeaderPrefix string `yaml:"header_prefix"`
+	// Mode is enforce (default: the verdict is carried out) or monitor
+	// (the verdict is recorded, every message is delivered).
+	Mode string `yaml:"mode"`
+	// TrapRecipients are addresses nobody legitimate writes to: an
+	// address, "@domain" for a whole domain, and "!" in front to exclude
+	// one (an exclusion wins). Inbound mail whose recipients all match
+	// gets the annotation trap=true.
+	TrapRecipients []string `yaml:"trap_recipients"`
 }
+
+// Policy modes.
+const (
+	ModeEnforce = "enforce"
+	ModeMonitor = "monitor"
+)
+
+// Monitor reports whether verdicts are only recorded.
+func (p Policy) Monitor() bool { return p.Mode == ModeMonitor }
 
 type Thresholds struct {
 	Tag        int `yaml:"tag"`
@@ -310,6 +339,7 @@ func Default() *Config {
 		Policy: Policy{
 			Thresholds:   Thresholds{Tag: 5, Quarantine: 10, Reject: 20},
 			HeaderPrefix: "X-Scalemail",
+			Mode:         ModeEnforce,
 		},
 	}
 }
@@ -357,6 +387,22 @@ func (c *Config) Validate() error {
 		fail("auth.audit_keep must not be negative")
 	}
 
+	switch c.Policy.Mode {
+	case ModeEnforce, ModeMonitor:
+	case "":
+		c.Policy.Mode = ModeEnforce
+	default:
+		fail("policy.mode: %q is not enforce or monitor", c.Policy.Mode)
+	}
+	for _, r := range c.Policy.TrapRecipients {
+		if err := ValidTrapPattern(r); err != nil {
+			fail("policy.trap_recipients: %v", err)
+		}
+	}
+	if c.Archive.Dir != "" && (c.Archive.MaxBytesTotal < 0 || c.Archive.MaxAge < 0) {
+		fail("archive: max_bytes_total and max_age must not be negative")
+	}
+
 	t := c.Policy.Thresholds
 	if t.Tag <= 0 || t.Tag > t.Quarantine || t.Quarantine > t.Reject {
 		fail("policy.thresholds: need 0 < tag <= quarantine <= reject, got %d, %d, %d", t.Tag, t.Quarantine, t.Reject)
@@ -401,4 +447,15 @@ func (c *Config) Validate() error {
 		fail("posture.reports.addresses needs an enabled plugin entry with builtin: reports (phase network, after auth)")
 	}
 	return errors.Join(errs...)
+}
+
+// ValidTrapPattern checks one policy.trap_recipients entry: "local@domain"
+// or "@domain", optionally with "!" in front.
+func ValidTrapPattern(p string) error {
+	s := strings.TrimPrefix(p, "!")
+	local, domain, ok := strings.Cut(s, "@")
+	if !ok || domain == "" || strings.ContainsAny(s, " \t\r\n,<>") || strings.Contains(domain, "@") || !strings.Contains(domain, ".") || len(local) > 64 {
+		return fmt.Errorf("%q is not an address or @domain", p)
+	}
+	return nil
 }

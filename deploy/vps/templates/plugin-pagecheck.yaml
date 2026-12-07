@@ -1,0 +1,25 @@
+# plugin-pagecheck, production. Rendered by install.sh into
+# /etc/scalemail/plugin-pagecheck.yaml. Fetches linked pages from this
+# host's public address: the sender sees the request. GET only, no scripts
+# run, private and reserved addresses refused (allow_private_cidrs stays
+# empty), links that carry a per-recipient token or an unsubscribe link are
+# skipped so a fetch never confirms an address or unsubscribes anyone.
+
+max_urls: 5
+max_per_host: 2
+fetch_timeout: 5s
+budget: 8s
+max_bytes: 1048576
+max_redirects: 5
+allowed_ports: [80, 443]
+allow_private_cidrs: []
+user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+skip_domains: [@DOMAIN@]
+skip_token_urls: true
+skip_unsubscribe: true
+max_fetches_per_minute: 60
+cache_ttl: 1h
+cache_size: 5000
+fetch_scripts: false
+llm:
+  enabled: false

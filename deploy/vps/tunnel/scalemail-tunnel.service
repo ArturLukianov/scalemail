@@ -1,0 +1,31 @@
+# systemd USER unit for the workstation that runs Ollama (LLM_BACKEND=ollama).
+# Opens a reverse forward so plugin-llm on the VPS reaches the local
+# Ollama at the VPS's Docker bridge address. See README.md in this folder.
+#
+#   cp scalemail-tunnel.service ~/.config/systemd/user/
+#   cp tunnel.env.example ~/.config/scalemail-tunnel.env   (and edit it)
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now scalemail-tunnel
+#   loginctl enable-linger "$USER"     (keep it running while logged out)
+[Unit]
+Description=Reverse SSH tunnel: Scalemail VPS to the local Ollama
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/scalemail-tunnel.env
+# -N: no command, -T: no terminal. ExitOnForwardFailure: if the VPS cannot
+# open the listening port (stack down, port taken) ssh exits and systemd
+# tries again, instead of sitting there without a forward.
+ExecStart=/usr/bin/ssh -NT \
+    -o ExitOnForwardFailure=yes \
+    -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
+    -o IdentitiesOnly=yes -i ${TUNNEL_KEY} \
+    -o StrictHostKeyChecking=yes \
+    -R ${VPS_LISTEN}:127.0.0.1:${OLLAMA_PORT} \
+    -p ${VPS_SSH_PORT} scalemail-tunnel@${VPS_HOST}
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target

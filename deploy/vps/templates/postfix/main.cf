@@ -1,0 +1,106 @@
+# Postfix, production. Rendered by install.sh from
+# deploy/vps/templates/postfix/main.cf into /etc/scalemail/postfix/main.cf;
+# edit the template or scalemail.env, not the rendered file.
+
+compatibility_level = 3.6
+maillog_file = /dev/stdout
+inet_interfaces = all
+# IPv4 only: the VPS has no IPv6 (README, "IPv6").
+inet_protocols = ipv4
+biff = no
+
+myhostname = @MAIL_HOST@
+mydomain = @DOMAIN@
+myorigin = $mydomain
+# No version in the banner; HELO/EHLO name is myhostname.
+smtpd_banner = $myhostname ESMTP
+smtp_helo_name = $myhostname
+disable_vrfy_command = yes
+smtpd_helo_required = yes
+message_size_limit = @MESSAGE_SIZE_LIMIT@
+mailbox_size_limit = 0
+
+# --- Who may relay ------------------------------------------------------------
+# Only the container's own loopback. Not the Docker network: connections
+# the host forwards can arrive from the bridge address, and listing it would
+# make this an open relay.
+mynetworks = 127.0.0.0/8
+smtpd_relay_restrictions = permit_mynetworks, permit_sasl_authenticated, reject_unauth_destination
+# Unknown recipients are refused at RCPT TO (smtpd_reject_unlisted_recipient
+# is on by default), so the server never accepts mail it would bounce later
+# (no backscatter). In honeypot mode the catch-all in "virtual" makes every
+# address of the domain known. The quota check refuses mail for a full
+# mailbox at RCPT TO too, for the same reason.
+smtpd_recipient_restrictions =
+    reject_non_fqdn_recipient,
+    reject_unknown_recipient_domain,
+    permit_mynetworks,
+    permit_sasl_authenticated,
+    reject_unauth_destination,
+    check_policy_service inet:dovecot:12340
+# No restrictions on HELO or the sender beyond syntax: the honeypot wants
+# the spam that such checks would turn away, and the gateway scores it.
+
+# --- Mailboxes --------------------------------------------------------------------
+mydestination =
+virtual_mailbox_domains = @DOMAIN@
+virtual_mailbox_maps = texthash:/etc/scalemail/postfix/vmailbox
+virtual_alias_maps = texthash:/etc/scalemail/postfix/virtual
+virtual_transport = lmtp:inet:dovecot:24
+alias_maps =
+alias_database =
+# Bounces and delay notices go to nobody local; the gateway never
+# generates any (rejections happen during the SMTP session).
+notify_classes = resource, software
+
+# --- Rate limits (anvil), per client address ---------------------------------
+anvil_rate_time_unit = 60s
+smtpd_client_connection_count_limit = 10
+smtpd_client_connection_rate_limit = 30
+smtpd_client_message_rate_limit = 60
+smtpd_client_recipient_rate_limit = 200
+smtpd_client_auth_rate_limit = 10
+smtpd_error_sleep_time = 1s
+smtpd_soft_error_limit = 10
+smtpd_hard_error_limit = 20
+
+# --- Submission logins (Dovecot) ------------------------------------------------
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = inet:dovecot:12345
+smtpd_sasl_auth_enable = no
+smtpd_sasl_security_options = noanonymous
+# A logged-in user may send only from their own address.
+smtpd_sender_login_maps = texthash:/etc/scalemail/postfix/sender_login
+
+# --- TLS, inbound -------------------------------------------------------------------
+# Offered to everybody on port 25 (opportunistic: refusing plain text would
+# lose mail from old servers), required on 465 and 587 (master.cf).
+smtpd_tls_chain_files = /etc/scalemail/tls/privkey.pem, /etc/scalemail/tls/fullchain.pem
+smtpd_tls_security_level = may
+smtpd_tls_auth_only = yes
+smtpd_tls_protocols = >=TLSv1.2
+smtpd_tls_mandatory_protocols = >=TLSv1.2
+smtpd_tls_ciphers = medium
+smtpd_tls_mandatory_ciphers = high
+smtpd_tls_received_header = yes
+smtpd_tls_loglevel = 1
+tls_preempt_cipherlist = yes
+
+# --- TLS, outbound ------------------------------------------------------------------
+# Opportunistic. DANE (smtp_tls_security_level = dane) needs a DNSSEC
+# validating resolver, which this host does not run, and Postfix has no
+# built-in MTA-STS client; both are documented as not done (README).
+smtp_tls_security_level = may
+smtp_tls_protocols = >=TLSv1.2
+smtp_tls_CApath = /etc/ssl/certs
+smtp_tls_loglevel = 1
+
+# --- The gateway --------------------------------------------------------------------
+smtpd_milters = inet:@SUBNET_PREFIX@.20:6785
+non_smtpd_milters =
+milter_protocol = 6
+# tempfail: defer mail while the gateway is down; accept: deliver it
+# unfiltered. Chosen per deployment (MILTER_DEFAULT_ACTION, README).
+milter_default_action = @MILTER_DEFAULT_ACTION@
+milter_connect_timeout = 10s
+milter_content_timeout = 60s

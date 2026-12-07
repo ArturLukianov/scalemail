@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -51,6 +52,10 @@ type Options struct {
 	HeloName string
 	// SMTPTimeout bounds one re-injection; default one minute.
 	SMTPTimeout time.Duration
+	// LocalDomains (policy.local_domains): a held inbound message is
+	// released only when every recipient is in one of them or a
+	// subdomain, so a release can never relay mail to the outside.
+	LocalDomains []string
 }
 
 // Q implements core.QuarantineStore.
@@ -147,6 +152,7 @@ func (q *Q) Hold(ctx context.Context, m *core.Message) error {
 		RcptTo:    store.StringList(m.Envelope.RcptTo),
 		Size:      int64(len(m.Raw)),
 		HeldAt:    held,
+		Outbound:  m.Direction == core.Outbound,
 	})
 }
 
@@ -213,6 +219,13 @@ func (q *Q) Release(ctx context.Context, id string) error {
 	if q.opts.Reinject == "" {
 		return fmt.Errorf("%w: quarantine.reinject is not configured", ErrDelivery)
 	}
+	if !e.Outbound {
+		for _, r := range e.RcptTo {
+			if !q.local(r) {
+				return fmt.Errorf("%w: recipient %q is not in a local domain", ErrConflict, r)
+			}
+		}
+	}
 	raw, err := os.ReadFile(p)
 	if err != nil {
 		return fmt.Errorf("quarantine: release %s: %w", id, err)
@@ -230,6 +243,27 @@ func (q *Q) Release(ctx context.Context, id string) error {
 	}
 	q.log.Info("quarantine: released", "id", id, "recipients", len(e.RcptTo))
 	return nil
+}
+
+// local reports whether an address is in policy.local_domains. Without
+// local domains configured nothing is checked (the lab's tests); the
+// production configuration always sets them.
+func (q *Q) local(addr string) bool {
+	if len(q.opts.LocalDomains) == 0 {
+		return true
+	}
+	_, d, ok := strings.Cut(strings.ToLower(strings.TrimSpace(addr)), "@")
+	if !ok {
+		return false
+	}
+	d = strings.TrimSuffix(d, ".")
+	for _, l := range q.opts.LocalDomains {
+		l = strings.ToLower(strings.TrimSuffix(l, "."))
+		if d == l || strings.HasSuffix(d, "."+l) {
+			return true
+		}
+	}
+	return false
 }
 
 // Delete removes the stored message for good. Deleting twice succeeds.

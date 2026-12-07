@@ -1,0 +1,167 @@
+# Gateway configuration, production. Rendered by install.sh into
+# /etc/scalemail/gateway.yaml (0640 root:scalemail) from this template and
+# /etc/scalemail/scalemail.env. Edit the template or the env file and run
+# install.sh --configure; a hand-edited gateway.yaml is kept (with a
+# warning) unless --force is given.
+
+listen:
+  milter: tcp://0.0.0.0:6785
+  # Inside the Docker network only; nothing publishes this port. The
+  # console is reached through the reverse proxy (https://@CONSOLE_HOST@).
+  http: 0.0.0.0:8080
+  allowed_hosts: [@CONSOLE_HOST@]
+
+auth:
+  mode: local
+  cookie_secure: true # TLS ends at the proxy
+  idle_timeout: 2h
+  max_lifetime: 12h
+  # Only the proxy's X-Forwarded-For is believed (login throttling, audit).
+  trusted_proxies: [@SUBNET_PREFIX@.30]
+
+database:
+  driver: sqlite
+  dsn: /var/lib/scalemail/scalemail.db
+
+quarantine:
+  dir: /var/lib/scalemail/quarantine
+  reinject: postfix:10025
+
+policy:
+  thresholds:
+    tag: 5
+    quarantine: 10
+    reject: 20
+  local_domains: [@DOMAIN@]
+  header_prefix: X-Scalemail
+  # monitor: every verdict is recorded and the mail delivered with
+  # X-Scalemail-Mode: monitor (honeypot). enforce: verdicts are carried out.
+  mode: @POLICY_MODE@
+  # Addresses nobody legitimate writes to; their mail is marked trap=true.
+  trap_recipients: [@TRAP_RECIPIENTS@]
+
+# Raw copy of every processed message plus a JSON sidecar, for building a
+# corpus (eval/collect, eval/replay). Empty dir: off.
+archive:
+  dir: "@ARCHIVE_DIR@"
+  max_bytes_total: @ARCHIVE_MAX_BYTES@
+  max_age: @ARCHIVE_MAX_AGE@
+
+context:
+  name: "@DOMAIN@"
+  domains: [@DOMAIN@]
+
+posture:
+  enabled: true
+  interval: 6h
+  outbound_ips: [@PUBLIC_IP@]
+  endpoints:
+    - {host: @MAIL_HOST@, port: 587, starttls: smtp}
+    - {host: @MAIL_HOST@, port: 465, starttls: none}
+    - {host: @MAIL_HOST@, port: 993, starttls: none}
+  extra_ca_file: "@POSTURE_EXTRA_CA@"
+  ehlo_name: @MAIL_HOST@
+  # DNSBL lookups of our own address are queries to third parties; add
+  # zones here (for example zen.spamhaus.org, which needs a non-public
+  # resolver for most use) if you want them.
+  dnsbl_zones: []
+  reports:
+    addresses: [dmarc@@DOMAIN@, tlsrpt@@DOMAIN@]
+    deliver: true
+
+plugins:
+  - {name: mime, type: builtin, builtin: extract-mime, phase: extract}
+  - {name: urls, type: builtin, builtin: extract-urls, phase: extract}
+  - {name: qr, type: builtin, builtin: extract-qr, phase: extract, timeout: 5s}
+  - {name: idn, type: builtin, builtin: normalize-idn, phase: normalize}
+
+  - name: blocklist
+    type: builtin
+    builtin: blocklist
+    phase: cheap
+    allow_blocking: true
+
+  - name: auth
+    type: builtin
+    builtin: auth
+    phase: network
+    timeout: 5s
+    on_error: tempfail
+    allow_blocking: true
+    when: direction == "inbound"
+    settings:
+      authserv_id: @MAIL_HOST@
+  - {name: trust, type: builtin, builtin: trust, phase: network}
+  - name: reports
+    type: builtin
+    builtin: reports
+    phase: network
+    timeout: 5s
+    on_error: ignore
+    when: direction == "inbound"
+  - name: heuristics
+    type: builtin
+    builtin: heuristics
+    phase: network
+    settings:
+      protected_domains: [@DOMAIN@]
+  - name: ioc
+    type: builtin
+    builtin: ioc
+    phase: network
+    settings:
+      cache_dir: /var/lib/scalemail/feeds
+      refresh: 1h
+      # openphish needs no key. urlhaus and threatfox need ABUSECH_AUTH_KEY
+      # (free from auth.abuse.ch) in the gateway's environment; add them
+      # here once you have one.
+      feeds: [openphish]
+  # RDAP registration dates through the IANA bootstrap. Each lookup tells
+  # the TLD's registry which registrable domain we ask about (never the
+  # URL, never the recipient); results are cached on disk.
+  - name: domain-age
+    type: builtin
+    builtin: domain-age
+    phase: network
+    timeout: 3s
+    on_error: ignore
+    when: direction == "inbound"
+    max_score: 8
+    settings:
+      budget: 2s
+      cache_file: /var/lib/scalemail/domain-age/cache.json
+      bootstrap_file: /var/lib/scalemail/domain-age/rdap-dns.json
+
+  # Fetches linked pages from this host's address (GET only, private
+  # addresses refused, recipient-specific links skipped).
+  - name: pagecheck
+    type: grpc
+    address: plugin-pagecheck:9000
+    phase: expensive
+    enabled: @PAGECHECK_ON@
+    timeout: 12s
+    on_error: ignore
+    when: direction == "inbound" && score < 20
+    max_score: 9
+  # The LLM (DeepSeek by default: an external service, see README). Fails
+  # open: a down, slow or over-budget model never holds mail.
+  - name: llm
+    type: grpc
+    address: plugin-llm:9000
+    phase: expensive
+    enabled: @LLM_ON@
+    timeout: 20s
+    on_error: ignore
+    when: (score >= 3 || annotations["topic.account"] != "" || (direction == "inbound" && (has("url") || has("qr") || has("attachment")))) && score < 20 && annotations["trust.sender"] != "true"
+    max_score: 10
+
+  - name: dkim-sign
+    type: builtin
+    builtin: dkim-sign
+    phase: expensive
+    when: direction == "outbound"
+    on_error: ignore
+    settings:
+      key_file: /etc/scalemail/dkim/@DOMAIN@.@DKIM_SELECTOR@.key
+      domain: @DOMAIN@
+      selector: @DKIM_SELECTOR@

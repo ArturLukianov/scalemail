@@ -78,6 +78,12 @@ type Result struct {
 	Message *Message
 	Verdict Verdict
 	Runs    []PluginRun
+	// Monitored is set by the milter in policy.mode monitor: the verdict
+	// was recorded but not carried out, the message was delivered.
+	Monitored bool
+	// ArchivePath is where the raw message was archived, relative to
+	// archive.dir; empty when it was not.
+	ArchivePath string
 }
 
 // Recorder stores every processed message for the UI and the measurements.

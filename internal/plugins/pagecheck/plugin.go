@@ -36,6 +36,7 @@ type Plugin struct {
 	backend backend
 	tag     string
 	now     func() time.Time
+	limit   *rateLimit
 }
 
 var _ core.Plugin = (*Plugin)(nil)
@@ -64,6 +65,7 @@ func New(cfg Config, resolver Resolver, log *slog.Logger) (*Plugin, error) {
 		answers: newLRU[llmResult](cfg.LLM.CacheSize, cfg.LLM.CacheTTL),
 		tag:     newTag(),
 		now:     time.Now,
+		limit:   newRateLimit(cfg.MaxFetchesPerMinute, time.Now),
 	}
 	if cfg.LLM.Enabled {
 		switch cfg.LLM.Backend {
@@ -110,6 +112,7 @@ type llmResult struct {
 type runStats struct {
 	mu                                    sync.Mutex
 	fetched, failed, cacheHits, unknown   int
+	rateLimited                           int
 	llmCalls, llmCacheHits, tokIn, tokOut int
 	llmLatency                            time.Duration
 }
@@ -117,7 +120,8 @@ type runStats struct {
 func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, error) {
 	start := p.now()
 	l := newListed(m.Org, p.cfg.SkipDomains)
-	targets := selectURLs(m, l, p.cfg.MaxURLs, p.cfg.MaxPerHost)
+	targets, tokenSkips := selectWith(m, l, selectOpts{maxURLs: p.cfg.MaxURLs, perHost: p.cfg.MaxPerHost,
+		skipUnsubscribe: p.cfg.SkipUnsubscribe, skipTokens: p.cfg.SkipTokenURLs})
 	jc := judgeContext{listed: l, senderDomain: ownLoginSender(m)}
 	revision := ""
 	if m.Org != nil {
@@ -201,6 +205,8 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 		"fetched":        float64(st.fetched),
 		"failed":         float64(st.failed),
 		"cache_hits":     float64(st.cacheHits),
+		"skipped_token":  float64(tokenSkips),
+		"rate_limited":   float64(st.rateLimited),
 		"unknown":        float64(st.unknown),
 		"latency_ms":     float64(p.now().Sub(start).Milliseconds()),
 		"llm_calls":      float64(st.llmCalls),
@@ -227,6 +233,13 @@ func (p *Plugin) check(ctx context.Context, t target, jc judgeContext, revision 
 		}
 		st.mu.Unlock()
 		return o
+	}
+	if !p.limit.allow() {
+		// Not cached: the page was not looked at.
+		st.mu.Lock()
+		st.rateLimited++
+		st.mu.Unlock()
+		return &outcome{errText: "rate limited"}
 	}
 	fctx, cancel := context.WithTimeout(ctx, p.cfg.FetchTimeout)
 	defer cancel()

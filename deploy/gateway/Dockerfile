@@ -18,10 +18,13 @@ COPY . .
 # with the console just built.
 COPY --from=web /src/web/dist ./web/dist
 RUN CGO_ENABLED=0 go build -trimpath -o /out/gateway ./cmd/gateway \
+ && CGO_ENABLED=0 go build -trimpath -o /out/scalemail-collect ./eval/collect \
  && mkdir -p /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/gateway /usr/local/bin/gateway
+# The evaluation export (eval/collect), run with docker compose exec.
+COPY --from=build /out/scalemail-collect /usr/local/bin/scalemail-collect
 # The data directory must exist in the image with the right owner so that a
 # new named volume mounted over it is writable by the unprivileged user.
 COPY --from=build --chown=nonroot:nonroot /out/data /var/lib/scalemail

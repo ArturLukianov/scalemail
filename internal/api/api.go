@@ -51,9 +51,15 @@ type Quarantine interface {
 	Open(ctx context.Context, id string) (io.ReadCloser, int64, error)
 }
 
+// Archive reads archived raw messages by their stored path; *archive.Archive.
+type Archive interface {
+	Open(rel string) (io.ReadCloser, int64, error)
+}
+
 type Options struct {
 	Store      Store
 	Quarantine Quarantine
+	Archive    Archive // optional; archive.dir
 	Config     *config.Config
 	Plugins    PluginProvider   // optional
 	Feeds      FeedProvider     // optional
@@ -127,6 +133,7 @@ func newServer(opts Options) (*server, http.Handler) {
 	s.route(mux, "DELETE /api/messages/{id}", s.deleteMessage)
 	s.route(mux, "POST /api/messages/{id}/release", s.releaseMessage)
 	s.route(mux, "GET /api/messages/{id}/raw", s.rawMessage)
+	s.route(mux, "GET /api/messages/{id}/archive", s.archivedMessage)
 	s.route(mux, "GET /api/stats/overview", s.overview)
 	s.route(mux, "GET /api/stats/plugins", s.pluginStats)
 	s.route(mux, "GET /api/stats/plugins/{name}/errors", s.pluginErrors)

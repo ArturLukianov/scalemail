@@ -1,0 +1,32 @@
+# Nightly backup: database (sqlite3 .backup, consistent while the gateway
+# runs), held mail, configuration and the DKIM key into a root-only tarball
+# under @BACKUP_DIR@. Started by scalemail-backup.timer.
+[Unit]
+Description=Scalemail backup
+After=scalemail.service
+
+[Service]
+Type=oneshot
+ExecStart=@OPT_DIR@/backup.sh
+Nice=10
+IOSchedulingClass=idle
+
+# Sandboxing: reads settings and state, writes only the backup directory,
+# needs no network at all.
+ProtectSystem=strict
+ReadWritePaths=@BACKUP_DIR@
+# sqlite3 .backup takes a read lock with a -shm/-wal file next to the
+# database, so the gateway's directory must be writable too.
+ReadWritePaths=@DATA_DIR@/gateway
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+UMask=0077

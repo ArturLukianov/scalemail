@@ -43,9 +43,20 @@ type Config struct {
 	// FetchScripts also fetches up to MaxScripts external scripts of a
 	// page from the page's own host (same SSRF rules, MaxScriptBytes
 	// each), because ClickFix kits often keep the clipboard code there.
-	FetchScripts   bool  `yaml:"fetch_scripts"`
-	MaxScripts     int   `yaml:"max_scripts"`
-	MaxScriptBytes int64 `yaml:"max_script_bytes"`
+	// SkipUnsubscribe never fetches unsubscribe links (List-Unsubscribe,
+	// or unsubscribe wording in the link text or path): their GET can have
+	// an effect for somebody. SkipTokenURLs never fetches links that look
+	// like they identify the recipient (the address in the URL, or a long
+	// opaque token in the path or query): fetching one can confirm the
+	// address or act on the recipient's behalf. Both default to true.
+	SkipUnsubscribe bool `yaml:"skip_unsubscribe"`
+	SkipTokenURLs   bool `yaml:"skip_token_urls"`
+	// MaxFetchesPerMinute bounds page fetches across all messages (cache
+	// hits are free); 0 means no bound. max_urls is the per-message bound.
+	MaxFetchesPerMinute int   `yaml:"max_fetches_per_minute"`
+	FetchScripts        bool  `yaml:"fetch_scripts"`
+	MaxScripts          int   `yaml:"max_scripts"`
+	MaxScriptBytes      int64 `yaml:"max_script_bytes"`
 
 	LLM LLMConfig `yaml:"llm"`
 }
@@ -74,18 +85,21 @@ type LLMConfig struct {
 
 func DefaultConfig() Config {
 	return Config{
-		MaxURLs:        5,
-		MaxPerHost:     2,
-		FetchTimeout:   5 * time.Second,
-		Budget:         8 * time.Second,
-		MaxBytes:       1 << 20,
-		MaxRedirects:   5,
-		AllowedPorts:   []int{80, 443},
-		UserAgent:      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-		CacheTTL:       time.Hour,
-		CacheSize:      5000,
-		MaxScripts:     2,
-		MaxScriptBytes: 256 << 10,
+		MaxURLs:             5,
+		MaxPerHost:          2,
+		FetchTimeout:        5 * time.Second,
+		Budget:              8 * time.Second,
+		MaxBytes:            1 << 20,
+		MaxRedirects:        5,
+		AllowedPorts:        []int{80, 443},
+		UserAgent:           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+		CacheTTL:            time.Hour,
+		CacheSize:           5000,
+		MaxScripts:          2,
+		MaxScriptBytes:      256 << 10,
+		SkipUnsubscribe:     true,
+		SkipTokenURLs:       true,
+		MaxFetchesPerMinute: 60,
 		LLM: LLMConfig{
 			Backend:      "fake",
 			Model:        "page-judge",
@@ -121,6 +135,9 @@ func (c *Config) validate() error {
 	}
 	if c.CacheTTL < 0 || c.CacheSize < 0 || c.MaxScripts < 0 || c.MaxScriptBytes <= 0 {
 		return fmt.Errorf("pagecheck: cache and script limits must not be negative")
+	}
+	if c.MaxFetchesPerMinute < 0 {
+		return fmt.Errorf("pagecheck: max_fetches_per_minute must not be negative")
 	}
 	if len(c.AllowedPorts) == 0 {
 		return fmt.Errorf("pagecheck: allowed_ports is empty")

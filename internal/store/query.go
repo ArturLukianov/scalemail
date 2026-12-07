@@ -24,6 +24,7 @@ type Filter struct {
 	Rule        string
 	Query       string // substring of sender, recipient or subject
 	MinScore    *int
+	Trap        bool // only mail to trap addresses
 	Limit       int
 	Cursor      string
 }
@@ -65,6 +66,9 @@ func (s *DB) ListMessages(ctx context.Context, f Filter) (Page, error) {
 	}
 	if f.MinScore != nil {
 		q = q.Where("messages.score >= ?", *f.MinScore)
+	}
+	if f.Trap {
+		q = q.Where("messages.trap = ?", true)
 	}
 	if f.Cursor != "" {
 		t, id, err := decodeCursor(f.Cursor)

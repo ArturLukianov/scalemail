@@ -14,6 +14,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -22,6 +23,7 @@ import (
 	"time"
 
 	"scalemail/internal/api"
+	"scalemail/internal/archive"
 	"scalemail/internal/blocklist"
 	"scalemail/internal/config"
 	"scalemail/internal/core"
@@ -56,6 +58,7 @@ const shutdownGrace = 55 * time.Second
 func main() {
 	configPath := flag.String("config", "/etc/scalemail/config.yaml", "path to the configuration file")
 	check := flag.Bool("check", false, "check the configuration and exit")
+	health := flag.Bool("healthcheck", false, "ask the running gateway's /api/health on listen.http and exit 0 if it answers (container health check)")
 	flag.IntVar(&seedN, "seed", 0, "record N made-up messages in the database and exit (front-end work)")
 	flag.IntVar(&retentionDays, "retention-days", 30, "delete held mail and records older than this many days; 0 keeps them")
 	flag.Usage = func() {
@@ -71,6 +74,14 @@ func main() {
 		}
 		if err := runUser(*configPath, flag.Args()[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
 			fmt.Fprintln(os.Stderr, "gateway:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if *health {
+		if err := healthcheck(*configPath); err != nil {
+			fmt.Fprintln(os.Stderr, "gateway: unhealthy:", err)
 			os.Exit(1)
 		}
 		return
@@ -103,7 +114,8 @@ func run(configPath string, check bool, log *slog.Logger) error {
 		return err
 	}
 	defer db.Close()
-	quar, err := quarantine.New(quarantine.Options{Dir: cfg.Quarantine.Dir, Reinject: cfg.Quarantine.Reinject, Store: db, Logger: log})
+	quar, err := quarantine.New(quarantine.Options{Dir: cfg.Quarantine.Dir, Reinject: cfg.Quarantine.Reinject, Store: db, Logger: log,
+		LocalDomains: cfg.Policy.LocalDomains})
 	if err != nil {
 		return err
 	}
@@ -152,17 +164,33 @@ func run(configPath string, check bool, log *slog.Logger) error {
 	}
 	engine.SetOrgSource(orgSvc.Current)
 
+	var arch *archive.Archive
+	if cfg.Archive.Dir != "" {
+		arch, err = archive.New(archive.Options{Dir: cfg.Archive.Dir, MaxBytesTotal: cfg.Archive.MaxBytesTotal, MaxAge: cfg.Archive.MaxAge, Logger: log})
+		if err != nil {
+			return err
+		}
+	}
+	if cfg.Policy.Monitor() {
+		log.Warn("policy.mode is monitor: verdicts are recorded but every message is delivered")
+	}
+
 	ln, err := milter.Listen(cfg.Listen.Milter)
 	if err != nil {
 		return err
 	}
-	mf := milter.New(milter.Config{
+	mcfg := milter.Config{
 		Pipeline:     engine,
 		Recorder:     db,
 		Quarantine:   quar,
 		HeaderPrefix: cfg.Policy.HeaderPrefix,
 		Log:          log,
-	})
+		Monitor:      cfg.Policy.Monitor(),
+	}
+	if arch != nil {
+		mcfg.Archive = arch
+	}
+	mf := milter.New(mcfg)
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- mf.Serve(ln) }()
 
@@ -182,14 +210,18 @@ func run(configPath string, check bool, log *slog.Logger) error {
 		log.Warn("auth.mode is none on a listener that is not loopback (allow_insecure_no_auth): anyone who can reach " + cfg.Listen.HTTP + " is an administrator")
 	}
 
-	go quar.RunRetention(ctx, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour)
+	go runRetention(ctx, quar, arch, time.Duration(retentionDays)*24*time.Hour, 6*time.Hour, log)
 	var postureAPI api.PostureService
 	if postureSvc != nil {
 		postureAPI = postureSvc
 	}
+	var archAPI api.Archive
+	if arch != nil {
+		archAPI = arch
+	}
 	httpSrv := api.NewServer(cfg.Listen.HTTP, api.New(api.Options{
-		Posture: postureAPI,
-		Store:   db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Blocklist: blSvc, Logger: log,
+		Posture: postureAPI, Archive: archAPI,
+		Store: db, Quarantine: quar, Config: cfg, Plugins: pluginInfos(loaded), Feeds: feedStatus(loaded), Context: orgSvc, Blocklist: blSvc, Logger: log,
 		UI:   webUI(log),
 		Auth: authSvc, CookieSecure: cfg.Auth.CookieSecure, TrustedProxies: cfg.Auth.ProxyPrefixes(),
 		AllowedHosts: cfg.Listen.AllowedHosts,
@@ -228,6 +260,54 @@ func run(configPath string, check bool, log *slog.Logger) error {
 }
 
 var seedN, retentionDays int
+
+// healthcheck asks the gateway's own HTTP listener, by loopback, whether it
+// is up: the distroless image has no curl for the container health check.
+func healthcheck(configPath string) error {
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		return err
+	}
+	_, port, err := net.SplitHostPort(cfg.Listen.HTTP)
+	if err != nil {
+		return err
+	}
+	c := &http.Client{Timeout: 5 * time.Second}
+	resp, err := c.Get("http://127.0.0.1:" + port + "/api/health")
+	if err != nil {
+		return err
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// runRetention purges old records and held mail (when retention is
+// positive) and prunes the archive by its own bounds, once at start and
+// then every interval.
+func runRetention(ctx context.Context, quar *quarantine.Q, arch *archive.Archive, retention, interval time.Duration, log *slog.Logger) {
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		if retention > 0 {
+			if err := quar.Purge(ctx, retention); err != nil && ctx.Err() == nil {
+				log.Error("retention", "error", err)
+			}
+		}
+		if arch != nil {
+			if err := arch.Prune(ctx); err != nil && ctx.Err() == nil {
+				log.Error("archive retention", "error", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
 
 // newPosture builds the domain posture service, or nil when it is off.
 func newPosture(cfg *config.Config, orgSvc *orgctx.Service, db *store.DB, log *slog.Logger) (*posture.Service, error) {

@@ -74,6 +74,9 @@ func fromResult(r *core.Result) *Message {
 		Reason:         clean(r.Verdict.Reason, maxShort),
 		Headers:        headers,
 		Annotations:    cleanMap(cm.Annotations, maxAnnotations),
+		Monitored:      r.Monitored,
+		Trap:           cm.Annotations["trap"] == "true",
+		ArchivePath:    clean(r.ArchivePath, maxShort),
 	}
 	m.BodyText, m.BodyTruncated = bodyText(cm)
 

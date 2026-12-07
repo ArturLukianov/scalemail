@@ -57,6 +57,7 @@ type Plugin struct {
 	inflight map[string]*call
 
 	profile atomic.Pointer[cachedProfile]
+	spend   *spendGuard
 }
 
 // cachedProfile is the encoded profile of one context revision, so that it
@@ -139,6 +140,7 @@ func newPlugin(cfg Config, backends []Backend, log *slog.Logger) (*Plugin, error
 		secret:   secret,
 		log:      log,
 		inflight: map[string]*call{},
+		spend:    newSpendGuard(cfg.DailyLimit, time.Now),
 	}, nil
 }
 
@@ -207,7 +209,13 @@ func (p *Plugin) Process(ctx context.Context, m *core.Message) (core.Delta, erro
 	if err != nil {
 		return core.Delta{}, fmt.Errorf("llm: build prompt: %w", err)
 	}
+	if p.spend.exhausted() {
+		p.log.Warn("llm: daily limit reached, model not called", "message", m.ID)
+		d.Annotations["llm.skipped"] = "daily limit"
+		return d, nil
+	}
 	res, err := p.classify(ctx, pr)
+	p.spend.add(res.TokensIn+res.TokensOut, res.CostUSD)
 	d.Metrics["tokens_in"] = float64(res.TokensIn)
 	d.Metrics["tokens_out"] = float64(res.TokensOut)
 	d.Metrics["cost_usd"] = res.CostUSD

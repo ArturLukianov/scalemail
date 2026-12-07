@@ -69,6 +69,12 @@ func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)
 
 func start(t *testing.T, proc Processor) *harness {
 	t.Helper()
+	return startWith(t, proc, nil)
+}
+
+// startWith is start with a hook that may change the server configuration.
+func startWith(t *testing.T, proc Processor, adjust func(*Config)) *harness {
+	t.Helper()
 	h := &harness{rec: &memRecorder{}, qdir: t.TempDir(), errCh: make(chan error, 1)}
 	if proc == nil {
 		dbg, err := plugins.New(debug.ID, func(into any) error {
@@ -86,7 +92,11 @@ func start(t *testing.T, proc Processor) *harness {
 		}
 		proc = e
 	}
-	h.srv = New(Config{Pipeline: proc, Recorder: h.rec, Quarantine: DirQuarantine{Dir: h.qdir}, Log: quiet()})
+	cfg := Config{Pipeline: proc, Recorder: h.rec, Quarantine: DirQuarantine{Dir: h.qdir}, Log: quiet()}
+	if adjust != nil {
+		adjust(&cfg)
+	}
+	h.srv = New(cfg)
 	ln, err := Listen("tcp://127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

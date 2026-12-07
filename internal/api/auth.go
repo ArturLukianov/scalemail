@@ -40,6 +40,7 @@ var routeAccess = map[string]auth.Role{
 	"GET /api/messages":                      auth.RoleObserver,
 	"GET /api/messages/{id}":                 auth.RoleObserver,
 	"GET /api/messages/{id}/raw":             auth.RoleObserver,
+	"GET /api/messages/{id}/archive":         auth.RoleOperator,
 	"GET /api/stats/overview":                auth.RoleObserver,
 	"GET /api/stats/plugins":                 auth.RoleObserver,
 	"GET /api/stats/plugins/{name}/errors":   auth.RoleObserver,

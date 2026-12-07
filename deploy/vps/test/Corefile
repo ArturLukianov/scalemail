@@ -1,0 +1,6 @@
+# Every name outside the stack is NXDOMAIN (test/compose.test.yaml).
+. {
+    template ANY ANY {
+        rcode NXDOMAIN
+    }
+}

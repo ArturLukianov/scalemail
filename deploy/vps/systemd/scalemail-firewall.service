@@ -1,0 +1,24 @@
+# Loads the table "inet scalemail" from @ETC_DIR@/nftables.conf. Only that
+# table is replaced: Docker's own tables and any others stay untouched
+# (unlike nftables.service, whose config usually starts with
+# "flush ruleset").
+[Unit]
+Description=Scalemail firewall (nftables table inet scalemail)
+DefaultDependencies=no
+Before=network-pre.target docker.service
+Wants=network-pre.target
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f @ETC_DIR@/nftables.conf
+ExecReload=/usr/sbin/nft -f @ETC_DIR@/nftables.conf
+ExecStop=/usr/sbin/nft delete table inet scalemail
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
