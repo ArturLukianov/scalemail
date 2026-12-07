@@ -299,8 +299,11 @@ mkdirp() {
     local mode=$1 owner=$2 d
     shift 2
     for d in "$@"; do
-        run install -d -m "$mode" -o "${owner%%:*}" -g "${owner##*:}" "$d"
-        # install -d does not change an existing directory's mode/owner.
+        # Not "install -o UID -g GID": the coreutils of Ubuntu 26.04 refuse
+        # a numeric owner or group that has no passwd or group entry, and
+        # the container users (65532, 5000) have none on the host. chown
+        # takes numbers everywhere.
+        run mkdir -p "$d"
         run chmod "$mode" "$d"
         run chown "$owner" "$d"
     done
@@ -400,8 +403,9 @@ step_tls() {
     local tls=$ETC_DIR/tls
     if [ -n "$TEST_CA" ]; then
         log "TLS from the test CA in $TEST_CA (testing switch)"
-        run install -m 0640 -o 0 -g "$SSL_GID" "$TEST_CA/fullchain.pem" "$tls/fullchain.pem"
-        run install -m 0640 -o 0 -g "$SSL_GID" "$TEST_CA/privkey.pem" "$tls/privkey.pem"
+        run sh -c 'umask 077 && cp "$1/fullchain.pem" "$1/privkey.pem" "$2/"' sh "$TEST_CA" "$tls"
+        run chown "0:$SSL_GID" "$tls/fullchain.pem" "$tls/privkey.pem"
+        run chmod 0640 "$tls/fullchain.pem" "$tls/privkey.pem"
         return 0
     fi
     if [ -f "$tls/fullchain.pem" ] && [ -f "$tls/privkey.pem" ]; then
@@ -597,7 +601,7 @@ write_secret() {
     [ "$DRY_RUN" = 1 ] && { log "  write $f (not shown)"; return 0; }
     # In place (the secret is a file mount); created empty and closed
     # before the key is written, so it is never readable by others.
-    [ -f "$f" ] || install -m 0400 -o "$NONROOT_UID" -g "$SCALEMAIL_GID" /dev/null "$f"
+    [ -f "$f" ] || (umask 077 && : > "$f")
     chown "$NONROOT_UID:$SCALEMAIL_GID" "$f"
     chmod 0400 "$f"
     printf '%s' "$DEEPSEEK_KEY" >"$f"

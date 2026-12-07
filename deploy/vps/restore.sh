@@ -49,7 +49,9 @@ gw=$DATA_DIR/gateway
 rm -f "$gw/scalemail.db-wal" "$gw/scalemail.db-shm"
 cp -a "$ETC_DIR" "$keep/etc"
 if [ -f "$work/data/scalemail.db" ]; then
-    install -m 0640 -o 65532 -g 65532 "$work/data/scalemail.db" "$gw/scalemail.db"
+    (umask 077 && cp "$work/data/scalemail.db" "$gw/scalemail.db")
+    chown 65532:65532 "$gw/scalemail.db"
+    chmod 0640 "$gw/scalemail.db"
 fi
 rel_etc=${ETC_DIR#"$ROOT"/}
 [ -d "$work/$rel_etc" ] && cp -a "$work/$rel_etc/." "$ETC_DIR/"
