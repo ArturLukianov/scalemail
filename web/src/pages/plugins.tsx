@@ -49,7 +49,7 @@ function errorRate(p: PluginStats) {
 /** One labelled value in a dense grid. */
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1 rounded-md bg-row px-3 py-2", wide && "col-span-full")}>
+    <div className={cn("flex min-w-0 flex-1 basis-28 flex-col gap-1 rounded-md bg-row px-3 py-2", wide && "basis-full")}>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-sm break-words">{children}</dd>
     </div>
@@ -69,9 +69,9 @@ function Metric({
   tone?: string
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-md bg-row px-3 py-2">
+    <div className="flex min-w-0 flex-1 basis-28 flex-col gap-0.5 rounded-md bg-row px-3 py-2">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={cn("text-xl tabular-nums", tone)}>{value}</span>
+      <span className={cn("text-xl whitespace-nowrap tabular-nums", tone)}>{value}</span>
       {sub && <span className="text-[11px] text-muted-foreground tabular-nums">{sub}</span>}
     </div>
   )
@@ -106,7 +106,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
         <CardHeader title="Settings" icon={SettingsIcon} />
         <CardContent>
           {conf ? (
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <dl className="flex flex-wrap gap-2">
               <Field label="Enabled">
                 {conf.enabled ? <Chip tone="green">yes</Chip> : <Chip tone="gray">no</Chip>}
               </Field>
@@ -141,7 +141,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
           <span className="text-xs text-muted-foreground">{WINDOW_TEXT[win]}</span>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="flex flex-wrap gap-2">
             <Metric label="Runs" value={fmtInt(p.runs)} />
             <Metric label="Skipped" value={fmtInt(p.skipped)} />
             <Metric
@@ -191,7 +191,7 @@ function PluginPanel({ p, conf, pos, win }: { p: PluginStats; conf?: PluginConf;
                 <li key={r.id}>
                   <Link
                     to={`/rules?rule=${encodeURIComponent(r.id)}&since=${win}`}
-                    className="grid grid-cols-[1fr_auto_3.5rem] items-center gap-x-3 px-3 py-2 hover:bg-row-hover"
+                    className="grid grid-cols-[1fr_5.5rem_3rem] items-center gap-x-3 px-3 py-2 hover:bg-row-hover"
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className={cn("truncate font-mono text-[13px] font-semibold", !r.count && "text-muted-foreground")}>
@@ -293,27 +293,29 @@ export function PluginsPage() {
         </EmptyState>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <StatTile
-              icon={BlocksIcon}
-              label="Enabled plugins"
-              value={`${rows.filter((p) => p.enabled).length} / ${rows.length}`}
-              sub="in the configuration"
-            />
-            <StatTile icon={ActivityIcon} label="Runs" value={fmtInt(runs)} sub="all plugins" />
-            <StatTile
-              icon={TriangleAlertIcon}
-              label="Errors"
-              value={fmtInt(errors)}
-              sub={runs ? `${((errors / runs) * 100).toFixed(1)}% of runs` : "no runs"}
-              tone={errors ? "text-tone-red" : undefined}
-            />
-            <StatTile
-              icon={cost ? CoinsIcon : TimerIcon}
-              label={cost ? "Cost" : "Slowest p95"}
-              value={cost ? fmtUsd(cost) : fmtMs(slowest)}
-              sub={WINDOW_TEXT[win]}
-            />
+          <div className="@container">
+            <div className="grid grid-cols-2 gap-4 @3xl:grid-cols-4">
+              <StatTile
+                icon={BlocksIcon}
+                label="Enabled plugins"
+                value={`${rows.filter((p) => p.enabled).length} / ${rows.length}`}
+                sub="in the configuration"
+              />
+              <StatTile icon={ActivityIcon} label="Runs" value={fmtInt(runs)} sub="all plugins" />
+              <StatTile
+                icon={TriangleAlertIcon}
+                label="Errors"
+                value={fmtInt(errors)}
+                sub={runs ? `${((errors / runs) * 100).toFixed(1)}% of runs` : "no runs"}
+                tone={errors ? "text-tone-red" : undefined}
+              />
+              <StatTile
+                icon={cost ? CoinsIcon : TimerIcon}
+                label={cost ? "Cost" : "Slowest p95"}
+                value={cost ? fmtUsd(cost) : fmtMs(slowest)}
+                sub={WINDOW_TEXT[win]}
+              />
+            </div>
           </div>
           <Table>
             <TableHeader>
@@ -377,20 +379,20 @@ export function PluginsPage() {
                     {wide && <TableCell className="text-right tabular-nums">{fmtInt(p.findings ?? 0)}</TableCell>}
                     {wide && <TableCell className="text-right tabular-nums">{fmtInt(p.score_total ?? 0)}</TableCell>}
                     {wide && (
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
+                      <TableCell className="text-right font-mono text-xs whitespace-nowrap tabular-nums">
                         {p.runs ? fmtMs(p.duration_ms_p50) : "-"}
                       </TableCell>
                     )}
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
+                    <TableCell className="text-right font-mono text-xs whitespace-nowrap tabular-nums">
                       {p.runs ? fmtMs(p.duration_ms_p95) : "-"}
                     </TableCell>
                     {wide && tokens && (
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
+                      <TableCell className="text-right font-mono text-xs whitespace-nowrap tabular-nums">
                         {hasTokens(p) ? `${fmtInt(m.tokens_in ?? 0)} / ${fmtInt(m.tokens_out ?? 0)}` : "-"}
                       </TableCell>
                     )}
                     {wide && costs && (
-                      <TableCell className="text-right font-mono text-xs tabular-nums">
+                      <TableCell className="text-right font-mono text-xs whitespace-nowrap tabular-nums">
                         {m.cost_usd !== undefined ? fmtUsd(m.cost_usd) : "-"}
                       </TableCell>
                     )}
