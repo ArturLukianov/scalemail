@@ -75,3 +75,89 @@ gate is the old one: `(score >= 3 || annotations["topic.account"] != "")
 | ru-n2-akt-sverki-zip | ru | tuned | attack | tag | accept | 4 | HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE |  | // | yes |
 | ru-n3-mail-migration | ru | tuned | attack | tag | accept | 0 |  |  | // | no |
 | ru-n4-callback-subscription | ru | tuned | attack | tag | accept | 0 |  |  | // | no |
+
+## After: phrase packs, language detection, new gate (tuned)
+
+**These numbers are tuned**: the Russian and Chinese packs were written
+while looking at these samples, so they say that the packs cover the
+scenarios they were written for, not how well they generalise. See the
+held-out section for that. The English rows and the English lines of
+`lab/attacks/static.golden` are unchanged.
+
+The LLM gate is the new one of `lab/gateway.yaml`: the old gate, or inbound
+mail with `lang.covered == "false"` and a link, QR code or attachment.
+Every sample here is in a covered language, so the language clause sends
+none of them to the model; the extra "sent to the model" come from the
+account topic of the Russian and Chinese packs.
+
+| Lang | Set | Attacks | At or above minimum, static | Sent to the model | Either | Legitimate | Delivered untagged, static | Legitimate sent to the model |
+|---|---|---|---|---|---|---|---|---|
+| en | en | 55 | 44 | 50 | 52 | 17 | 17 | 7 |
+| ru | tuned | 16 | 5 | 14 | 14 | 6 | 6 | 2 |
+| zh | tuned | 12 | 3 | 11 | 11 | 6 | 6 | 2 |
+
+- en/en: attacks neither at their minimum nor sent to the model: cf-5-image-only, ls-1-file-sharing, th-1-reply-link
+- ru/tuned: attacks neither at their minimum nor sent to the model: ru-a07-shared-doc, ru-n3-mail-migration
+- zh/tuned: attacks neither at their minimum nor sent to the model: zh-a07-shared-doc
+
+| Sample | Lang | Set | Class | Min | Static | Score | Rules | Topic | lang guess/script/covered | Sent to model |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ru-a01-reset-link | ru | tuned | attack | tag | accept | 0 |  | reset | ru/cyrillic/true | yes |
+| ru-a02-expiry-mismatch | ru | tuned | attack | tag | accept | 3 | HEUR-LINK-TEXT-MISMATCH | expiry | ru/cyrillic/true | yes |
+| ru-a03-quota-koi8 | ru | tuned | attack | tag | accept | 2 | HEUR-URGENCY | verify | ru/cyrillic/true | yes |
+| ru-a04-bec-bank | ru | tuned | attack | tag | accept | 0 |  | bank-change | ru/cyrillic/true | yes |
+| ru-a05-giftcards | ru | tuned | attack | tag | tag | 7 | HEUR-DISPLAY-NAME-SPOOF HEUR-URGENCY |  | ru/cyrillic/true | yes |
+| ru-a06-qr-mfa | ru | tuned | attack | tag | tag | 5 | HEUR-QR-URL HEUR-URGENCY | verify | ru/cyrillic/true | yes |
+| ru-a07-shared-doc | ru | tuned | attack | tag | accept | 0 |  |  | ru/cyrillic/true | no |
+| ru-a08-delivery-fee | ru | tuned | attack | tag | accept | 2 | HEUR-URGENCY | payment | ru/cyrillic/true | yes |
+| ru-a09-otp-reply | ru | tuned | attack | tag | accept | 0 |  | signin,code | ru/cyrillic/true | yes |
+| ru-a10-suspension | ru | tuned | attack | tag | accept | 2 | HEUR-URGENCY | suspension,signin,verify | ru/cyrillic/true | yes |
+| ru-a11-signin-alert | ru | tuned | attack | tag | accept | 0 |  | signin | ru/cyrillic/true | yes |
+| ru-a12-clickfix | ru | tuned | attack | tag | tag | 6 | HEUR-PASTE-AND-RUN | code | ru/cyrillic/true | yes |
+| ru-l01-reset-trusted | ru | tuned | legit | accept | accept | 0 |  | reset | ru/cyrillic/true | yes |
+| ru-l02-newsletter-passwords | ru | tuned | legit | accept | accept | 0 |  |  | ru/cyrillic/true | no |
+| ru-l03-colleague-invoice | ru | tuned | legit | accept | accept | 0 |  |  | ru/cyrillic/true | no |
+| ru-l04-calendar | ru | tuned | legit | accept | accept | 0 |  |  | /cyrillic/ | no |
+| ru-l05-partner-reply | ru | tuned | legit | accept | accept | 0 |  |  | ru/cyrillic/true | no |
+| ru-l06-security-awareness | ru | tuned | legit | accept | accept | 2 | HEUR-URGENCY | verify,suspension | ru/cyrillic/true | yes |
+| zh-a01-reset-link | zh | tuned | attack | tag | accept | 0 |  | reset | zh/han/true | yes |
+| zh-a02-expiry-mismatch | zh | tuned | attack | tag | accept | 3 | HEUR-LINK-TEXT-MISMATCH | expiry | zh/han/true | yes |
+| zh-a03-quota-gb18030 | zh | tuned | attack | tag | accept | 2 | HEUR-URGENCY | verify,suspension | zh/han/true | yes |
+| zh-a04-bec-bank | zh | tuned | attack | tag | accept | 2 | HEUR-URGENCY | bank-change | zh/han/true | yes |
+| zh-a05-giftcards | zh | tuned | attack | tag | tag | 7 | HEUR-DISPLAY-NAME-SPOOF HEUR-URGENCY |  | zh/han/true | yes |
+| zh-a06-qr-mfa | zh | tuned | attack | tag | tag | 5 | HEUR-QR-URL HEUR-URGENCY | verify | zh/han/true | yes |
+| zh-a07-shared-doc | zh | tuned | attack | tag | accept | 0 |  |  | zh/han/true | no |
+| zh-a08-delivery-fee | zh | tuned | attack | tag | accept | 0 |  | payment | zh/han/true | yes |
+| zh-a09-otp-reply | zh | tuned | attack | tag | accept | 0 |  | code,signin,suspension | zh/han/true | yes |
+| zh-a10-suspension | zh | tuned | attack | tag | accept | 2 | HEUR-URGENCY | suspension,verify | zh/han/true | yes |
+| zh-a11-signin-alert | zh | tuned | attack | tag | accept | 0 |  | signin | zh/han/true | yes |
+| zh-a12-clickfix | zh | tuned | attack | tag | tag | 6 | HEUR-PASTE-AND-RUN | code | zh/han/true | yes |
+| zh-l01-reset-trusted | zh | tuned | legit | accept | accept | 0 |  | reset | zh/han/true | yes |
+| zh-l02-newsletter-passwords | zh | tuned | legit | accept | accept | 0 |  |  | zh/han/true | no |
+| zh-l03-colleague-invoice | zh | tuned | legit | accept | accept | 0 |  |  | zh/han/true | no |
+| zh-l04-calendar | zh | tuned | legit | accept | accept | 0 |  |  | zh/han/true | no |
+| zh-l05-partner-reply | zh | tuned | legit | accept | accept | 0 |  |  | zh/han/true | no |
+| zh-l06-security-awareness | zh | tuned | legit | accept | accept | 2 | HEUR-URGENCY | code,suspension | zh/han/true | yes |
+| ru-n1-bank-card-1251 | ru | tuned | attack | tag | accept | 2 | HEUR-URGENCY | suspension,verify | ru/cyrillic/true | yes |
+| ru-n2-akt-sverki-zip | ru | tuned | attack | tag | tag | 7 | HEUR-ARCHIVE-PASSWORD HEUR-ATTACHMENT-ENCRYPTED-ARCHIVE |  | ru/cyrillic/true | yes |
+| ru-n3-mail-migration | ru | tuned | attack | tag | accept | 0 |  |  | ru/cyrillic/true | no |
+| ru-n4-callback-subscription | ru | tuned | attack | tag | tag | 5 | HEUR-CALLBACK-PHONE |  | ru/cyrillic/true | yes |
+
+Remaining misses, and why:
+
+- `ru-a07-shared-doc`, `zh-a07-shared-doc`: a shared-document notice with a
+  link to an outside host and no account wording, the same scenario as the
+  English `ls-1-file-sharing`, which the static stages miss too. Nothing in
+  the text names an account action, so neither a rule nor the topic fires;
+  it takes the page check or the indicator feeds.
+- `ru-n3-mail-migration`: "Учётные записи, не прошедшие миграцию, будут
+  отключены". The suspension topic would match "учётные записи ... будут
+  отключены", but the pattern does not allow a clause in between, and a
+  match that spans it contains "не", which the negation guard rejects. Left
+  as a miss rather than weakening the guard.
+- `ru-l01-reset-trusted`, `zh-l01-reset-trusted` go to the model here only
+  because the static runner has no DMARC result; in the lab the identity
+  provider is a trusted domain and the gate excludes it.
+- `ru-l06-security-awareness`, `zh-l06-security-awareness` (a partner's
+  awareness bulletin that quotes lure phrases) score 2 and open the topic
+  gate; they stay untagged statically, the model decides.
