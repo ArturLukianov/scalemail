@@ -18,3 +18,7 @@
 /deploy/vps/scalemail.env
 /deploy/vps/secrets/
 /deploy/vps/images/
+# Course deliverables: kept locally, not part of the repository.
+/presentation/
+/report/
+*.pdf
